@@ -1,5 +1,6 @@
 # ha-vehicle-panel
 
+<!-- ha-marketplace:exclude-start -->
 [![Marketplace](https://img.shields.io/badge/Marketplace-Custom-41BDF5.svg)](https://www.home-assistant.io/integrations/marketplace/)
 [![HACS Validation](https://github.com/juju35/ha-vehicle-panel/actions/workflows/hacs.yml/badge.svg)](https://github.com/juju35/ha-vehicle-panel/actions/workflows/hacs.yml)
 [![Validate](https://github.com/juju35/ha-vehicle-panel/actions/workflows/validate.yml/badge.svg)](https://github.com/juju35/ha-vehicle-panel/actions/workflows/validate.yml)
@@ -7,6 +8,7 @@
 [![Release](https://img.shields.io/github/v/release/juju35/ha-vehicle-panel)](https://github.com/juju35/ha-vehicle-panel/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/juju35/ha-vehicle-panel/blob/main/LICENSE)
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/julienstep9)
+<!-- ha-marketplace:exclude-end -->
 
 <p align="center"><img src="https://raw.githubusercontent.com/juju35/ha-vehicle-panel/main/images/icon.svg" alt="Vehicle Panel" width="120"></p>
 
@@ -109,6 +111,7 @@ Home Assistant 2026.11 or later with one of the [supported car integrations](#su
 
 ## Installation
 
+<!-- ha-marketplace:exclude-start -->
 ### Via the Marketplace (recommended)
 
 Click the button below to add the repository directly:
@@ -122,14 +125,17 @@ Or manually:
 1. Open **Settings → Marketplace → Add from link** (top right; this needs a GitHub account connected)
 2. Add `https://github.com/juju35/ha-vehicle-panel` — Type: **Integration**
 3. Open **Vehicle Panel** and click **Install**, then restart Home Assistant
+<!-- ha-marketplace:exclude-end -->
 
 Then **Settings → Devices & services → Add integration → Vehicle Panel**: pick your vehicles (and, if you have them, your fuel stations and maintenance entities) and the **Vehicles** entry appears in the sidebar. The panel is served by the integration itself: there is no dashboard resource to add (nothing under `/local/community/`).
 
+<!-- ha-marketplace:exclude-start -->
 ### Manual
 
 1. Download `vehicle_panel.zip` from the [latest release](https://github.com/juju35/ha-vehicle-panel/releases/latest)
 2. Extract it to `/config/custom_components/vehicle_panel/`
 3. Restart Home Assistant and add the **Vehicle Panel** integration
+<!-- ha-marketplace:exclude-end -->
 
 ## Panel
 
