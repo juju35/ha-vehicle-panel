@@ -487,4 +487,29 @@ export class VehiclePanel extends HTMLElement {
 }
 
 export const VEHICLE_PANEL_LOADED = VEHICLE_PANEL_VERSION;
+// Home Assistant paints the custom panel's wrapper (ha-panel-custom) with the page color, as an inline style: make it
+// transparent, and drop the panel's own page tint while the theme paints a page background behind every page
+// (ha-panel-background), so that background shows behind the panel.
+{
+  const followThemeBackground = (el) =>
+    el.toggleAttribute("theme-background", getComputedStyle(el).getPropertyValue("--ha-panel-background").trim() !== "");
+  const connected = VehiclePanel.prototype.connectedCallback;
+  VehiclePanel.prototype.connectedCallback = function (...args) {
+    const wrapper = this.parentElement;
+    if (wrapper?.localName === "ha-panel-custom") wrapper.style.backgroundColor = "transparent";
+    followThemeBackground(this);
+    return connected?.apply(this, args);
+  };
+  const hass = Object.getOwnPropertyDescriptor(VehiclePanel.prototype, "hass");
+  Object.defineProperty(VehiclePanel.prototype, "hass", {
+    ...hass,
+    set(value) {
+      hass.set.call(this, value);
+      if (value?.themes !== this._themesSeen) {
+        this._themesSeen = value?.themes;
+        followThemeBackground(this);
+      }
+    },
+  });
+}
 if (!customElements.get("vehicle-panel")) customElements.define("vehicle-panel", VehiclePanel);

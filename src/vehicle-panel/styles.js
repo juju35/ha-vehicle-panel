@@ -11,6 +11,8 @@ export const VP_STYLE = `
           --vp-soft:color-mix(in srgb, var(--primary-text-color, #1f2328) 5%, var(--vp-card));
           --vp-shadow:0 1px 2px rgba(31,35,40,.05), 0 6px 18px color-mix(in srgb, var(--vp-accent) 9%, transparent);
           background:color-mix(in srgb, var(--vp-accent) 4%, var(--primary-background-color, #f3f6fc)); }
+  /* a theme that paints a page background behind every page (ha-panel-background): let it show */
+  :host([theme-background]) { background:transparent; }
   * { box-sizing:border-box; }
   button { font:inherit; }
   ${VP_SCENE_STYLE}
