@@ -4,6 +4,7 @@ import { vpPictureUrl, vpVehicle } from "./discovery.js";
 import { vpCard, vpFuelData, vpLeaseInfo, vpPriceSensor, vpService, vpStationsFor } from "./rich.js";
 import { vpBarScene } from "./scene.js";
 import { VP_STYLE } from "./styles.js";
+import { vpPanelFold } from "./fold.js";
 import { vpConsumptionTab, vpFuelTab, vpLeaseTab, vpMaintenanceTab, vpTrips } from "./tabs.js";
 import { VP_ICON_CAR, vpHeadStatus, vpOverview, vpSettingsTab } from "./views.js";
 
@@ -205,6 +206,47 @@ export class VehiclePanel extends HTMLElement {
   }
 
   /** The tabs shown: Lease only when a car has a contract. */
+  connectedCallback() {
+    if (!this._fold && this.shadowRoot?.querySelector?.(".banner")) this._attachFold();
+  }
+
+  disconnectedCallback() {
+    this._fold?.detach();
+    this._fold = null;
+  }
+
+  /**
+   * The top bar folds on scroll into one sticky bar with the tabs as icon pills, as on the other ha-* panels (see
+   * vpPanelFold). Attached again after every render (the page is rewritten), folded straight away if it was.
+   */
+  _attachFold(folded = false) {
+    this._fold?.detach();
+    this._fold = vpPanelFold(this, {
+      top: ".banner",
+      tabs: ".tabs",
+      tab: ".tab",
+      key: (b) => b.dataset.tab,
+      icons: {
+        overview: "mdi:view-dashboard-outline",
+        trips: "mdi:map-marker-path",
+        consumption: "mdi:chart-line",
+        fuel: "mdi:gas-station",
+        maintenance: "mdi:wrench-outline",
+        lease: "mdi:file-document-outline",
+        settings: "mdi:cog",
+      },
+      name: ".banner .htitle",
+      sub: ".banner .hsub",
+      icon: ".banner .hicon",
+      status: ".banner .pill",
+      accent: "var(--vp-accent)",
+      // The car icon is outlined (stroke): no fill in the folded bar
+      css: '.pf-ic svg[fill="none"] { fill:none; }',
+      folded,
+      menu: () => ({ hass: this._hass, narrow: this._narrow, show: true }),
+    });
+  }
+
   _tabs(ctx) {
     const lease = ctx.vehicles.some((v) => vpLeaseInfo(this._hass, v, ctx.now));
     return VP_TABS.filter((k) => k !== "lease" || lease);
@@ -230,7 +272,9 @@ export class VehiclePanel extends HTMLElement {
     if (html !== this._sig) {
       this._sig = html;
       this._lastTab = tab;
+      const folded = Boolean(this.hasAttribute?.("pf-folded"));
       this.shadowRoot.innerHTML = html;
+      this._attachFold(folded);
       this._menu();
       this.shadowRoot.querySelector?.(".dialog [data-autofocus]")?.focus?.();
     }
