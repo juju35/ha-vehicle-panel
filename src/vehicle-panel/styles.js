@@ -37,12 +37,12 @@ export const VP_STYLE = `
   .pill .dot { width:7px; height:7px; border-radius:50%; background:var(--c); }
   .pill.ok { --c:var(--vp-ok); } .pill.warn { --c:var(--vp-warn); } .pill.err { --c:var(--vp-err); }
   @container vp-bar (max-width: 520px) { .vp-bscene { display:none; } .htext { right:8px; } .hsub { display:none; } }
-  /* Pill tabs under the bar */
+  /* Tabs under the bar: grey text without an outline, the active one in the accent, underlined */
   .tabs { display:flex; gap:6px; padding:10px 16px; overflow-x:auto; scrollbar-width:none; background:var(--vp-card);
           border-bottom:1px solid var(--divider-color, rgba(0,0,0,.08)); position:sticky; top:0; z-index:2; }
-  .tab { border:0; border-radius:999px; padding:8px 14px; font-size:13.5px; cursor:pointer; white-space:nowrap; background:transparent; color:var(--vp-muted); }
+  .tab { border:0; border-radius:0; padding:8px 14px; font-size:13.5px; cursor:pointer; white-space:nowrap; background:transparent; color:var(--vp-muted); }
   .tab:hover { color:var(--primary-text-color); }
-  .tab.active { color:color-mix(in srgb, var(--vp-accent) 80%, var(--primary-text-color)); font-weight:700; background:color-mix(in srgb, var(--vp-accent) 12%, transparent); }
+  .tab.active { color:color-mix(in srgb, var(--vp-accent) 80%, var(--primary-text-color)); font-weight:700; box-shadow:inset 0 -2px 0 var(--vp-accent); }
   .tab:focus-visible, .btn:focus-visible, input:focus-visible, select:focus-visible { outline:2px solid var(--vp-accent); outline-offset:1px; }
   main { max-width:1200px; margin:0 auto; padding:18px 16px 32px; display:flex; flex-direction:column; gap:16px; }
   .grid2 { display:grid; grid-template-columns:minmax(0,1.55fr) minmax(0,1fr); gap:16px; align-items:start; }
@@ -53,7 +53,7 @@ export const VP_STYLE = `
   .h { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
   .h b { font-size:15px; } .h span { font-size:12px; color:var(--vp-muted); }
   .h span.good { color:var(--vp-ok); } .h span.warn { color:var(--vp-warn); } .h span.err { color:var(--vp-err); }
-  .t { background:var(--vp-soft); border-radius:12px; padding:9px 12px; font-size:13px; }
+  .t { background:var(--vp-soft); border-radius:10px; padding:9px 12px; font-size:13px; }
   .r { display:flex; justify-content:space-between; align-items:center; gap:10px; }
   .m { color:var(--vp-muted); } .s { font-size:12px; }
   .note { font-size:14px; color:var(--vp-muted); }
@@ -65,7 +65,7 @@ export const VP_STYLE = `
   .bar.thick { height:12px; border-radius:6px; } .bar.thick > i { border-radius:6px; }
   .bar .mark { position:absolute; top:-4px; bottom:-4px; width:2px; background:var(--primary-text-color); }
   .minis { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px; }
-  .mini { background:var(--vp-soft); border-radius:12px; padding:8px 10px; font-size:12px; min-width:0; }
+  .mini { background:var(--vp-soft); border-radius:10px; padding:8px 10px; font-size:12px; min-width:0; }
   .mini b { display:block; font-size:13.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   /* A vehicle tile: the roadside scene on top, then its name, status and figures */
   .veh { padding:10px 10px 16px; }
@@ -77,11 +77,13 @@ export const VP_STYLE = `
   .vrow .dot { width:10px; height:10px; border-radius:50%; margin-left:auto; flex:none; }
   .vbody { padding:0 6px; display:flex; flex-direction:column; gap:12px; }
   .acts { display:flex; flex-wrap:wrap; gap:8px; }
-  .btn { border:1px solid var(--divider-color, rgba(0,0,0,.14)); border-radius:999px; background:transparent; color:var(--primary-text-color);
-         padding:6px 14px; min-height:34px; font-size:12.5px; font-weight:600; cursor:pointer; }
-  .btn:hover { background:var(--vp-soft); }
-  .btn.accent { color:var(--vp-accent); border-color:color-mix(in srgb, var(--vp-accent) 40%, transparent); background:color-mix(in srgb, var(--vp-accent) 8%, transparent); }
-  .btn.done { color:var(--vp-ok); border-color:color-mix(in srgb, var(--vp-ok) 40%, transparent); }
+  /* No filled button (ha-* charter): an outline on a see-through face, a light accent face when hovered; the main
+     action of a block (.accent) has an accent outline and text, a risky one (.err) the same in red. */
+  .btn { box-sizing:border-box; border:1px solid color-mix(in srgb, var(--primary-text-color, #212121) 18%, transparent); border-radius:18px; background:transparent; color:var(--primary-text-color);
+         padding:6px 14px; min-height:34px; font-size:13px; font-weight:500; cursor:pointer; }
+  .btn:hover { background:color-mix(in srgb, var(--vp-accent) 8%, transparent); border-color:color-mix(in srgb, var(--vp-accent) 40%, transparent); }
+  .btn.accent { color:color-mix(in srgb, var(--vp-accent) 40%, var(--primary-text-color)); border-color:color-mix(in srgb, var(--vp-accent) 60%, transparent); }
+  .btn.done { color:color-mix(in srgb, var(--vp-ok) 40%, var(--primary-text-color)); border-color:color-mix(in srgb, var(--vp-ok) 60%, transparent); }
   /* Bars of a chart: the last one in the accent, a peak in amber */
   .chart { display:flex; align-items:flex-end; gap:8px; height:110px; }
   .chart > div { flex:1; border-radius:6px 6px 2px 2px; background:color-mix(in srgb, var(--vp-accent) 22%, var(--vp-card)); min-height:3px; }
@@ -113,7 +115,7 @@ export const VP_STYLE = `
   .mini .good { color:var(--vp-ok); }
   /* Lists of lines: what to check, trips, refuels, stations, maintenance */
   .list { display:flex; flex-direction:column; gap:8px; }
-  .item { --c:var(--vp-accent); display:flex; align-items:center; gap:10px; padding:9px 12px; border-radius:12px; background:var(--vp-soft); font-size:13px; min-width:0; }
+  .item { --c:var(--vp-accent); display:flex; align-items:center; gap:10px; padding:9px 12px; border-radius:10px; background:var(--vp-soft); font-size:13px; min-width:0; }
   .item .dot { width:9px; height:9px; border-radius:50%; flex:none; background:var(--c); }
   .item .txt { flex:1; min-width:0; } .item .txt .sub { display:block; font-size:12px; color:var(--vp-muted); }
   .item.err { --c:var(--vp-err); background:color-mix(in srgb, var(--vp-err) 9%, var(--vp-card)); } .item.err .txt > b:first-child { color:var(--vp-err); }
@@ -127,9 +129,10 @@ export const VP_STYLE = `
   .tag.ok { --c:var(--vp-ok); } .tag.warn { --c:var(--vp-warn); } .tag.err { --c:var(--vp-err); }
   /* A segmented switch (vehicle, fuel, chart metric) and the charger's options */
   .seg, .opts { display:inline-flex; flex-wrap:wrap; gap:4px; align-items:center; }
-  .seg button, .opts button { border:0; border-radius:999px; background:transparent; color:var(--vp-muted); padding:5px 12px; font-size:12.5px; font-weight:600; cursor:pointer; min-height:30px; }
+  .seg button, .opts button { box-sizing:border-box; border:1px solid transparent; border-radius:999px; background:transparent; color:var(--vp-muted); padding:4px 11px; font-size:12.5px; font-weight:600; cursor:pointer; min-height:30px; }
   .seg button:hover, .opts button:hover { color:var(--primary-text-color); }
-  .seg button.on, .opts button.on { color:color-mix(in srgb, var(--vp-accent) 80%, var(--primary-text-color)); background:color-mix(in srgb, var(--vp-accent) 12%, transparent); }
+  /* The chosen option: an accent outline and text, no filled face. */
+  .seg button.on, .opts button.on { color:color-mix(in srgb, var(--vp-accent) 40%, var(--primary-text-color)); border-color:color-mix(in srgb, var(--vp-accent) 60%, transparent); }
   main > .seg { align-self:flex-start; }
   .opts { background:var(--vp-soft); border-radius:999px; padding:2px; } .opts b { padding:0 8px; font-size:13px; }
   /* Stations: the brand's logo (or its initial), the 30-day line */
@@ -157,11 +160,14 @@ export const VP_STYLE = `
   .vp-map { border-radius:14px; overflow:hidden; min-height:240px; }
   /* The dialog asked before an action */
   .scrim { position:fixed; inset:0; background:rgba(10,18,30,.42); z-index:10; }
-  .dialog { position:fixed; z-index:11; left:50%; top:50%; transform:translate(-50%,-50%); width:min(420px, calc(100vw - 32px)); background:var(--vp-card);
+  /* At the top of the page, as the cards' popups, not centred. */
+  .dialog { position:fixed; z-index:11; left:50%; top:24px; transform:translateX(-50%); width:min(420px, calc(100vw - 32px));
+            max-height:calc(100vh - 48px); overflow:auto; box-sizing:border-box; background:var(--vp-card);
             border-radius:20px; padding:18px; box-shadow:0 18px 50px rgba(0,0,0,.28); display:flex; flex-direction:column; gap:12px; }
   .dialog .form { grid-template-columns:repeat(2, minmax(0,1fr)); }
   .acts.end { justify-content:flex-end; }
-  .btn.err { color:var(--vp-err); border-color:color-mix(in srgb, var(--vp-err) 40%, transparent); }
+  .btn.err { color:color-mix(in srgb, var(--vp-err) 40%, var(--primary-text-color)); border-color:color-mix(in srgb, var(--vp-err) 60%, transparent); }
+  .btn.err:hover { background:color-mix(in srgb, var(--vp-err) 8%, transparent); }
   a.btn { display:inline-flex; align-items:center; text-decoration:none; }
   label.f input[type="number"] { width:100%; }
   /* The price totem of the Fuel tab (from the Carburants France card) */

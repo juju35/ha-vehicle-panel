@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.3 - 2026-12-12
+
+### Fixes
+- **Outline buttons, as on the other ha-* cards and panels**: the buttons have a thin outline on a see-through face (the main ones no longer have a tinted face); the main action of a block has an accent outline and text, a risky one (lock, a confirmed action) the same in red, a hovered button a light accent face. 13 px text and 18 px radius, same height.
+- **Tabs**: grey text, the active one in the accent and underlined, instead of a filled pill; the chosen option of a selector has an accent outline instead of a filled face.
+- The confirmation dialog opens at the top of the page, as the cards' popups, instead of in its middle; the tiles have the 10 px radius of the other ha-* tiles.
+
 ## 1.4.2 - 2026-12-09
 
 ### Fixes
