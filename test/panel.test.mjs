@@ -308,3 +308,21 @@ test("the version is the same in the bundle and in package.json", () => {
   const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
   assert.equal(lib.VEHICLE_PANEL_VERSION, pkg.version);
 });
+
+test("charter: no filled button, tabs underlined, option chosen in outline, dialog at the top, 10 px tiles", () => {
+  const css = readFileSync(new URL("../src/vehicle-panel/styles.js", import.meta.url), "utf8");
+  const rule = (sel) =>
+    [...css.matchAll(new RegExp(`(?:^|[}\\n])\\s*${sel.replace(/[.()]/g, "\\$&")} \\{([^}]*)\\}`, "g"))].map((m) => m[1]).join(";");
+  assert.match(rule(".btn"), /background:transparent/);
+  assert.match(rule(".btn"), /border:1px solid color-mix\(in srgb, var\(--primary-text-color, #212121\) 18%, transparent\)/);
+  assert.match(rule(".btn"), /border-radius:18px/);
+  for (const sel of [".btn.accent", ".btn.err", ".btn.done", ".tab.active", ".seg button.on, .opts button.on"]) {
+    assert.ok(rule(sel), sel);
+    assert.doesNotMatch(rule(sel), /background/, sel);
+  }
+  assert.match(rule(".btn.accent"), /60%/);
+  assert.match(rule(".tab.active"), /inset 0 -2px 0/);
+  assert.match(rule(".dialog"), /top:24px/);
+  assert.doesNotMatch(rule(".dialog"), /top:50%/);
+  for (const sel of [".t", ".mini"]) assert.match(rule(sel), /border-radius:10px/, sel);
+});
