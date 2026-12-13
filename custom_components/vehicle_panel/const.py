@@ -1,7 +1,7 @@
 """Constants for the Vehicle Panel integration."""
 
 DOMAIN = "vehicle_panel"
-VERSION = "1.4.4"
+VERSION = "1.5.0"
 
 # Files served by the integration, and the sidebar panel (its own path, not /vehicle_panel,
 # so the frontend's panel route never shadows the files)
@@ -9,7 +9,7 @@ URL_BASE = f"/{DOMAIN}"
 PANEL_URL = f"{URL_BASE}/vehicle-panel.js"
 I18N_URL = f"{URL_BASE}/i18n"
 PANEL_PATH = "vehicles"
-PANEL_ICON = "mdi:car-multiple"
+PANEL_ICON = "mdi:car"
 # The sidebar title, in Home Assistant's language (the sidebar has one title for every user)
 PANEL_TITLES = {
     "en": "Vehicles",
