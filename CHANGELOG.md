@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.1 - 2026-12-17
+
+### Fixes
+- Electric vehicles now show energy consumption in recent trips and monthly figures even when Vehicle Consumption also reports zero fuel consumption (#22).
+
 ## 1.5.0 - 2026-12-13
 
 ### Features

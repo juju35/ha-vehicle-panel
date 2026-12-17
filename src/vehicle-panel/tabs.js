@@ -19,6 +19,7 @@ import {
   vpPriceSensor,
   vpService,
   vpStationsFor,
+  vpUsesEnergy,
 } from "./rich.js";
 import { VP_FUEL_COLORS, vpTotemSvg } from "./totem.js";
 import { vpBar, vpChart, vpDirLink, vpMoney, vpPct, vpTripRow } from "./views.js";
@@ -88,9 +89,9 @@ export const vpConsumptionTab = (ctx) => {
   if (!card) return pick + vpLegacyConsumption(ctx, v);
   const cur = card.currency;
   const m = card.month || {};
-  const energy = m.fuel_consumption == null && m.energy_consumption != null;
+  const energy = vpUsesEnergy(card, m);
   const unit = energy ? "kWh/100" : "L/100";
-  const cons = m.fuel_consumption ?? m.energy_consumption;
+  const cons = energy ? m.energy_consumption : m.fuel_consumption;
   const avg = energy ? card.total?.energy_consumption : card.total?.fuel_consumption;
   const diff = cons != null && avg != null ? cons - avg : null;
   const monthKey = vpMonthKey(ctx.now);

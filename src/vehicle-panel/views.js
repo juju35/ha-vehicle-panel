@@ -4,7 +4,7 @@
 import { vpEsc, vpFmt, vpKm, vpName, vpNum, vpRelative, vpState } from "./core.js";
 import { vpPictureUrl } from "./discovery.js";
 import { vpLevel, vpLocked, vpRange, vpStatus, vpWhere } from "./model.js";
-import { vpAllTrips, vpBest, vpCanDone, vpCard, vpCarFuel, vpCheapestFor, vpChecks, vpDirections, vpDriving, vpFuelData, vpWeek } from "./rich.js";
+import { vpAllTrips, vpBest, vpCanDone, vpCard, vpCarFuel, vpCheapestFor, vpChecks, vpDirections, vpDriving, vpFuelData, vpUsesEnergy, vpWeek } from "./rich.js";
 import { vpPlateSvg } from "./plate.js";
 import { vpTileScene } from "./scene.js";
 
@@ -172,10 +172,12 @@ export const vpTripRow = (ctx, trip, withCar) => {
   const time = new Intl.DateTimeFormat(lang, { hour: "2-digit", minute: "2-digit" }).format(day);
   const same = (a, b) => a.toDateString() === b.toDateString();
   const when = trip.live ? t("now") : same(day, today) ? `${t("today")} ${time}` : same(day, yesterday) ? `${t("yesterday")} ${time}` : `${new Intl.DateTimeFormat(lang, { weekday: "short", day: "numeric" }).format(day)} ${time}`;
-  const cons = trip.fuel_consumption ?? trip.energy_consumption;
-  const unit = trip.fuel_consumption != null ? "L/100 km" : "kWh/100 km";
+  const card = vpCard(ctx.hass, trip.vehicle);
+  const energy = vpUsesEnergy(card, trip);
+  const cons = energy ? trip.energy_consumption : trip.fuel_consumption;
+  const unit = energy ? "kWh/100 km" : "L/100 km";
   const sub = [trip.live ? t("driving") : "", dur, cons != null ? `${vpFmt(cons, lang, 1)} ${unit}` : ""].filter(Boolean).join(" · ");
-  const currency = vpCard(ctx.hass, trip.vehicle)?.currency;
+  const currency = card?.currency;
   return `<div class="item ${trip.live ? "info" : ""}">${withCar ? '<span class="dot"></span>' : ""}<span class="txt">${withCar ? `<b>${vpEsc(trip.vehicle.name)}</b> · ` : ""}<b>${vpEsc(when)}</b> · ${vpFmt(trip.distance, lang, trip.distance < 10 ? 1 : 0)} km<span class="sub">${vpEsc(sub)}</span></span><b>${trip.live || trip.cost == null ? "—" : vpEsc(vpMoney(ctx, trip.cost, 2, currency))}</b></div>`;
 };
 
