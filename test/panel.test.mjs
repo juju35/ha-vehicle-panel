@@ -1,3 +1,5 @@
+import { vpTripRow } from "../src/vehicle-panel/views.js";
+import { vpMonthly } from "../src/vehicle-panel/rich.js";
 // The sidebar panel: languages, what it finds of each vehicle, what the tabs compute and the HTML they draw.
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
@@ -325,4 +327,15 @@ test("charter: no filled button, tabs underlined, option chosen in outline, dial
   assert.match(rule(".dialog"), /top:24px/);
   assert.doesNotMatch(rule(".dialog"), /top:50%/);
   for (const sel of [".t", ".mini"]) assert.match(rule(sel), /border-radius:10px/, sel);
+});
+
+test("electric trips and months use energy even with a zero fuel reading", () => {
+  const trip = { start: new Date(NOW).toISOString(), distance: 12, vehicle: { consumption: { card: "sensor.ev" } }, fuel_consumption: 0, energy_consumption: 13.5 };
+  const card = { kind: "electric", months: [trip] };
+  const ctx = { hass: hass({ states: { "sensor.ev": { attributes: card } } }), lang: "en", now: NOW, t: (key) => key };
+  assert.match(vpTripRow(ctx, trip, false), /13\.5 kWh\/100 km/);
+  assert.equal(vpMonthly(card, "consumption")[0].value, 13.5);
+  assert.doesNotMatch(vpTripRow(ctx, { ...trip, energy_consumption: null }, false), /L\/100/);
+  card.kind = "fuel";
+  assert.match(vpTripRow(ctx, trip, false), /0 L\/100 km/);
 });

@@ -284,12 +284,15 @@ export const vpWeek = (hass, vehicles, now = Date.now()) => {
   return n ? { distance, cost, average: distance >= 5 && used > 0 ? (used / distance) * 100 : null, unit: fuel > 0 ? "L/100" : "kWh/100", trips: n } : null;
 };
 
+/** Electric vehicles may report zero fuel alongside their actual energy consumption. */
+export const vpUsesEnergy = (card, row) => (row.kind ?? card?.kind) === "electric" || (row.fuel_consumption == null && row.energy_consumption != null);
+
 /** The values of the 12-month chart for a metric: consumption, distance, cost or CO₂ (oldest first). */
 export const vpMonthly = (card, metric) =>
   (card?.months || []).slice(-12).map((m) => ({
     month: m.month,
     value:
-      metric === "distance" ? m.distance : metric === "cost" ? m.cost : metric === "co2" ? m.co2 : (m.fuel_consumption ?? m.energy_consumption ?? null),
+      metric === "distance" ? m.distance : metric === "cost" ? m.cost : metric === "co2" ? m.co2 : ((vpUsesEnergy(card, m) ? m.energy_consumption : m.fuel_consumption) ?? null),
   }));
 
 /** The position of a low tyre (key of its label), the first one under 1.9 bar. */
