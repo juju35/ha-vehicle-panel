@@ -7,6 +7,9 @@ import { vpPlateFormat, vpPlateOption } from "./plate.js";
 const vpDc = (v) => (s) => s?.attributes?.device_class === v;
 
 export const VP_ROLES = {
+  mode: { domain: "select", keys: ["charge_mode", "charging_mode"], id: /(charge_mode|charging_mode|mode_de_charge)$/ },
+  expiry: { domain: "sensor", keys: ["subscription_expiry_at"], id: /subscription_expiry_at$/ },
+  active: { domain: "binary_sensor", keys: ["subscription_active"], id: /subscription_active$/ },
   mileage: {
     domain: "sensor",
     keys: ["mileage", "vehicle_state_odometer", "odometer", "odometer_km"],

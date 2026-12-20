@@ -339,3 +339,79 @@ test("electric trips and months use energy even with a zero fuel reading", () =>
   card.kind = "fuel";
   assert.match(vpTripRow(ctx, trip, false), /0 L\/100 km/);
 });
+
+test("2.0: conditional tabs honour tracker privacy and configured bays", () => {
+  const hidden = panelFor(hass({ user: {is_admin:false} }), {...settings,location_admins_only:true});
+  assert.ok(!hidden._tabs(hidden._ctx()).includes("map"));
+  const p = panelFor(hass(),{...settings, vehicles:[{device_id:"espace",bay:"binary_sensor.bay"}]});
+  assert.ok(p._tabs(p._ctx()).includes("garage"));
+  assert.ok(p._body(p._ctx(),"garage").includes(lib.VP_EN.s_unknown));
+  assert.ok(p._tabs(p._ctx()).includes("map"));
+  assert.ok(!p._tabs(p._ctx()).includes("charging"));
+});
+
+test("2.0: a plug-in hybrid has independent gauges, histories and service calls",async()=>{
+  const h=structuredClone(hass());
+  const calls=[];
+  h.callService=async(...args)=>calls.push(args);
+  const card=h.states["sensor.espace_consumption"].attributes;
+  card.kind="plugin_hybrid";
+  card.charges=[{time:"2026-11-25T10:00:00Z",energy:11.2,cost:3}];
+  for(const [key,value] of [["battery_level","66"],["battery_autonomy","42"]]){
+    const id="sensor.espace_"+key;
+    h.entities[id]={entity_id:id,device_id:"espace",translation_key:key};
+    h.states[id]={entity_id:id,state:value,attributes:{}};
+  }
+  const p=panelFor(h);
+  p.attachShadow({mode:"open"});
+  const ctx=p._ctx();
+  assert.ok(p._tabs(ctx).includes("charging"));
+  assert.match(p._body(ctx,"charging"),/66 % · 42 km/);
+  const html=p._body(ctx,"consumption");
+  assert.match(html,/data-act="charge"/);
+  assert.match(html,/data-act="refuel"/);
+  assert.match(html,/11.2 kWh/);
+  p._act({dataset:{act:"charge",v:"espace"}});
+  assert.equal(calls.length,0);
+  p._dialog.fields[0].value=11;
+  await p._confirm();
+  assert.equal(calls[0][1],"add_charge");
+  assert.equal(calls[0][2].energy,11);
+});
+
+test("2.0: tyre overrides and the garage door confirmation", async()=>{
+  const calls=[];
+  const h=structuredClone(hass());
+  h.states["cover.garage"]={entity_id:"cover.garage",state:"closed",attributes:{}};
+  h.callService=async(...args)=>calls.push(args);
+  const p=panelFor(h,{...settings,vehicles:[{device_id:"captur",tyre_limit:0,door:"cover.garage"}]});
+  p.attachShadow({mode:"open"});
+  const ctx=p._ctx();
+  assert.ok(!lib.vpChecks(h,ctx.vehicles,ctx.settings,NOW).some(x=>x.kind==="tyre"));
+  assert.match(p._body(ctx,"garage"),/open_cover/);
+  p._act({dataset:{act:"extra",v:"captur",id:"cover.garage",o:"open_cover"}});
+  assert.equal(calls.length,0);
+  await p._confirm();
+  assert.deepEqual(calls[0],["cover","open_cover",{entity_id:"cover.garage"}]);
+});
+
+test("2.0: new settings and actions are translated in every locale", () => {
+  for (const lang of lib.VP_LANGS.filter((code) => code !== "en")) {
+    const table = JSON.parse(readFileSync(new URL(`${lang}.json`, i18n), "utf8"));
+    for (const key of ["s_history", "s_actions", "s_tap", "s_hold", "s_hide", "s_archive", "s_limit"]) {
+      assert.notEqual(table[key], lib.VP_EN[key], `${lang}.${key}`);
+    }
+  }
+});
+
+test("2.0: shortcuts cannot open a cover implicitly or import missing history", () => {
+  const h = structuredClone(hass({ user: { is_admin: true } }));
+  h.states["cover.garage"] = { entity_id: "cover.garage", state: "closed", attributes: {} };
+  const p = panelFor(h, { ...settings, vehicles: [{ device_id: "espace", tap: "cover.garage", consumption_device: "none" }] });
+  const events = [];
+  p.dispatchEvent = (event) => events.push(event.type);
+  p._act({ dataset: { act: "gesture", v: "espace" } });
+  assert.deepEqual(events, ["hass-more-info"]);
+  for (const act of ["csv", "archive", "rebuild", "charge", "refuel"]) p._act({ dataset: { act, v: "espace" } });
+  assert.ok(!p._dialog);
+});

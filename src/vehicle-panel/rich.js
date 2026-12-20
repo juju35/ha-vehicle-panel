@@ -295,10 +295,10 @@ export const vpMonthly = (card, metric) =>
       metric === "distance" ? m.distance : metric === "cost" ? m.cost : metric === "co2" ? m.co2 : ((vpUsesEnergy(card, m) ? m.energy_consumption : m.fuel_consumption) ?? null),
   }));
 
-/** The position of a low tyre (key of its label), the first one under 1.9 bar. */
+/** The position of a low tyre (key of its label), the first one under the vehicle threshold (default 1.9 bar). */
 export const vpLowTyre = (hass, v) => {
   const ty = vpTyres(hass, v);
-  const low = ty?.list.find((t) => t.bar < 1.9);
+  const low = ty?.list.find((t) => t.bar < (v.cfg?.tyre_limit ?? 1.9));
   return low ? { key: low.pos >= 0 ? VP_TYRE_KEYS[low.pos] : null, bar: low.bar, id: low.id } : null;
 };
 

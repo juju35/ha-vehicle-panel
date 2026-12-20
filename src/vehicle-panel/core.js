@@ -2,15 +2,52 @@
 // The panel's English strings (the other languages are frontend/i18n/<lang>.json, loaded on demand), its
 // colours, and the helpers every tab uses: escaping, numbers, dates, the language.
 
-export const VEHICLE_PANEL_VERSION = "1.5.1";
+export const VEHICLE_PANEL_VERSION = "2.0.0";
 
 // Languages with a file in frontend/i18n/ (English is built in)
 export const VP_LANGS = ["en", "fr", "de", "es", "it", "nl", "pt", "pl", "sr", "sr-Latn", "ro", "da", "sv", "bg", "ru", "uk", "hu", "sk", "cs", "sl", "lv", "el"];
 
-export const VP_TABS = ["overview", "trips", "consumption", "fuel", "maintenance", "lease", "settings"];
+export const VP_TABS = ["overview", "map", "trips", "consumption", "fuel", "charging", "garage", "maintenance", "lease", "settings"];
 
 export const VP_EN = {
   title: "Vehicles",
+  s_close: "Close door",
+  s_open: "Open door",
+  s_fault: "Fault",
+  s_archive: "Full CSV on server",
+
+  tab_map: "Map",
+  tab_charging: "Charging",
+  tab_garage: "Garage",
+  s_limit: "Low tyre pressure (bar, 0 = off)",
+  s_actions: "Extra actions (comma-separated entity IDs)",
+  s_style: "Vehicle details",
+  compact: "Compact",
+  s_bay: "Parking sensor",
+  s_door: "Garage door",
+  s_light: "Garage light",
+  s_temp: "Garage temperature",
+  s_motion: "Motion",
+  s_co: "Carbon monoxide",
+  s_alert: "CO alert (ppm)",
+  s_mode: "Charging mode",
+  s_services: "Connected services",
+  s_wait: "Waiting",
+  s_pause: "Paused",
+  s_done: "Charged",
+  s_off: "Disconnected",
+  s_park: "Parked",
+  s_free: "Free",
+  s_history: "Rebuild the last 365 days",
+  s_csv: "Download CSV",
+  s_all: "All dates",
+  s_days: "Last 30 days",
+  s_map: "Basemap",
+  s_unknown: "Unavailable",
+  s_hide: "Hide vehicle controls",
+  s_hold: "Long press on name (entity)",
+  s_tap: "Tap on name (entity)",
+
   tab_overview: "Overview",
   tab_trips: "Trips",
   tab_consumption: "Consumption",

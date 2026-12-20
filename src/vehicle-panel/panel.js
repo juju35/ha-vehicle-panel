@@ -1,5 +1,7 @@
 // ── The sidebar panel ──
-import { VEHICLE_PANEL_VERSION, VP_TABS, vpEsc, vpKm, vpLang, vpNum, vpLoadStrings, vpT } from "./core.js";
+import { vpAtlas, vpMountAtlas, VP_EXTRA_STYLE } from "./atlas.js";
+import { vpCharging, vpGarage, vpHasGarage, vpIsEV, vpRunExtra, vpCSV } from "./features.js";
+import { VEHICLE_PANEL_VERSION, VP_TABS, vpName, vpEsc, vpKm, vpLang, vpNum, vpLoadStrings, vpT } from "./core.js";
 import { vpPictureUrl, vpVehicle } from "./discovery.js";
 import { vpCard, vpFuelData, vpLeaseInfo, vpPriceSensor, vpService, vpStationsFor } from "./rich.js";
 import { vpBarScene } from "./scene.js";
@@ -35,7 +37,7 @@ function haPanelContrast(el, hass) {
   }
 }
 
-const VP_VIEWS = { overview: vpOverview, trips: vpTrips, consumption: vpConsumptionTab, fuel: vpFuelTab, maintenance: vpMaintenanceTab, lease: vpLeaseTab, settings: vpSettingsTab };
+const VP_VIEWS = { overview: vpOverview, map: vpAtlas, charging: vpCharging, garage: vpGarage, trips: vpTrips, consumption: vpConsumptionTab, fuel: vpFuelTab, maintenance: vpMaintenanceTab, lease: vpLeaseTab, settings: vpSettingsTab };
 // The history behind the charts is fetched again after this long
 const VP_HISTORY_TTL = 10 * 60 * 1000;
 
@@ -101,10 +103,30 @@ export class VehiclePanel extends HTMLElement {
   async _init() {
     if (!this.shadowRoot) {
       this.attachShadow({ mode: "open" });
+      this.shadowRoot.addEventListener("pointerdown",ev=>{
+        clearTimeout(this._holdTimer);
+        this._held = false;
+        this._origin = [ev.clientX, ev.clientY];
+        const el=ev.target.closest?.('[data-act="gesture"]');
+        const v=el && this._vehicle(el.dataset.v);
+        if (v?.cfg.hold) this._holdTimer = setTimeout(() => {
+          if (!el.isConnected || this._dialog) return;
+          this._held = true;
+          vpRunExtra(this, v, v.cfg.hold);
+        }, 600);
+      });
+      this.shadowRoot.addEventListener("pointermove", (ev) => {
+        if (this._origin && Math.hypot(ev.clientX - this._origin[0], ev.clientY - this._origin[1]) > 10) clearTimeout(this._holdTimer);
+      });
+      for (const type of ["pointerup", "pointercancel", "pointerleave"]) this.shadowRoot.addEventListener(type, () => {
+        this._origin = null;
+        clearTimeout(this._holdTimer);
+      });
       this.shadowRoot.addEventListener("click", (ev) => this._onClick(ev));
       this.shadowRoot.addEventListener("input", (ev) => this._onInput(ev));
       this.shadowRoot.addEventListener("change", (ev) => this._onInput(ev));
       this.shadowRoot.addEventListener("keydown", (ev) => {
+        if(ev.target.dataset?.act==="gesture" && ["Enter"," "].includes(ev.key)){ev.preventDefault();this._act(ev.target);}
         if (!this._dialog) return;
         if (ev.key === "Escape") this._close();
         else if (ev.key === "Enter" && ev.composedPath()[0]?.tagName === "INPUT") this._confirm();
@@ -199,6 +221,8 @@ export class VehiclePanel extends HTMLElement {
       saveState: this._saveState,
       stats: this._stats || {},
       maps: typeof window.loadCardHelpers === "function",
+      period: this._period || 0,
+      base: this._base || "ha",
       cveh: this._cveh,
       metric: this._metric,
       fuel: this._fuel,
@@ -207,10 +231,16 @@ export class VehiclePanel extends HTMLElement {
 
   /** The tabs shown: Lease only when a car has a contract. */
   connectedCallback() {
-    if (!this._fold && this.shadowRoot?.querySelector?.(".banner")) this._attachFold();
+    if (!this._fold && this.shadowRoot?.querySelector?.(".banner")) {
+      this._attachFold();
+      this._render();
+    }
   }
 
   disconnectedCallback() {
+    clearTimeout(this._holdTimer);
+    this._atlas?.remove();
+    this._atlas = this._mapSlot = this._points = this._pointKey = null;
     this._fold?.detach();
     this._fold = null;
   }
@@ -228,6 +258,7 @@ export class VehiclePanel extends HTMLElement {
       key: (b) => b.dataset.tab,
       icons: {
         overview: "mdi:view-dashboard-outline",
+        map: "mdi:map", charging: "mdi:ev-station", garage: "mdi:garage",
         trips: "mdi:map-marker-path",
         consumption: "mdi:chart-line",
         fuel: "mdi:gas-station",
@@ -249,7 +280,8 @@ export class VehiclePanel extends HTMLElement {
 
   _tabs(ctx) {
     const lease = ctx.vehicles.some((v) => vpLeaseInfo(this._hass, v, ctx.now));
-    return VP_TABS.filter((k) => k !== "lease" || lease);
+    const visible = { lease, map: ctx.vehicles.some(v=>v.ent?.location), garage: ctx.vehicles.some(vpHasGarage), charging: ctx.vehicles.some(vpIsEV) };
+    return VP_TABS.filter(k=>visible[k]!==false);
   }
 
   _render() {
@@ -274,10 +306,14 @@ export class VehiclePanel extends HTMLElement {
       this._lastTab = tab;
       const folded = Boolean(this.hasAttribute?.("pf-folded"));
       this.shadowRoot.innerHTML = html;
+      const nav=this.shadowRoot.querySelector?.(".tabs");
+      const active=nav?.querySelector(".active");
+      if(active && nav.scrollWidth>nav.clientWidth)nav.scrollLeft=active.offsetLeft-nav.offsetLeft-(nav.clientWidth-active.offsetWidth)/2;
       this._attachFold(folded);
       this._menu();
       this.shadowRoot.querySelector?.(".dialog [data-autofocus]")?.focus?.();
     }
+    vpMountAtlas(this,ctx);
     this._mountMap(ctx);
   }
 
@@ -292,6 +328,10 @@ export class VehiclePanel extends HTMLElement {
       this._mapLoading = true;
       try {
         const helpers = await window.loadCardHelpers();
+        if (this.shadowRoot.querySelector?.(".vp-map") !== slot) {
+          this._mapLoading = false;
+          return this._mountMap(this._ctx());
+        }
         this._map = helpers.createCardElement({ type: "map", entities: ids, hours_to_show: 0, theme_mode: "auto" });
         this._mapKey = key;
       } catch {
@@ -316,7 +356,7 @@ export class VehiclePanel extends HTMLElement {
     const names = ctx.vehicles.filter((v) => !v.missing).map((v) => v.name);
     const sub = [this._t("vehicles_count", { n: names.length }), names.join(", ")].filter(Boolean).join(" · ");
     const nav = tabs.map((k) => `<button class="tab ${k === tab ? "active" : ""}" data-tab="${k}" role="tab" aria-selected="${k === tab}">${vpEsc(this._t(`tab_${k}`))}</button>`).join("");
-    return `<style>${VP_STYLE}</style>
+    return `<style>${VP_STYLE}${VP_EXTRA_STYLE}</style>
       <div class="banner ${ctx.night ? "night" : ""}">${vpBarScene(pics)}<div class="road"></div>
         <div class="htext"><ha-menu-button></ha-menu-button>
           <div class="hicon" style="${status?.tone === "warn" ? "--vp-st:var(--vp-warn)" : status ? "--vp-st:var(--vp-ok)" : ""}">${VP_ICON_CAR}</div>
@@ -344,8 +384,10 @@ export class VehiclePanel extends HTMLElement {
 
   _onClick(ev) {
     const path = ev.composedPath();
-    const el = path.find((n) => n?.dataset && (n.dataset.tab || n.dataset.act || n.dataset.save !== undefined || n.dataset.cveh || n.dataset.metric || n.dataset.fuel || n.dataset.stop !== undefined));
+    const el = path.find((n) => n?.dataset && (n.dataset.period || n.dataset.base || n.dataset.tab || n.dataset.act || n.dataset.save !== undefined || n.dataset.cveh || n.dataset.metric || n.dataset.fuel || n.dataset.stop !== undefined));
     if (!el || el.dataset.stop !== undefined) return;
+    if (el.dataset.period) return this._set("_period",Number(el.dataset.period));
+    if (el.dataset.base) return this._set("_base",el.dataset.base);
     if (el.dataset.tab) return this._go(el.dataset.tab);
     if (el.dataset.save !== undefined) return this._save();
     if (el.dataset.cveh) return this._set("_cveh", el.dataset.cveh);
@@ -374,6 +416,33 @@ export class VehiclePanel extends HTMLElement {
     const t = (k, vars) => this._t(k, vars);
     const v = vid ? this._vehicle(vid) : null;
     const call = (domain, service, data) => () => this._hass.callService(domain, service, data);
+    if (act === "gesture" && v) {
+      if (this._held) { this._held=false; return; }
+      return vpRunExtra(this,v,v.cfg.tap);
+    }
+    if (act === "extra" && v) return vpRunExtra(this,v,id,o);
+    if (["csv", "archive", "rebuild", "charge", "refuel"].includes(act)) {
+      const current = vpCard(this._hass, v);
+      if (!current || (act !== "csv" && !current.entry_id)) return;
+    }
+    if (act === "csv" && v) {
+      const file=new Blob(["\ufeff",vpCSV(this._ctx(),vpCard(this._hass,v))],{type:"text/csv;charset=utf-8"});
+      const a=document.createElement("a");
+      a.href=URL.createObjectURL(file);
+      a.download=v.name+".csv";
+      a.click();
+      setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+      return;
+    }
+    if (act === "archive" && v && this._hass.user?.is_admin) {
+      const card=vpCard(this._hass,v);
+      const path=`exports/vehicle-${Date.now()}.csv`;
+      return this._open({text:`${t("s_archive")} · ${v.name} → /config/${path} ?`,run:call("vehicle_consumption","export",{config_entry_id:card.entry_id,path})});
+    }
+    if (act === "rebuild" && v && this._hass.user?.is_admin) {
+      const card=vpCard(this._hass,v);
+      return this._open({text:t("s_history")+" · "+v.name+" ?",run:call("vehicle_consumption","import_history",{config_entry_id:card.entry_id,days:365})});
+    }
     if (act === "cancel") return this._close();
     if (act === "ok") return this._confirm();
     if (act === "press") return this._open({ text: t("ask_press", { name: label, car: v?.name || "" }), run: () => this._press(id) });
@@ -381,17 +450,17 @@ export class VehiclePanel extends HTMLElement {
     if (act === "unlock") return this._open({ text: t("ask_unlock", { car: v?.name || "" }), ok: "unlock", danger: true, run: call("lock", "unlock", { entity_id: id }) });
     if (act === "done") return this._open({ text: t("ask_done", { name: label }), ok: "done", run: call("maintenance", "done", { item: id }) });
     if (act === "toggle") return this._open({ text: t("ask_toggle", { name: label }), run: call("switch", "toggle", { entity_id: id }) });
-    if (act === "select") return call("select", "select_option", { entity_id: id, option: o })();
+    if (act === "select") return this._open({text:vpName(this._hass,id)+" → "+o+" ?",run:call("select","select_option",{entity_id:id,option:o})});
     if (act === "number") {
       const s = this._hass.states[id];
       if (vpNum(s) == null) return;
       const step = Number(s?.attributes?.step) || 1;
       const next = Math.min(Number(s?.attributes?.max ?? Infinity), Math.max(Number(s?.attributes?.min ?? -Infinity), vpNum(s) + Number(o) * step));
-      return call("number", "set_value", { entity_id: id, value: next })();
+      return this._open({text:vpName(this._hass,id)+" → "+next+" ?",run:call("number","set_value",{entity_id:id,value:next})});
     }
-    if (act === "refuel" && v) {
+    if (["charge","refuel"].includes(act) && v) {
       const card = vpCard(this._hass, v);
-      const charge = !card?.refuels?.length && (card?.charges?.length || card?.kind === "electric");
+      const charge = act === "charge";
       const mileage = vpKm(this._hass.states[v.ent.mileage]);
       return this._open({
         title: t(charge ? "log_charge" : "log_refuel"),

@@ -1,7 +1,7 @@
 """Constants for the Vehicle Panel integration."""
 
 DOMAIN = "vehicle_panel"
-VERSION = "1.5.1"
+VERSION = "2.0.0"
 
 # Files served by the integration, and the sidebar panel (its own path, not /vehicle_panel,
 # so the frontend's panel route never shadows the files)
@@ -65,5 +65,17 @@ VEHICLE_KEYS = {
     "consumption_device": str,
     "data_device": str,
     "charger_device": str,
+    "tyre_limit": float,
+    "co_limit": float,
+    "actions": str,
+    "style": str,
+    "bay": str,
+    "door": str,
+    "light": str,
+    "temp": str,
+    "motion": str,
+    "co": str,
+    "tap": str,
+    "hold": str,
 }
 DEFAULT_LOW_RANGE = 100

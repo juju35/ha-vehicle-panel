@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.0.0 - 2026-12-20
+
+- Add conditional Map, Garage and Charging tabs, local illustrations and Leaflet.
+- Show both energy sources on plug-in hybrids and allow logging both refuels and charges.
+- Add trip filters, CSV exports, history import and vehicle-specific actions and thresholds.
+- Localize the new tabs, commands and settings in all 22 supported locales.
+- Keep existing settings and apply location restrictions to the dedicated map.
+
+
 ## 1.5.1 - 2026-12-17
 
 ### Fixes

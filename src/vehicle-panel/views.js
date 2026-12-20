@@ -1,6 +1,7 @@
 // ── The overview and the settings ──
 // Each view returns the HTML of its tab from a context: hass, the resolved vehicles, the settings, the history
 // fetched for the charts, the language (lang) and its strings (t). The other tabs are in tabs.js.
+import { vpLogo, vpServices, vpGesture, vpGauges, vpExtras } from "./features.js";
 import { vpEsc, vpFmt, vpKm, vpName, vpNum, vpRelative, vpState } from "./core.js";
 import { vpPictureUrl } from "./discovery.js";
 import { vpLevel, vpLocked, vpRange, vpStatus, vpWhere } from "./model.js";
@@ -107,17 +108,17 @@ export const vpVehicleTile = (ctx, v) => {
     const label = vpButtonLabel(ctx, v, id);
     acts.push(`<button class="btn accent" data-act="press" data-id="${vpEsc(id)}" data-v="${vpEsc(v.id)}" data-label="${vpEsc(label)}">${vpEsc(ctx.pressed === id ? t("pressed") : label)}</button>`);
   }
-  const levelColor = level && level.pct < 20 ? "var(--vp-warn)" : "var(--vp-accent)";
+  acts.push(...vpExtras(ctx,v));
   return `<div class="c veh" data-vehicle="${vpEsc(v.id)}">
     <div class="scene ${ctx.night ? "night" : ""}">${vpTileScene(vpPictureUrl(hass, v.picture), `${ctx.uid}-${vpEsc(v.id)}`)}</div>
-    <div class="vrow"><div class="n">${vpEsc(v.name)}</div>${v.plate ? vpPlateSvg(v.plate, v.cfg.plate_department) : ""}</div>
+    <div class="vrow">${vpLogo(hass,v)}<div class="n" ${vpGesture(v)}>${vpEsc(v.name)}</div>${v.plate ? vpPlateSvg(v.plate, v.cfg.plate_department) : ""}</div>
     <div class="vbody">
-      ${vpChips(ctx, v)}
+      ${v.cfg.style === "compact" ? "" : vpChips(ctx, v)}
       ${range != null ? `<div class="r" style="justify-content:flex-start;align-items:baseline;gap:6px"><span class="big">${vpFmt(range, lang)}</span><span class="m">${vpEsc(t("range"))}</span></div>` : ""}
-      ${level ? vpBar(level.pct, levelColor) : ""}
+      ${vpGauges(ctx,v)}
       ${low ? `<div class="s warn">${vpEsc([t("low_range"), cheapest ? t("cheapest_at", { v: `${vpFmt(cheapest.price, lang, 3)} €/L`, d: cheapest.distance != null ? `${vpFmt(cheapest.distance, lang, 1)} km` : cheapest.name }) : ""].filter(Boolean).join(" · "))}</div>` : ""}
       <div class="minis two">${minis.join("")}</div>
-      ${acts.length ? `<div class="acts">${acts.join("")}</div>` : ""}
+      ${vpServices(ctx,v)}${v.cfg.style !== "hide" && acts.length ? `<div class="acts">${acts.join("")}</div>` : ""}
     </div>
   </div>`;
 };
@@ -194,7 +195,7 @@ const vpWeekCard = (ctx) => {
 };
 
 /** Where the cars are: Home Assistant's own map card (mounted by the panel), then each car's place and directions. */
-const vpMapCard = (ctx) => {
+export const vpMapCard = (ctx) => {
   const { hass, t, lang } = ctx;
   const cars = ctx.vehicles.filter((v) => !v.missing && hass.states[v.ent.location]);
   if (!cars.length) return "";
@@ -236,6 +237,9 @@ export const vpSettingsTab = (ctx) => {
   const select = (v, key, label, list) => `<label class="f">${vpEsc(t(label))}<select data-v="${vpEsc(v.id)}" data-k="${key}">${vpOptions(list, v.cfg[key], t("s_auto"))}</select></label>`;
   // A home charger: a device with an entity of an EV charger integration, or any device with a charging sensor
   const chargers = devicesOf((e) => /charg|wallbox|easee|zaptec|ocpp|go_e|tesla_wall|ohme|myenergi|alfen|peblar/.test(`${e.platform} ${e.translation_key || ""}`));
+  const choices = (domain, dc) => Object.entries(hass.states)
+    .filter(([id, state]) => id.startsWith(domain + ".") && (!dc || dc.includes(state.attributes?.device_class)))
+    .map(([id, state]) => [id, state.attributes?.friendly_name || id]);
   const forms = ctx.vehicles
     .map(
       (v) => `<div class="c"><div class="h"><b>${vpEsc(v.missing ? v.id : v.name)}</b><span>${vpEsc(v.model || "")}</span></div><div class="form">
@@ -247,6 +251,14 @@ export const vpSettingsTab = (ctx) => {
       ${select(v, "consumption_device", "s_consumption", devicesOf((e) => e.platform === "vehicle_consumption"))}
       ${select(v, "data_device", "s_data", devicesOf((e) => e.platform === "orange_internet_on_the_move"))}
       ${select(v, "charger_device", "s_charger", chargers)}
+      ${field(v,"tyre_limit","s_limit","number",'step="0.1" placeholder="1.9"')}
+      ${select(v,"style","s_style",[["compact",t("compact")],["hide",t("s_hide")]])}
+      ${field(v,"actions","s_actions","text")}${field(v,"tap","s_tap","text")}${field(v,"hold","s_hold","text")}
+      </div><div class="cap">${vpEsc(t("tab_garage"))}</div><div class="form">
+      ${select(v,"bay","s_bay",choices("binary_sensor"))}${select(v,"door","s_door",[...choices("cover"),...choices("binary_sensor",["garage_door","door","opening"])])}
+      ${select(v,"light","s_light",choices("light"))}${select(v,"temp","s_temp",choices("sensor",["temperature"]))}
+      ${select(v,"motion","s_motion",choices("binary_sensor",["motion","occupancy"]))}${select(v,"co","s_co",choices("sensor",["carbon_monoxide"]))}
+      ${field(v,"co_limit","s_alert","number",'placeholder="35"')}
     </div></div>`,
     )
     .join("");
