@@ -60,13 +60,13 @@ Pick your cars once: the panel finds their entities by itself, whatever the inte
 
 ## Features
 
-- A **Vehicles** entry in the sidebar, for every user, with one tab each: Overview, Trips, Consumption, Fuel, Maintenance, Lease and Settings
+- A **Vehicles** entry in the sidebar, for every user, with one tab each: Overview, Map, Trips, Consumption, Fuel, Charging, Garage, Maintenance, Lease and Settings
 - An illustrated header with your cars parked by the road (their own photo when the integration gives one), and a status pill: all locked, unlocked, low range, driving
 - **Overview**: a tile per car with its picture and its plate drawn like the real one (EU band, department and regional emblem), chips (lock, place and last update, driving, outside temperature, doors, charging), range and gauge with the cost of a full tank, mileage, data plan and its renewal, and every button of the car; where the cars are, on Home Assistant's own map, with directions; one list of what to check, each with its action (Done, Directions, Lock, Log); the last 7 days and the last trips
 - **Every action is asked first** in the panel (a button of the car, lock, unlock, Done, a refuel, a service)
 - **Trips**: kilometres driven today, this week and day by day over the last 7 days, and each car's recent trips
 - **Consumption** (with Vehicle Consumption): the month's consumption against the average, distance, cost and cost per km, CO₂, trips and next service; a 12-month chart of the consumption, distance, cost or CO₂; the recent trips; the refuels (or charges), with **Log a refuel**
-- **Fuel** (with Carburants France): the price totem of the Carburants France card with the cheapest price of every fuel followed, where to find it and the way there; the stations of a fuel with their brand, opening hours, distance, 30-day price line, shortages and directions; the best price against the month; the target price; what each car's fill-up costs and the nearest open station; **charging** for an electric or plug-in car and a home charger (battery, end of charge, power, the charger's switches, modes and current)
+- **Fuel** (with Carburants France): the price totem of the Carburants France card with the cheapest price of every fuel followed, where to find it and the way there; the stations of a fuel with their brand, opening hours, distance, 30-day price line, shortages and directions; the best price against the month; the target price; what each car's fill-up costs and the nearest open station
 - **Maintenance**: the vehicle tasks of the Maintenance integration with **Done**, the next service of Vehicle Consumption with **Log**, and each car's tyre pressures around the car seen from above, a low one flagged
 - **Lease** (LOA), only the cars with a contract (the tab is hidden without one): the gap to the pace, kilometres left this month and per month to the end, the projection at the recent pace, the excess cost, and the mileage drawn against the contract
 - **Settings**: a name, plate and its department, lease contract and price of an extra km, tank, picture and optional devices (consumption, data plan, home charger) per car, the low range alert and whether the location is for administrators only, saved for every user (administrators only)
@@ -139,7 +139,7 @@ Then **Settings → Devices & services → Add integration → Vehicle Panel**: 
 
 ## Panel
 
-The **Vehicles** entry of the sidebar, at `/vehicles` (each tab has its own address: `/vehicles/trips`, `/vehicles/consumption`, `/vehicles/fuel`, `/vehicles/maintenance`, `/vehicles/lease`, `/vehicles/settings`). Every user sees it; only administrators can change its settings.
+The **Vehicles** entry of the sidebar, at `/vehicles` (each tab has its own address: `/vehicles/map`, `/vehicles/trips`, `/vehicles/charging`, `/vehicles/garage`, `/vehicles/consumption`, `/vehicles/fuel`, `/vehicles/maintenance`, `/vehicles/lease`, `/vehicles/settings`). Every user sees it; only administrators can change its settings.
 
 At its top, a 90 px illustrated bar: your cars parked by the road, the car icon in the colour of the status, the title with its status pill (all locked in green; unlocked or low range in amber) and the names of your cars. The night picture follows Home Assistant's dark theme.
 
@@ -152,6 +152,18 @@ At its top, a 90 px illustrated bar: your cars parked by the road, the car icon 
 | <img src="https://raw.githubusercontent.com/juju35/ha-vehicle-panel/main/screenshots/panel-maintenance.png" alt="Maintenance tab" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-vehicle-panel/main/screenshots/panel-maintenance-dark.png" alt="Maintenance tab dark" width="400"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-vehicle-panel/main/screenshots/panel-lease.png" alt="Lease tab" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-vehicle-panel/main/screenshots/panel-lease-dark.png" alt="Lease tab dark" width="400"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-vehicle-panel/main/screenshots/panel-settings.png" alt="Settings tab" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-vehicle-panel/main/screenshots/panel-settings-dark.png" alt="Settings tab dark" width="400"> |
+
+### Vehicle Panel 2.0
+
+No separate Lovelace card is required. Existing settings are kept. New controls are available under Settings for each vehicle.
+
+- **Map** at `/vehicles/map` follows the location privacy switch. Home Assistant is the default. Selecting OpenStreetMap, OSM France, IGN or IGN Ortho loads tiles from that provider and reveals the requested geographic area to it. Leaflet is bundled locally. Select a vehicle marker for its gauges, last update and directions.
+- **Charging** at `/vehicles/charging` appears with electric range, plug, charging or a configured charger. Select the home charger device to add its session sensors and available controls. Vehicle charging mode comes from its own select entity.
+- **Garage** at `/vehicles/garage` appears once an entity is selected. Assign an occupancy binary sensor to each bay (on means parked). A cover can be operated, a door contact only reports status. Choose the light, motion, temperature and CO sensors separately. The CO indicator uses ppm, with 35 as the default display threshold.
+- **Trips** filters the records exposed by Vehicle Consumption. Download CSV includes those trips, refuels and charges for the selected period. Admins can also export the complete retained archive to a timestamped file in `/config/exports/` or rebuild the last 365 days from recorder data after confirmation.
+- **Overview** supports both fuel and electric gauges, brand logos, subscription expiry, compact mode and a per-car pressure threshold in bar (default 1.9, zero disables it). Enter comma-separated entity IDs for extra actions, or a single entity ID for a tap or long press on the name. Actions use the signed-in user's permissions and ask for confirmation. Hiding controls is a display preference.
+
+All 22 supported locales include the new controls and tab labels.
 
 ### Settings
 

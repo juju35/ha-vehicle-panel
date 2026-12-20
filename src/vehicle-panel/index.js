@@ -12,6 +12,9 @@ import "./views.js";
 import "./tabs.js";
 import "./fold-css.js";
 import "./fold.js";
+import "./equipment.js";
+import "./features.js";
+import "./atlas.js";
 import "./panel.js";
 // The assembled module's own exports (the other `export`s only join the modules)
 export { VEHICLE_PANEL_VERSION, VP_EN, VP_LANGS, vpFmt, vpLang, vpLoadStrings, vpStringCache, vpT } from "./core.js";

@@ -55,7 +55,7 @@ export const vpWhere = (hass, v) => {
   return { home: false, zone: zone?.attributes?.friendly_name || s.state };
 };
 
-/** The tyres: each pressure in bar with its position, and whether one is low (attribute or under 1.9 bar). */
+/** The tyres: each pressure in bar with its position, and whether one is low (vehicle threshold, default 1.9 bar). */
 export const vpTyres = (hass, v) => {
   const list = v.tyres
     .map((t) => {
@@ -65,7 +65,7 @@ export const vpTyres = (hass, v) => {
     })
     .filter((t) => t.bar != null);
   if (!list.length) return null;
-  return { list, low: list.some((t) => t.bar < 1.9) };
+  return { list, low: list.some((t) => t.bar < (v.cfg?.tyre_limit ?? 1.9)) };
 };
 
 const VP_DAY = 86400000;

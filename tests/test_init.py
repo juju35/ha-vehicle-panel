@@ -147,3 +147,10 @@ def test_helpers():
         "low_range": 100,
         "location_admins_only": False,
     }
+
+
+def test_vehicle_v2_options() -> None:
+    """Keep the original settings and optional controls across a save."""
+    vehicle = {"device_id": "car", "door": "cover.garage", "tyre_limit": "2.1", "co_limit": "35", "style": "compact"}
+    assert clean_vehicle(vehicle) == {**vehicle, "tyre_limit": 2.1, "co_limit": 35.0}
+    assert clean_vehicle({"device_id": "car", "tyre_limit": 0}) == {"device_id": "car", "tyre_limit": 0}

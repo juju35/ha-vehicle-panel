@@ -22,12 +22,13 @@ import {
   vpUsesEnergy,
 } from "./rich.js";
 import { VP_FUEL_COLORS, vpTotemSvg } from "./totem.js";
-import { vpBar, vpChart, vpDirLink, vpMoney, vpPct, vpTripRow } from "./views.js";
+import { vpBar, vpChart, vpDirLink, vpMoney, vpPct } from "./views.js";
+import { vpGauges, vpInPeriod, vpHistoryTools, vpTripDetails } from "./features.js";
 
 const vpNote = (text) => `<div class="c"><div class="note">${vpEsc(text)}</div></div>`;
-const vpSeg = (attr, list, current) =>
+export const vpSeg = (attr, list, current) =>
   `<div class="seg">${list.map(([k, label]) => `<button class="${k === current ? "on" : ""}" aria-pressed="${k === current}" data-${attr}="${vpEsc(k)}">${vpEsc(label)}</button>`).join("")}</div>`;
-const vpMini = (label, value, sub, cls = "") =>
+export const vpMini = (label, value, sub, cls = "") =>
   `<div class="mini"><span class="m">${vpEsc(label)}</span><b class="${cls}">${value}</b>${sub ? `<span class="m ${cls === "good" ? "good" : ""}">${vpEsc(sub)}</span>` : ""}</div>`;
 const vpMonthName = (lang, key, style = "short") => new Intl.DateTimeFormat(lang, { month: style }).format(new Date(`${key}-15T12:00:00`));
 
@@ -50,19 +51,19 @@ const vpDailyBars = (ctx, v) => {
 
 export const vpTrips = (ctx) => {
   const { hass, t, lang } = ctx;
-  return `<div class="cards">${ctx.vehicles
+  return `<div class="equipment">${ctx.vehicles
     .filter((v) => !v.missing)
     .map((v) => {
       const where = vpWhere(hass, v);
       const last = hass.states[v.ent.location_last_activity]?.state || hass.states[v.ent.location]?.last_updated;
       const card = vpCard(hass, v);
       const live = card?.driving && card.trip && !card.trip.end ? { ...card.trip, live: true, vehicle: v } : null;
-      const trips = [...(live ? [live] : []), ...(card?.trips || []).filter((tr) => !live || tr.start !== live.start).map((tr) => ({ ...tr, vehicle: v }))].slice(0, 8);
+      const trips = [...(live ? [live] : []), ...(card?.trips || []).filter((tr) => !live || tr.start !== live.start).map((tr) => ({ ...tr, vehicle: v }))].filter(tr => vpInPeriod(ctx,tr));
       return `<div class="c"><div class="h"><b>${vpEsc(v.name)}</b><span>${vpEsc(t("last_7_days"))}</span></div>
         ${where ? `<div class="t r"><span>${vpEsc(t("location"))}</span><b>${vpEsc(where.home ? t("at_home") : where.zone || t("away"))}</b></div>` : ""}
         ${last ? `<div class="s m">${vpEsc(t("updated", { t: vpRelative(last, lang, ctx.now) }))}</div>` : ""}
-        ${vpDailyBars(ctx, v).html}
-        ${trips.length ? `<div class="cap">${vpEsc(t("recent_trips"))}</div><div class="list">${trips.map((tr) => vpTripRow(ctx, tr, false)).join("")}</div>` : ""}</div>`;
+        ${vpDailyBars(ctx, v).html}${vpHistoryTools(ctx,v,card)}
+        ${trips.length ? `<div class="cap">${vpEsc(t("recent_trips"))}</div><div class="list">${trips.map((tr) => vpTripDetails(ctx,tr)).join("")}</div>` : ""}</div>`;
     })
     .join("")}</div>`;
 };
@@ -125,11 +126,11 @@ export const vpConsumptionTab = (ctx) => {
     metric,
   )}</div>${known.length ? vpChart(values, months.map((x) => vpMonthName(lang, x.month))) : `<div class="note">${vpEsc(t("no_history"))}</div>`}${foot ? `<div class="s m">${vpEsc(foot)}</div>` : ""}</div>`;
   const trips = (card.trips || []).slice(0, 6).map((tr) => ({ ...tr, vehicle: v }));
-  const tripsCard = `<div class="c"><div class="h"><b>${vpEsc(t("recent_trips"))}</b><span>${vpEsc(t("this_month_n", { n: tripsMonth }))}</span></div>${trips.length ? `<div class="list">${trips.map((tr) => vpTripRow(ctx, tr, false)).join("")}</div>` : `<div class="note">${vpEsc(t("no_trips"))}</div>`}</div>`;
-  const charges = !card.refuels?.length && card.charges?.length;
-  const events = (charges ? card.charges : card.refuels || []).slice(0, 5);
+  const tripsCard = `<div class="c"><div class="h"><b>${vpEsc(t("recent_trips"))}</b><span>${vpEsc(t("this_month_n", { n: tripsMonth }))}</span></div>${trips.length ? `<div class="list">${trips.map((tr) => vpTripDetails(ctx,tr)).join("")}</div>` : `<div class="note">${vpEsc(t("no_trips"))}</div>`}</div>`;
+  const eventCard = (charges) => {
+  const events = ((charges ? card.charges : card.refuels) || []);
   const day = new Intl.DateTimeFormat(lang, { month: "short", day: "numeric" });
-  const refuels = `<div class="c"><div class="h"><b>${vpEsc(t(charges ? "charges" : "refuels"))}</b>${card.entry_id ? `<button class="btn accent" data-act="refuel" data-v="${vpEsc(v.id)}">${vpEsc(t(charges || card.kind === "electric" ? "log_charge" : "log_refuel"))}</button>` : ""}</div>
+  return `<div class="c"><div class="h"><b>${vpEsc(t(charges ? "charges" : "refuels"))}</b>${card.entry_id ? `<button class="btn accent" data-act="${charges ? "charge" : "refuel"}" data-v="${vpEsc(v.id)}">${vpEsc(t(charges ? "log_charge" : "log_refuel"))}</button>` : ""}</div>
     ${
       events.length
         ? `<div class="list">${events
@@ -141,9 +142,12 @@ export const vpConsumptionTab = (ctx) => {
             .join("")}</div>`
         : `<div class="note">${vpEsc(t("no_refuels"))}</div>`
     }</div>`;
+  };
+  const refuels = (card.kind !== "electric" || card.refuels?.length ? eventCard(false) : "") +
+    (card.kind === "electric" || ["hybrid","plugin_hybrid"].includes(card.kind) || card.charges?.length || v.ent.battery_range || v.ent.charging ? eventCard(true) : "");
   const bars = vpDailyBars(ctx, v);
   const week = `<div class="c"><div class="h"><b>${vpEsc(t("trips_7_days"))}</b><span>${bars.week != null ? `${vpFmt(bars.week, lang)} km` : ""}</span></div>${bars.html}</div>`;
-  return `${pick}<div class="c"><div class="minis six">${tiles}</div></div>
+  return `${pick}<div class="c">${vpGauges(ctx,v)}<div class="minis six">${tiles}</div></div>
     <div class="grid2"><div class="col">${chart}${tripsCard}</div><div class="col">${refuels}${week}</div></div>`;
 };
 
@@ -229,7 +233,7 @@ const vpChargeEnd = (ctx, v) => {
 };
 
 /** Charging: each electric or plug-in car, and the home charger's controls (switches, modes, current). */
-const vpChargingCard = (ctx, v) => {
+export const vpChargingCard = (ctx, v) => {
   const { hass, t, lang } = ctx;
   const battery = vpNum(hass.states[v.ent.battery_level]);
   const charging = hass.states[v.ent.charging]?.state === "on";
@@ -239,7 +243,8 @@ const vpChargingCard = (ctx, v) => {
   if (battery != null) minis.push(vpMini(t("battery"), `${vpFmt(battery, lang)} %`, end ? t("full_at", { t: time.format(end) }) : ""));
   if (hass.states[v.ent.charge_power]) minis.push(vpMini(t("power"), vpEsc(vpState(hass, v.ent.charge_power))));
   const ctrls = [];
-  for (const id of v.charger) {
+  const priority = (id) => /session|cost|duration|energy|time|power|energie|cout/.test(hass.entities[id]?.translation_key || id) ? 0 : 1;
+  for (const id of [...v.charger].sort((a,b)=>priority(a)-priority(b))) {
     const s = hass.states[id];
     const domain = id.split(".")[0];
     const name = vpName(hass, id, hass.devices?.[v.cfg.charger_device]?.name_by_user || hass.devices?.[v.cfg.charger_device]?.name);
@@ -252,7 +257,7 @@ const vpChargingCard = (ctx, v) => {
       ctrls.push(`<span class="opts"><button data-act="number" data-id="${vpEsc(id)}" data-o="-1" aria-label="−">−</button><b>${vpEsc(vpState(hass, id))}</b><button data-act="number" data-id="${vpEsc(id)}" data-o="1" aria-label="+">+</button></span>`);
   }
   const pill = charging ? `<span class="tag ok">${vpEsc([t("charging"), hass.states[v.ent.charge_power] ? vpState(hass, v.ent.charge_power) : ""].filter(Boolean).join(" · "))}</span>` : hass.states[v.ent.plugged_in]?.state === "on" ? `<span class="tag">${vpEsc(t("plugged"))}</span>` : "";
-  return `<div class="c"><div class="h"><b>${vpEsc(t("charging_title", { name: v.name }))}</b>${pill}</div>${minis.length ? `<div class="minis">${minis.join("")}</div>` : ""}${ctrls.length ? `<div class="acts">${ctrls.join("")}</div>` : ""}</div>`;
+  return `<div class="c"><div class="h"><b>${vpEsc(t("charging_title", { name: v.name }))}</b>${pill}</div>${minis.length ? `<div class="minis">${minis.join("")}</div>` : ""}${v.cfg.style !== "hide" && ctrls.length ? `<div class="acts">${ctrls.join("")}</div>` : ""}</div>`;
 };
 
 export const vpFuelTab = (ctx) => {
@@ -267,8 +272,7 @@ export const vpFuelTab = (ctx) => {
       .map((s, i) => `<tr class="${i === 0 ? "best" : ""}"><td>${vpEsc(vpName(hass, s.id))}</td><td style="text-align:right"><b>${vpEsc(vpState(hass, s.id))}</b></td><td class="s m" style="text-align:right">${vpEsc(vpRelative(hass.states[s.id].last_changed, lang, ctx.now))}</td></tr>`)
       .join("")}</tbody></table></div>`;
   else left = vpNote(t("no_fuel"));
-  const evs = ctx.vehicles.filter((v) => !v.missing && (v.ent.charging || v.ent.plugged_in || v.charger.length));
-  left += evs.map((v) => vpChargingCard(ctx, v)).join("");
+  // Charging has its own tab.
   const best = fuel ? vpBest(hass, fuel) : null;
   let right = vpTotemCard(ctx, data);
   if (best?.target != null && best.price != null) {
@@ -307,9 +311,9 @@ const vpTyresCard = (ctx, v) => {
   const at = (pos) => ty.list.find((x) => x.pos === pos);
   const cell = (pos) => {
     const x = at(pos);
-    return x ? `<div class="t r ${x.bar < 1.9 ? "low" : ""}"><span>${vpEsc(t(VP_TYRE_KEYS[pos]))}</span><b>${vpFmt(x.bar, lang, 1)} bar</b></div>` : "<div></div>";
+    return x ? `<div class="t r ${x.bar < (v.cfg?.tyre_limit ?? 1.9) ? "low" : ""}"><span>${vpEsc(t(VP_TYRE_KEYS[pos]))}</span><b>${vpFmt(x.bar, lang, 1)} bar</b></div>` : "<div></div>";
   };
-  const lows = ty.list.filter((x) => x.bar < 1.9);
+  const lows = ty.list.filter((x) => x.bar < (v.cfg?.tyre_limit ?? 1.9));
   const tag = lows.length === 1 && lows[0].pos >= 0 ? t("tyre_pos_low", { tyre: t(VP_TYRE_KEYS[lows[0].pos]) }) : t(ty.low ? "tyres_check" : "tyres_ok");
   const other = ty.list.filter((x) => x.pos < 0);
   return `<div class="c"><div class="h"><b>${vpEsc(t("tyres_title", { name: v.name }))}</b><span class="tag ${ty.low ? "warn" : "ok"}">${vpEsc(tag)}</span></div>
@@ -411,5 +415,5 @@ export const vpLeaseTab = (ctx) => {
     .filter(([, l]) => l)
     .map(([v, l]) => vpLeaseCard(ctx, v, l));
   if (!cards.length) return vpNote(ctx.t("no_lease"));
-  return `<div class="cards" style="grid-template-columns:repeat(auto-fit, minmax(440px, 1fr))">${cards.join("")}</div>`;
+  return `<div class="cards" style="grid-template-columns:repeat(auto-fit, minmax(min(100%,440px), 1fr))">${cards.join("")}</div>`;
 };
