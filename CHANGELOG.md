@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.1 - 2026-12-21
+
+### Fixes
+- The vehicles of the supported integrations can be picked even when they give no location, such as a SEAT, CUPRA or Volkswagen that VW Group Connect reads through the EU Data Act portal only (#27). Without a location, the Map tab stays hidden.
+
 ## 2.0.0 - 2026-12-20
 
 - Add conditional Map, Garage and Charging tabs, local illustrations and Leaflet.

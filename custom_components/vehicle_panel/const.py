@@ -1,7 +1,7 @@
 """Constants for the Vehicle Panel integration."""
 
 DOMAIN = "vehicle_panel"
-VERSION = "2.0.0"
+VERSION = "2.0.1"
 
 # Files served by the integration, and the sidebar panel (its own path, not /vehicle_panel,
 # so the frontend's panel route never shadows the files)
@@ -35,6 +35,26 @@ PANEL_TITLES = {
     "lv": "Transportlīdzekļi",
     "el": "Οχήματα",
 }
+
+# The supported connected car integrations: their vehicles are offered even without a device_tracker. Not Tesla's: they
+# also have energy sites and wall connectors, with sensors, and their cars have a device_tracker.
+CAR_DOMAINS = (
+    "renault",
+    "volvo",
+    "skoda",
+    "subaru",
+    "nissan_leaf",
+    "stellantis_vehicles",
+    "kia_uvo",
+    "mbapi2020",
+    "toyota",
+    "vag_connect",
+    "volkswagencarnet",
+    "myskoda",
+    "uconnect",
+    "polestar_api",
+    "fordpass",
+)
 
 # Integrations whose entities the setup offers (the panel also reads Vehicle Consumption, Renault Picture and
 # Orange Internet On the move devices, found from the vehicle's device)
