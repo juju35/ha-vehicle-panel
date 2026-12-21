@@ -36,12 +36,10 @@ PANEL_TITLES = {
     "el": "Οχήματα",
 }
 
-# The supported connected car integrations: their vehicles are offered even without a device_tracker
+# The supported connected car integrations: their vehicles are offered even without a device_tracker. Not Tesla's: they
+# also have energy sites and wall connectors, with sensors, and their cars have a device_tracker.
 CAR_DOMAINS = (
     "renault",
-    "tesla_fleet",
-    "teslemetry",
-    "tessie",
     "volvo",
     "skoda",
     "subaru",

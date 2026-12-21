@@ -59,6 +59,7 @@ def test_vehicle_selector_offers_cars_without_a_location():
     filters = VEHICLE_SELECTOR.config["entity"]
     assert {"domain": ["device_tracker"]} in filters
     assert {"integration": "vag_connect", "domain": ["sensor"]} in filters
+    assert not any(str(f.get("integration", "")).startswith("tes") for f in filters), "Tesla's energy sites left out"
 
 
 async def test_options_flow_keeps_each_vehicles_settings(hass: HomeAssistant):
