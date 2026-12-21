@@ -5,6 +5,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
+from custom_components.vehicle_panel.config_flow import VEHICLE_SELECTOR
 from custom_components.vehicle_panel.const import DOMAIN, PANEL_ICON, PANEL_PATH
 from custom_components.vehicle_panel.panel import clean_vehicle, merge_vehicles, panel_title, settings
 
@@ -52,6 +53,12 @@ async def test_config_flow_needs_a_vehicle_and_is_single(hass: HomeAssistant):
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
     assert result["type"] == "abort"
     assert result["reason"] == "single_instance_allowed"
+
+
+def test_vehicle_selector_offers_cars_without_a_location():
+    filters = VEHICLE_SELECTOR.config["entity"]
+    assert {"domain": ["device_tracker"]} in filters
+    assert {"integration": "vag_connect", "domain": ["sensor"]} in filters
 
 
 async def test_options_flow_keeps_each_vehicles_settings(hass: HomeAssistant):

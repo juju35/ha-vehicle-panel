@@ -13,6 +13,7 @@ from homeassistant.core import callback
 from homeassistant.helpers import selector
 
 from .const import (
+    CAR_DOMAINS,
     CONF_FUEL_ENTITIES,
     CONF_LOW_RANGE,
     CONF_MAINTENANCE_ENTITIES,
@@ -24,9 +25,16 @@ from .const import (
 )
 from .panel import merge_vehicles
 
-# A vehicle is a device with a device_tracker (every connected car integration has one)
+# A vehicle is a device with a device_tracker, or with a sensor of a supported car integration: some give no location
+# (vag_connect reading only the EU Data Act portal, #27)
 VEHICLE_SELECTOR = selector.DeviceSelector(
-    selector.DeviceSelectorConfig(multiple=True, entity=[selector.EntityFilterSelectorConfig(domain="device_tracker")])
+    selector.DeviceSelectorConfig(
+        multiple=True,
+        entity=[
+            selector.EntityFilterSelectorConfig(domain="device_tracker"),
+            *(selector.EntityFilterSelectorConfig(integration=car, domain="sensor") for car in CAR_DOMAINS),
+        ],
+    )
 )
 
 
