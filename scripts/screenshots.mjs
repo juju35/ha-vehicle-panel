@@ -27,7 +27,7 @@ export const shots = Object.entries(TABS).flatMap(([tab, file]) =>
   ["light", "dark"].map((theme) => ({ tab, theme, file: `${file}${theme === "dark" ? "-dark" : ""}` })),
 ).concat(
   // On a phone, with the normal header and the tall one (Settings › Header on phones)
-  ["phone", "phone-tall"].flatMap((file) => ["", "-dark"].map((dark) => ({ tab: "overview", theme: dark ? "dark" : "light", file: file + dark, width: 390, height: 520, phone: file === "phone-tall" ? "tall" : "normal" }))),
+  ["phone", "phone-tall"].flatMap((file) => ["", "-dark"].map((dark) => ({ tab: "consumption", theme: dark ? "dark" : "light", file: file + dark, width: 390, height: 520, phone: file === "phone-tall" ? "tall" : "normal" }))),
 );
 
 const THEMES = {
