@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.4.1 - 2026-12-22
+
+### Fixes
+- The pictures of the Charging and Garage tabs have a night sky in the dark theme, as the header does.
+- The header of the Charging tab shows the charging power when only the home charger gives it.
+
 ## 2.4.0 - 2026-12-22
 
 ### Features
