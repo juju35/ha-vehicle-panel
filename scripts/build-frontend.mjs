@@ -20,8 +20,15 @@ for (const stem of readdirSync(`${root}src`).sort()) {
   const source = readFileSync(root + "vendor/leaflet.js", "utf8");
   if (!source.includes('function(t){"use strict"') || !source.includes("window.L=t")) throw new Error("Review the Leaflet wrapper before upgrading");
   const factory = source.slice(source.indexOf('function(t){"use strict"'), source.lastIndexOf(");")).replaceAll("window.L", "local.L");
+  // The adapter that puts a MapLibre map in Leaflet, given this private Leaflet (MapLibre itself is loaded on demand)
+  const umd = readFileSync(root + "vendor/leaflet-maplibre-gl.js", "utf8");
+  const start = umd.indexOf("function(exports, leaflet, maplibre_gl)");
+  if (start < 0) throw new Error("Review the MapLibre adapter wrapper before upgrading");
+  const adapter = `/* ${readFileSync(root + "vendor/LICENSE-leaflet-maplibre-gl", "utf8")} */
+const vpMaplibreLayer = (L, lib) => { const out={}; (${umd.slice(start, umd.lastIndexOf(");"))})(out, L, lib); return out; };`;
   const assets = `/* ${readFileSync(root + "vendor/LICENSE-leaflet", "utf8")} */
 const vpLeaflet = () => { const local={}; (${factory})({}); return local.L; };
+${adapter}
 const VP_MAP_CSS = ${JSON.stringify(readFileSync(root + "vendor/leaflet.css", "utf8"))};
 `;
   const code = assets + "const VP_LOGOS = " + JSON.stringify(logos) + ";\n" + bundle(`src/${stem}/index.js`, `${out}/${stem}.js`);

@@ -194,8 +194,8 @@ const vpWeekCard = (ctx) => {
     ${trips.length ? `<div class="cap">${vpEsc(t("last_trips"))}</div><div class="list">${trips.map((tr) => vpTripRow(ctx, tr, true)).join("")}</div>` : ""}</div>`;
 };
 
-/** Where the cars are: Home Assistant's own map card (mounted by the panel), then each car's place and directions. */
-export const vpMapCard = (ctx) => {
+/** Where the cars are: the map (VpCarMap, put there by the panel), then each car's place and directions. */
+export const vpMapCard = (ctx, withMap = true) => {
   const { hass, t, lang } = ctx;
   const cars = ctx.vehicles.filter((v) => !v.missing && hass.states[v.ent.location]);
   if (!cars.length) return "";
@@ -209,7 +209,7 @@ export const vpMapCard = (ctx) => {
       return `<div class="item"><span class="txt"><b>${vpEsc(v.name)}</b> · ${vpEsc(where ? (where.home ? t("at_home") : where.zone || t("away")) : "—")}<span class="sub">${vpEsc([range != null ? `${vpFmt(range, lang)} km` : "", vpRelative(s.last_updated, lang, ctx.now)].filter(Boolean).join(" · "))}</span></span>${where?.home ? "" : vpDirLink(ctx, lat, lon)}</div>`;
     })
     .join("");
-  return `<div class="c"><div class="h"><b>${vpEsc(t("where_cars"))}</b></div>${ctx.maps ? '<div class="vp-map"></div>' : ""}<div class="list">${rows}</div></div>`;
+  return `<div class="c"><div class="h"><b>${vpEsc(t("where_cars"))}</b></div>${withMap ? '<div class="vp-map"></div>' : ""}<div class="list">${rows}</div></div>`;
 };
 
 export const vpOverview = (ctx) => {
