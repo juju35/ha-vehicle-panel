@@ -4,6 +4,7 @@ import { vpCharging, vpGarage, vpHasGarage, vpIsEV, vpRunExtra, vpCSV } from "./
 import { VEHICLE_PANEL_VERSION, VP_TABS, vpName, vpEsc, vpKm, vpLang, vpNum, vpLoadStrings, vpT } from "./core.js";
 import { vpPictureUrl, vpVehicle } from "./discovery.js";
 import { vpCard, vpFuelData, vpLeaseInfo, vpPriceSensor, vpService, vpStationsFor } from "./rich.js";
+import { vpMorph } from "./morph.js";
 import { vpBarScene } from "./scene.js";
 import { VP_STYLE } from "./styles.js";
 import { vpPanelFold } from "./fold.js";
@@ -247,7 +248,7 @@ export class VehiclePanel extends HTMLElement {
 
   /**
    * The top bar folds on scroll into one sticky bar with the tabs as icon pills, as on the other ha-* panels (see
-   * vpPanelFold). Attached again after every render (the page is rewritten), folded straight away if it was.
+   * vpPanelFold). Attached again when the page is rewritten (another tab), folded straight away if it was.
    */
   _attachFold(folded = false) {
     this._fold?.detach();
@@ -303,15 +304,25 @@ export class VehiclePanel extends HTMLElement {
     const html = this._frame(ctx, tabs, tab, body);
     if (html !== this._sig) {
       this._sig = html;
+      const banner = this.shadowRoot.querySelector?.(".banner");
+      const inPlace = Boolean(banner) && this._lastTab === tab;
       this._lastTab = tab;
-      const folded = Boolean(this.hasAttribute?.("pf-folded"));
-      this.shadowRoot.innerHTML = html;
-      const nav=this.shadowRoot.querySelector?.(".tabs");
-      const active=nav?.querySelector(".active");
-      if(active && nav.scrollWidth>nav.clientWidth)nav.scrollLeft=active.offsetLeft-nav.offsetLeft-(nav.clientWidth-active.offsetWidth)/2;
-      this._attachFold(folded);
+      if (inPlace) {
+        const page = document.createElement("template");
+        page.innerHTML = html;
+        vpMorph(this.shadowRoot, page.content);
+        if (!this._fold) this._attachFold();
+      } else {
+        const folded = Boolean(this.hasAttribute?.("pf-folded"));
+        this.shadowRoot.innerHTML = html;
+        const nav=this.shadowRoot.querySelector?.(".tabs");
+        const active=nav?.querySelector(".active");
+        if(active && nav.scrollWidth>nav.clientWidth)nav.scrollLeft=active.offsetLeft-nav.offsetLeft-(nav.clientWidth-active.offsetWidth)/2;
+        this._attachFold(folded);
+      }
       this._menu();
-      this.shadowRoot.querySelector?.(".dialog [data-autofocus]")?.focus?.();
+      const dialog = this.shadowRoot.querySelector?.(".dialog");
+      if (dialog && !dialog.contains(this.shadowRoot.activeElement)) dialog.querySelector("[data-autofocus]")?.focus();
     }
     vpMountAtlas(this,ctx);
     this._mountMap(ctx);
@@ -342,7 +353,7 @@ export class VehiclePanel extends HTMLElement {
     }
     this._map.hass = this._hass;
     const current = this.shadowRoot.querySelector?.(".vp-map");
-    if (current && this._map.parentNode !== current) current.appendChild(this._map);
+    if (current && this._map.parentNode !== current) current.replaceChildren(this._map);
   }
 
   _body(ctx, tab) {
@@ -593,6 +604,8 @@ export class VehiclePanel extends HTMLElement {
       this._saveState = "save_failed";
     }
     this._settingsDirty = true;
+    // Drawn afresh, so that the fields show what was saved rather than what was typed
+    this._lastTab = this._sig = null;
     this._historyAt = 0;
     this._fetchHistory();
     this._render();
