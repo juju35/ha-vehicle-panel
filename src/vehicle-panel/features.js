@@ -37,6 +37,9 @@ export const vpServices = ({ hass, now, t, lang }, v) => {
 };
 export const vpGesture = (v) =>
   v.cfg.style !== "hide" && (v.cfg.tap || v.cfg.hold) ? `role="button" tabindex="0" data-act="gesture" data-v="${vpEsc(v.id)}"` : "";
+/** The sensor of the charging power: the car's, else the home charger's (not its limits). */
+export const vpPowerSensor = (hass, v) =>
+  [v.ent.charge_power, ...v.charger.filter((id) => hass.states[id]?.attributes?.device_class === "power" && !/max|min|limit|avail|rated|nominal/.test(hass.entities[id]?.translation_key || id))].find((id) => vpNum(hass.states[id]) != null);
 const vpAction = (v, id, label, service = "") =>
   `<button class="btn" data-act="extra" data-id="${vpEsc(id)}" data-label="${vpEsc(label)}" data-v="${vpEsc(v.id)}" data-o="${service}">${vpEsc(label)}</button>`;
 export const vpExtras = ({ hass, t }, v) => {
@@ -167,7 +170,7 @@ export const vpCharging = (ctx) =>
               : ["waiting", "paused"].includes(state) && /start|resume/.test(key);
         })
         .map((id) => vpAction(v, id, vpName(hass, id)));
-      return `<div class="equipment"><div class="c"><div class="illustration">${scene}</div><div class="h"><b>${vpEsc(v.name)}</b><span class="tag">${vpEsc(label)}</span></div>${vpGauges(ctx, v)}<div class="acts">${v.cfg.style === "hide" ? "" : actions.join("") + vpExtras(ctx, v).join("")}</div></div>${vpChargingCard(ctx, v)}</div>`;
+      return `<div class="equipment"><div class="c"><div class="illustration ${night ? "night" : ""}">${scene}</div><div class="h"><b>${vpEsc(v.name)}</b><span class="tag">${vpEsc(label)}</span></div>${vpGauges(ctx, v)}<div class="acts">${v.cfg.style === "hide" ? "" : actions.join("") + vpExtras(ctx, v).join("")}</div></div>${vpChargingCard(ctx, v)}</div>`;
     })
     .join("")}</div>`;
 export const vpGarage = (ctx) =>
@@ -220,6 +223,6 @@ export const vpGarage = (ctx) =>
             k === "co" && high ? "err" : "",
           );
         });
-      return `<div class="c ${high ? "co-alert" : ""}"><div class="illustration"><svg viewBox="0 0 230 80">${scene}</svg></div><div class="h"><b>${vpEsc(v.name)}</b>${high ? '<strong class="err">⚠ CO</strong>' : ""}</div><div class="minis two">${metrics.join("")}</div><div class="acts">${controls.join("")}</div></div>`;
+      return `<div class="c ${high ? "co-alert" : ""}"><div class="illustration ${night ? "night" : ""}"><svg viewBox="0 0 230 80">${scene}</svg></div><div class="h"><b>${vpEsc(v.name)}</b>${high ? '<strong class="err">⚠ CO</strong>' : ""}</div><div class="minis two">${metrics.join("")}</div><div class="acts">${controls.join("")}</div></div>`;
     })
     .join("")}</div>`;

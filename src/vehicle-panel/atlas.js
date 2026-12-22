@@ -19,6 +19,8 @@ export const VP_EXTRA_STYLE = `
 .meter{margin:8px 0}.meter .h{font-size:13px;margin:0 0 6px}
 .illustration{overflow:hidden;border-radius:12px;background:linear-gradient(#89bfe9,#edf6fa 85%,#a7b3bd 85%);margin-bottom:14px}
 .illustration>svg,.illustration>.scene{display:block;width:100%;height:auto;position:static}
+.illustration.night{background:linear-gradient(#13284a,#1b3358 85%,#2c323b 85%)}
+.illustration.night>.scene{background:none}
 .co-alert{outline:2px solid #d93838}
 [data-act=gesture],summary{cursor:pointer}
 summary .item{display:inline-flex;width:calc(100% - 24px)}

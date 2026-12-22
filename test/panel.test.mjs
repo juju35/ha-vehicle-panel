@@ -4,7 +4,7 @@ import { vpMonthly } from "../src/vehicle-panel/rich.js";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
-import { devices, entities, history, legacy, NOW, settings, states, stats } from "../scripts/mock-states.mjs";
+import { devices, entities, equipment, history, legacy, NOW, settings, states, stats } from "../scripts/mock-states.mjs";
 import { element, lib } from "./load.mjs";
 
 const i18n = new URL("../custom_components/vehicle_panel/frontend/i18n/", import.meta.url);
@@ -483,4 +483,23 @@ test("the top bar follows the garage doors, the charge and an unlocked car", () 
   assert.equal(pill("garage")[0], "err");
   h.states["sensor.box_status"].state = "error";
   assert.deepEqual(pill("charging"), ["err", "Fault"]);
+});
+
+test("the charging power comes from the home charger when the car gives none, never from its limit", () => {
+  const h = hass(structuredClone({ states: equipment.states, entities: equipment.entities, devices: equipment.devices }));
+  const id = "sensor.charger_max_power";
+  h.entities = { [id]: { entity_id: id, device_id: "home_charger", translation_key: "max_power" }, ...h.entities };
+  h.states[id] = { entity_id: id, state: "22", attributes: { device_class: "power", unit_of_measurement: "kW" } };
+  const p = panelFor(h, equipment.settings);
+  const sub = () => p._frame(p._ctx(), [], "charging", "").match(/class="hsub">([^<]*)/)[1];
+  assert.match(sub(), /^City car · 64 % · 7\.4 kW · full at /);
+  h.states["sensor.charger_power"].state = "unavailable";
+  assert.doesNotMatch(sub(), /kW/);
+});
+
+test("the pictures of the charging and garage tabs are of the night in the dark theme", () => {
+  for (const darkMode of [true, false]) {
+    const p = panelFor(hass({ ...equipment, themes: { darkMode } }), equipment.settings);
+    for (const tab of ["charging", "garage"]) assert.equal(p._body(p._ctx(), tab).includes('class="illustration night"'), darkMode, tab);
+  }
 });

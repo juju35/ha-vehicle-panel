@@ -3,7 +3,7 @@
 // computations as the tab itself. A car left unlocked or low on range is told on every tab, beside the line.
 import { vpEsc, vpFmt, vpKm, vpNum, vpRelative, vpState } from "./core.js";
 import { gaDoor } from "./equipment.js";
-import { vpAnimate, vpEVLabel, vpEVState, vpHasGarage, vpIsEV } from "./features.js";
+import { vpAnimate, vpEVLabel, vpEVState, vpHasGarage, vpIsEV, vpPowerSensor } from "./features.js";
 import { VP_HK_ICONS } from "./header-icons.js";
 import { hkStart } from "./header-kit.js";
 import { HK_PLACES, HK_SCENES } from "./header-scenes.js";
@@ -195,7 +195,8 @@ const VP_HEADS = {
     if (!first) return { status: null, sub: "", scene: { state: "offline", animate: false } };
     const { v, state } = first;
     const pct = vpNum(hass.states[v.ent.battery_level]);
-    const power = vpNum(hass.states[v.ent.charge_power]) != null ? vpState(hass, v.ent.charge_power) : "";
+    const sensor = vpPowerSensor(hass, v);
+    const power = sensor ? vpState(hass, sensor) : "";
     const end = state === "charging" ? vpChargeEnd(ctx, v) : null;
     const range = vpKm(hass.states[v.ent.battery_range]);
     const text = t(vpEVLabel(state));
