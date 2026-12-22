@@ -1,3 +1,4 @@
+exclude: (^|/)vendor/|^scripts/tiles/14/
 default_install_hook_types: [pre-commit, commit-msg]
 repos:
   - repo: https://github.com/alessandrojcm/commitlint-pre-commit-hook

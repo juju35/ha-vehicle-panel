@@ -157,7 +157,7 @@ export const VP_STYLE = `
   .legend { display:flex; gap:14px; flex-wrap:wrap; font-size:12px; color:var(--vp-muted); }
   .legend span { display:inline-flex; align-items:center; gap:5px; } .legend i { width:9px; height:9px; border-radius:50%; }
   .legend i.drive { background:var(--vp-accent); } .legend i.allow { background:var(--vp-muted); } .legend i.proj { background:var(--vp-warn); }
-  .vp-map { border-radius:14px; overflow:hidden; min-height:240px; }
+  .vp-map { border-radius:14px; overflow:hidden; height:340px; } .vp-map.tall { height:clamp(340px, 62vh, 760px); }
   /* The dialog asked before an action */
   .scrim { position:fixed; inset:0; background:rgba(10,18,30,.42); z-index:10; }
   /* At the top of the page, as the cards' popups, not centred. */

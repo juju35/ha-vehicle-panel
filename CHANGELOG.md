@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.2.0 - 2026-12-22
+
+### Features
+- **The map of the vehicle card, on the overview and the Map tab**: a pin per car with its picture, name and range; a tap shows its photo, place and last update, gauges, mileage, directions and details. Home is on the map, and cars parked at the same place are stacked rather than hidden behind one another.
+- Full screen button, zoom in the theme's colours, dark maps in the dark theme, and Home Assistant's own vector map as the default base map everywhere. The base map picked on the Map tab is used on the overview too.
+- The OpenStreetMap base map goes through Home Assistant's map tiles proxy instead of asking openstreetmap.org from the browser.
+
 ## 2.1.1 - 2026-12-22
 
 ### Fixes

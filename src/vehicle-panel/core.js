@@ -2,7 +2,7 @@
 // The panel's English strings (the other languages are frontend/i18n/<lang>.json, loaded on demand), its
 // colours, and the helpers every tab uses: escaping, numbers, dates, the language.
 
-export const VEHICLE_PANEL_VERSION = "2.1.1";
+export const VEHICLE_PANEL_VERSION = "2.2.0";
 
 // Languages with a file in frontend/i18n/ (English is built in)
 export const VP_LANGS = ["en", "fr", "de", "es", "it", "nl", "pt", "pl", "sr", "sr-Latn", "ro", "da", "sv", "bg", "ru", "uk", "hu", "sk", "cs", "sl", "lv", "el"];
@@ -43,6 +43,9 @@ export const VP_EN = {
   s_all: "All dates",
   s_days: "Last 30 days",
   s_map: "Basemap",
+  details: "Details",
+  fullscreen: "Full screen",
+  exit_fullscreen: "Exit full screen",
   s_unknown: "Unavailable",
   s_hide: "Hide vehicle controls",
   s_hold: "Long press on name (entity)",
