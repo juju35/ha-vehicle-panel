@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.1 - 2026-12-22
+
+### Fixes
+- The panel no longer redraws itself on every update of Home Assistant: only the texts and values that changed are updated, so the pictures, the map, the scroll position of the tabs and the focus stay as they are.
+
 ## 2.1.0 - 2026-12-22
 
 ### Features
