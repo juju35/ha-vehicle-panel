@@ -230,5 +230,11 @@
   "s_close": "Închide ușa",
   "s_open": "Deschide ușa",
   "s_fault": "Eroare",
-  "s_archive": "CSV complet pe server"
+  "s_archive": "CSV complet pe server",
+  "away_count": "Plecate: {n}",
+  "below_average": "Sub medie",
+  "above_average": "Peste medie",
+  "open_count": "Deschise: {n}",
+  "overdue_count": "Întârziate: {n}",
+  "soon_count": "În curând: {n}"
 }

@@ -230,5 +230,11 @@
   "s_close": "Chiudi la porta",
   "s_open": "Apri la porta",
   "s_fault": "Errore",
-  "s_archive": "CSV completo sul server"
+  "s_archive": "CSV completo sul server",
+  "away_count": "Fuori casa: {n}",
+  "below_average": "Sotto la media",
+  "above_average": "Sopra la media",
+  "open_count": "Aperte: {n}",
+  "overdue_count": "Scaduti: {n}",
+  "soon_count": "In scadenza: {n}"
 }

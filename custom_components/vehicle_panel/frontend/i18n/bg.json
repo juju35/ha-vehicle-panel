@@ -230,5 +230,11 @@
   "s_close": "Затвори вратата",
   "s_open": "Отвори вратата",
   "s_fault": "Грешка",
-  "s_archive": "Пълен CSV на сървъра"
+  "s_archive": "Пълен CSV на сървъра",
+  "away_count": "Извън дома: {n}",
+  "below_average": "Под средното",
+  "above_average": "Над средното",
+  "open_count": "Отворени: {n}",
+  "overdue_count": "Просрочени: {n}",
+  "soon_count": "Скоро: {n}"
 }

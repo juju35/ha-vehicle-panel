@@ -2,15 +2,16 @@
 import { vpAtlas, VpCarMap, VP_EXTRA_STYLE } from "./atlas.js";
 import { vpCharging, vpGarage, vpHasGarage, vpIsEV, vpRunExtra, vpCSV } from "./features.js";
 import { VEHICLE_PANEL_VERSION, VP_TABS, vpName, vpEsc, vpKm, vpLang, vpNum, vpLoadStrings, vpT } from "./core.js";
-import { vpPictureUrl, vpVehicle } from "./discovery.js";
+import { vpVehicle } from "./discovery.js";
 import { vpCard, vpFuelData, vpLeaseInfo, vpPriceSensor, vpService, vpStationsFor } from "./rich.js";
 import { vpMorph } from "./morph.js";
-import { vpBarScene } from "./scene.js";
+import { vpHeader } from "./header.js";
+import { VP_HEADER_STYLE } from "./header-scenes.js";
 import { VP_STYLE } from "./styles.js";
 import { vpPanelFold } from "./fold.js";
 import { VP_PHONE_CSS, vpPhoneWatch } from "./phone.js";
 import { vpConsumptionTab, vpFuelTab, vpLeaseTab, vpMaintenanceTab, vpTrips } from "./tabs.js";
-import { VP_ICON_CAR, vpHeadStatus, vpOverview, vpSettingsTab } from "./views.js";
+import { vpOverview, vpSettingsTab } from "./views.js";
 
 // Contrast (ha-* charter: soft-shadowed cards): the cards stand out from the page and their rows from the cards, in a
 // light theme (deeper soft shadow, rows tinted from the text colour) as in a dark one (cards raised a step with a thin
@@ -334,18 +335,10 @@ export class VehiclePanel extends HTMLElement {
   }
 
   _frame(ctx, tabs, tab, body) {
-    const status = vpHeadStatus(ctx);
-    const pics = ctx.vehicles.filter((v) => !v.missing).map((v) => vpPictureUrl(this._hass, v.picture));
-    const names = ctx.vehicles.filter((v) => !v.missing).map((v) => v.name);
-    const sub = [this._t("vehicles_count", { n: names.length }), names.join(", ")].filter(Boolean).join(" · ");
     const nav = tabs.map((k) => `<button class="tab ${k === tab ? "active" : ""}" data-tab="${k}" role="tab" aria-selected="${k === tab}">${vpEsc(this._t(`tab_${k}`))}</button>`).join("");
     this._phone?.();
-    return `<style>${VP_STYLE}${VP_EXTRA_STYLE}${VP_PHONE_CSS}</style>
-      <div class="banner ${ctx.night ? "night" : ""}">${vpBarScene(pics)}<div class="road"></div>
-        <div class="htext"><ha-menu-button></ha-menu-button>
-          <div class="hicon" style="${status?.tone === "warn" ? "--vp-st:var(--vp-warn)" : status ? "--vp-st:var(--vp-ok)" : ""}">${VP_ICON_CAR}</div>
-          <div class="tt"><div class="trow"><span class="htitle">${vpEsc(this._t("title"))}</span>${status ? `<span class="pill ${status.tone}"><span class="dot"></span>${vpEsc(status.text)}</span>` : ""}</div>
-          <div class="hsub">${vpEsc(sub)}</div></div></div></div>
+    return `<style>${VP_STYLE}${VP_HEADER_STYLE}${VP_EXTRA_STYLE}${VP_PHONE_CSS}</style>
+      ${vpHeader(ctx, tab)}
       <nav class="tabs" role="tablist">${nav}</nav>
       <main>${body}</main>${this._dialogHtml()}`;
   }

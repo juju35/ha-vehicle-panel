@@ -432,3 +432,55 @@ test("phones: the header is drawn up to the screen's edges, taller when chosen",
     globalThis.getComputedStyle = before;
   }
 });
+
+test("the top bar: each tab has its name, its status and its scene, drawn the same twice", () => {
+  const p = panelFor(hass());
+  const seen = new Set();
+  for (const tab of ["overview", "map", "trips", "consumption", "fuel", "charging", "garage", "maintenance", "lease", "settings"]) {
+    const banner = () => p._frame(p._ctx(), [], tab, "").match(/<div class="banner[\s\S]*?(?=<nav)/)[0];
+    const html = banner();
+    assert.ok(html.includes(`class="htitle">${lib.VP_EN[tab === "overview" ? "title" : `tab_${tab}`]}<`), tab);
+    assert.equal(html, banner(), tab);
+    assert.doesNotMatch(html, /undefined|NaN|\[object/, tab);
+    seen.add(html.match(/vp-bscene[\s\S]*?<\/svg>/)[0]);
+    // The Captur is low on range: told on every tab, by the status of the overview and of the fuel tab
+    assert.equal(html.includes('class="halert'), !["overview", "fuel"].includes(tab), tab);
+  }
+  assert.equal(seen.size, 10);
+});
+
+test("the top bar draws without a vehicle, a picture or a figure, by day and by night", () => {
+  const bare = { vehicles: [], fuel_entities: [], maintenance_entities: [], low_range: 100 };
+  const empty = { espace: { id: "espace", name: "<b>Car" } };
+  for (const [h, s] of [[hass(), bare], [hass({ states: {}, entities: {}, devices: empty, themes: { darkMode: true } }), { ...bare, vehicles: [{ device_id: "espace" }] }]]) {
+    const p = panelFor(h, s);
+    for (const tab of ["overview", "map", "trips", "consumption", "fuel", "charging", "garage", "maintenance", "lease", "settings"]) {
+      const html = p._frame(p._ctx(), [], tab, "");
+      assert.doesNotMatch(html, /undefined|NaN|<b>Car/, tab);
+    }
+  }
+});
+
+test("the top bar follows the garage doors, the charge and an unlocked car", () => {
+  const h = structuredClone(hass());
+  const set = (id, state, attributes = {}) => (h.states[id] = { entity_id: id, state, attributes });
+  set("cover.a", "open");
+  set("cover.b", "closed");
+  set("binary_sensor.bay", "on");
+  set("sensor.co", "3", { unit_of_measurement: "ppm" });
+  set("sensor.box_status", "charging");
+  h.devices.box = { id: "box", name: "Box" };
+  h.entities["sensor.box_status"] = { entity_id: "sensor.box_status", device_id: "box", translation_key: "status" };
+  h.states["lock.captur_doors"].state = "unlocked";
+  const p = panelFor(h, { ...settings, vehicles: [{ device_id: "espace", door: "cover.a", bay: "binary_sensor.bay", co: "sensor.co", charger_device: "box" }, { device_id: "captur", door: "cover.b" }] });
+  const pill = (tab) => p._frame(p._ctx(), [], tab, "").match(/class="pill (\w+)"><span class="dot"><\/span>([^<]*)/)?.slice(1);
+  assert.deepEqual(pill("garage"), ["warn", "Espace · Open"]);
+  assert.deepEqual(pill("charging"), ["info", "Charging"]);
+  assert.match(p._frame(p._ctx(), [], "garage", ""), /Captur · Unlocked/);
+  h.states["cover.a"].state = "closed";
+  assert.deepEqual(pill("garage"), ["ok", "Closed"]);
+  h.states["sensor.co"].state = "80";
+  assert.equal(pill("garage")[0], "err");
+  h.states["sensor.box_status"].state = "error";
+  assert.deepEqual(pill("charging"), ["err", "Fault"]);
+});

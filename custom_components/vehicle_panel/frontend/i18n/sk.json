@@ -230,5 +230,11 @@
   "s_close": "Zatvoriť bránu",
   "s_open": "Otvoriť bránu",
   "s_fault": "Chyba",
-  "s_archive": "Úplné CSV na serveri"
+  "s_archive": "Úplné CSV na serveri",
+  "away_count": "Mimo domu: {n}",
+  "below_average": "Pod priemerom",
+  "above_average": "Nad priemerom",
+  "open_count": "Otvorené: {n}",
+  "overdue_count": "Po termíne: {n}",
+  "soon_count": "Čoskoro: {n}"
 }

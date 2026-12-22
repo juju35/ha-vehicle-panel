@@ -61,7 +61,8 @@ Pick your cars once: the panel finds their entities by itself, whatever the inte
 ## Features
 
 - A **Vehicles** entry in the sidebar, for every user, with one tab each: Overview, Map, Trips, Consumption, Fuel, Charging, Garage, Maintenance, Lease and Settings
-- An illustrated header with your cars parked by the road (their own photo when the integration gives one), and a status pill: all locked, unlocked, low range, driving
+- An illustrated header for each tab, with your cars (their own photo when the integration gives one), the tab's status and its main figures: in front of the house, on the map, on the road, at the dashboard, the fuel station, the charger, the garage, the workshop, the showroom. The scenes follow the state (driving, door open, charging, low tyre, task overdue, price under your target)
+- A car left unlocked or low on range is told in the header of every tab
 - **Overview**: a tile per car with its picture and its plate drawn like the real one (EU band, department and regional emblem), chips (lock, place and last update, driving, outside temperature, doors, charging), range and gauge with the cost of a full tank, mileage, data plan and its renewal, and every button of the car; where the cars are, on Home Assistant's own map, with directions; one list of what to check, each with its action (Done, Directions, Lock, Log); the last 7 days and the last trips
 - **Every action is asked first** in the panel (a button of the car, lock, unlock, Done, a refuel, a service)
 - **Trips**: kilometres driven today, this week and day by day over the last 7 days, and each car's recent trips
@@ -186,7 +187,7 @@ The vehicles, the fuel stations, the maintenance entities and the low range aler
 | Vehicle Consumption device, Orange Internet On the move device | The devices of the optional integrations (default: the one whose name matches the car) |
 | Home charger device | The charger whose controls the Fuel tab shows with the car |
 | Low range alert | Below this range (km), the status turns amber (default 100 km) |
-| Header on phones | Normal, or Tall: a 118 px header on phones, with the scene under the title |
+| Header on phones | Normal, or Tall: a 128 px header on phones, with the scene under the title |
 | Vehicles' location for administrators only | The other users don't see the place, the map or the directions to the cars in the panel (off by default). Their `device_tracker` entities stay readable elsewhere in Home Assistant: this is not a permission |
 
 ## How it works

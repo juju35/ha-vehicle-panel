@@ -230,5 +230,11 @@
   "s_close": "Aizvērt vārtus",
   "s_open": "Atvērt vārtus",
   "s_fault": "Kļūda",
-  "s_archive": "Pilns CSV serverī"
+  "s_archive": "Pilns CSV serverī",
+  "away_count": "Prom: {n}",
+  "below_average": "Zem vidējā",
+  "above_average": "Virs vidējā",
+  "open_count": "Atvērtas: {n}",
+  "overdue_count": "Nokavēts: {n}",
+  "soon_count": "Drīzumā: {n}"
 }

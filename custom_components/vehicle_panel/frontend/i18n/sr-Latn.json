@@ -230,5 +230,11 @@
   "s_close": "Zatvori vrata",
   "s_open": "Otvori vrata",
   "s_fault": "Greška",
-  "s_archive": "Ceo CSV na serveru"
+  "s_archive": "Ceo CSV na serveru",
+  "away_count": "Van kuće: {n}",
+  "below_average": "Ispod proseka",
+  "above_average": "Iznad proseka",
+  "open_count": "Otvoreno: {n}",
+  "overdue_count": "Zakasnelo: {n}",
+  "soon_count": "Uskoro: {n}"
 }

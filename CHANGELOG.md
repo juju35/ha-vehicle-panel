@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.4.0 - 2026-12-22
+
+### Features
+- **A header of its own for every tab**, with the tab's name, status and main figures: the cars in front of the house, the map with the cars as pins, a country road with the last trips on its signs, the dashboard, the fuel station and its price totem, the charger under a solar carport, the garage doors, the workshop, the showroom with the lease, and the car's plan. The scenes follow the state: a car driving, a door open, a charge, a low tyre, a task overdue, a price under your target.
+- The cars are drawn larger, with their own photo.
+- A car left unlocked or low on range is told in the header of every tab, not only on the overview.
+- The tall header on phones is 128 px high, and shows the line under the title.
+
 ## 2.3.0 - 2026-12-22
 
 ### Features

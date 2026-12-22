@@ -230,5 +230,11 @@
   "s_close": "Зачинити ворота",
   "s_open": "Відчинити ворота",
   "s_fault": "Помилка",
-  "s_archive": "Повний CSV на сервері"
+  "s_archive": "Повний CSV на сервері",
+  "away_count": "Не вдома: {n}",
+  "below_average": "Нижче середнього",
+  "above_average": "Вище середнього",
+  "open_count": "Відчинено: {n}",
+  "overdue_count": "Прострочено: {n}",
+  "soon_count": "Незабаром: {n}"
 }

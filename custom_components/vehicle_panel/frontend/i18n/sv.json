@@ -230,5 +230,11 @@
   "s_close": "Stäng porten",
   "s_open": "Öppna porten",
   "s_fault": "Fel",
-  "s_archive": "Fullständig CSV på servern"
+  "s_archive": "Fullständig CSV på servern",
+  "away_count": "Borta: {n}",
+  "below_average": "Under genomsnittet",
+  "above_average": "Över genomsnittet",
+  "open_count": "Öppna: {n}",
+  "overdue_count": "Försenade: {n}",
+  "soon_count": "Snart: {n}"
 }

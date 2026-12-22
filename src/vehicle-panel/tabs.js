@@ -221,7 +221,7 @@ const vpTotemCard = (ctx, data) => {
 };
 
 /** When a charge ends: a timestamp sensor, or minutes left. */
-const vpChargeEnd = (ctx, v) => {
+export const vpChargeEnd = (ctx, v) => {
   const s = ctx.hass.states[v.ent.charge_time];
   if (!s) return null;
   const at = Date.parse(s.state);

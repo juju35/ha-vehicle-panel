@@ -230,5 +230,11 @@
   "s_close": "Zapri vrata",
   "s_open": "Odpri vrata",
   "s_fault": "Napaka",
-  "s_archive": "Celoten CSV na strežniku"
+  "s_archive": "Celoten CSV na strežniku",
+  "away_count": "Zdoma: {n}",
+  "below_average": "Pod povprečjem",
+  "above_average": "Nad povprečjem",
+  "open_count": "Odprta: {n}",
+  "overdue_count": "Zapadlo: {n}",
+  "soon_count": "Kmalu: {n}"
 }

@@ -230,5 +230,11 @@
   "s_close": "Закрыть ворота",
   "s_open": "Открыть ворота",
   "s_fault": "Ошибка",
-  "s_archive": "Полный CSV на сервере"
+  "s_archive": "Полный CSV на сервере",
+  "away_count": "Не дома: {n}",
+  "below_average": "Ниже среднего",
+  "above_average": "Выше среднего",
+  "open_count": "Открыто: {n}",
+  "overdue_count": "Просрочено: {n}",
+  "soon_count": "Скоро: {n}"
 }

@@ -230,5 +230,11 @@
   "s_close": "Kapu zárása",
   "s_open": "Kapu nyitása",
   "s_fault": "Hiba",
-  "s_archive": "Teljes CSV a kiszolgálón"
+  "s_archive": "Teljes CSV a kiszolgálón",
+  "away_count": "Úton: {n}",
+  "below_average": "Átlag alatt",
+  "above_average": "Átlag felett",
+  "open_count": "Nyitva: {n}",
+  "overdue_count": "Lejárt: {n}",
+  "soon_count": "Hamarosan: {n}"
 }
