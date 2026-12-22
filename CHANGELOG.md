@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.0 - 2026-12-22
+
+### Features
+- Detail the default vehicle drawings with wheel spokes, reflections and distinct paint colors. Configured photos still take priority.
+
 ## 2.0.1 - 2026-12-21
 
 ### Fixes
