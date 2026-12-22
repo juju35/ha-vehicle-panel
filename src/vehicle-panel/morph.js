@@ -10,7 +10,7 @@ const VP_FOLD_NODES = "#pf-style, .pf-sense, .pf-fold";
 const vpKind = (n) => {
   if (n.nodeType !== 1) return n.nodeName;
   const own = ["vp-map", "atlas"].find((c) => n.classList.contains(c)) || "";
-  return [n.namespaceURI, n.nodeName, own, n.getAttribute("data-layer") || "", n.getAttribute("data-vehicle") || ""].join("|");
+  return [n.namespaceURI, n.nodeName, own, n.getAttribute("data-layer") || "", n.getAttribute("data-vehicle") || "", n.getAttribute("data-trip") || ""].join("|");
 };
 
 /** A picture changed once the new one is loaded, so that its place is never empty meanwhile. */
@@ -33,7 +33,11 @@ const vpMorphAttributes = (el, next) => {
     // The classes of the folding bar stay
     if (name === "class") wanted = [value.trim(), ...[...el.classList].filter((c) => c.startsWith("pf-"))].join(" ");
     const current = el.getAttribute(name);
-    if (current === wanted || (name === "class" && current?.trim() === wanted)) continue;
+    if (current === wanted || (name === "class" && current?.trim() === wanted)) {
+      // Back to the picture shown: one still loading is no longer wanted
+      if (name === "href" && el._vpNext) el._vpNext = null;
+      continue;
+    }
     if (name === "href" && el.localName === "image") vpSwapPicture(el, name, value);
     else el.setAttribute(name, wanted);
     if (name === "value" && el.localName === "input") el.value = value;
@@ -52,7 +56,8 @@ export const vpMorph = (node, next) => {
     const n = old[i];
     if (!n) {
       node.appendChild(w);
-    } else if (vpKind(n) !== vpKind(w)) {
+    } else if (vpKind(n) !== vpKind(w) || (n.matches?.(".illustration") && !n.isEqualNode(w))) {
+      // A charger or garage scene is drawn again when it changes, so that its animations start from the beginning
       n.replaceWith(w);
     } else if (n.nodeType !== 1) {
       if (n.data !== w.data) n.data = w.data;

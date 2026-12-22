@@ -95,7 +95,7 @@ export const vpHistoryTools = (ctx, v, card) => {
   ${card.entry_id && ctx.hass.user?.is_admin ? `<button class="btn" data-act="archive" data-v="${vpEsc(v.id)}">${vpEsc(t("s_archive"))}</button><button class="btn" data-act="rebuild" data-v="${vpEsc(v.id)}">${vpEsc(t("s_history"))}</button>` : ""}</div>`;
 };
 export const vpTripDetails = (ctx, tr) =>
-  `<details><summary>${vpTripRow(ctx, tr, false)}</summary><div class="s">${vpEsc([new Date(tr.start).toLocaleString(ctx.lang), tr.end ? new Date(tr.end).toLocaleString(ctx.lang) : "", ...["fuel", "energy", "co2", "odometer"].map((k, i) => (tr[k] != null ? tr[k] + [" L", " kWh", " kg CO₂", " km"][i] : ""))].filter(Boolean).join(" · "))}</div></details>`;
+  `<details data-trip="${vpEsc(tr.start)}"><summary>${vpTripRow(ctx, tr, false)}</summary><div class="s">${vpEsc([new Date(tr.start).toLocaleString(ctx.lang), tr.end ? new Date(tr.end).toLocaleString(ctx.lang) : "", ...["fuel", "energy", "co2", "odometer"].map((k, i) => (tr[k] != null ? tr[k] + [" L", " kWh", " kg CO₂", " km"][i] : ""))].filter(Boolean).join(" · "))}</div></details>`;
 export const vpCSV = (ctx, card) => {
   const keys = [
     "start",

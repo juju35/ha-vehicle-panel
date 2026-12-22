@@ -604,6 +604,8 @@ export class VehiclePanel extends HTMLElement {
       this._saveState = "save_failed";
     }
     this._settingsDirty = true;
+    // Drawn afresh, so that the fields show what was saved rather than what was typed
+    this._lastTab = this._sig = null;
     this._historyAt = 0;
     this._fetchHistory();
     this._render();
