@@ -292,3 +292,50 @@ export const stats = {
   "sensor.espace_mileage": monthStats(0, 26656, "2025-01-01"),
   "sensor.captur_mileage": monthStats(41000, 53570, "2025-10-01"),
 };
+
+// For the Charging and Garage captures only: an electric car on its home charger, and a garage with a door per car
+// (one open, the Espace inside)
+const equipmentEntities = [
+  ent("sensor.city_car_battery_level", "city_car", "renault", "battery_level"),
+  ent("sensor.city_car_battery_autonomy", "city_car", "renault", "battery_autonomy"),
+  ent("sensor.city_car_mileage", "city_car", "renault", "mileage"),
+  ent("sensor.city_car_charging_remaining_time", "city_car", "renault", "charging_remaining_time"),
+  ent("binary_sensor.city_car_charging", "city_car", "renault", "charging"),
+  ent("binary_sensor.city_car_plugged_in", "city_car", "renault", "plugged_in"),
+  ent("binary_sensor.city_car_lock_status", "city_car", "renault", "lock_status"),
+  ent("sensor.charger_status", "home_charger", "demo", "status"),
+  ent("sensor.charger_power", "home_charger", "demo", "power"),
+  ent("sensor.charger_session_energy", "home_charger", "demo", "session_energy"),
+];
+const equipmentStates = [
+  st("sensor.city_car_battery_level", 64, { friendly_name: "City car Battery level", unit_of_measurement: "%", device_class: "battery" }),
+  st("sensor.city_car_battery_autonomy", 212, { friendly_name: "City car Battery autonomy", unit_of_measurement: "km", device_class: "distance" }),
+  st("sensor.city_car_mileage", 18420, { friendly_name: "City car Mileage", unit_of_measurement: "km", device_class: "distance", state_class: "total_increasing" }),
+  st("sensor.city_car_charging_remaining_time", 80, { friendly_name: "City car Charging remaining time", unit_of_measurement: "min", device_class: "duration" }),
+  st("binary_sensor.city_car_charging", "on", { friendly_name: "City car Charging", device_class: "battery_charging" }),
+  st("binary_sensor.city_car_plugged_in", "on", { friendly_name: "City car Plugged in", device_class: "plug" }),
+  st("binary_sensor.city_car_lock_status", "off", { friendly_name: "City car Lock status", device_class: "lock" }),
+  st("sensor.charger_status", "charging", { friendly_name: "Home charger Status" }),
+  st("sensor.charger_power", 7.4, { friendly_name: "Home charger Power", unit_of_measurement: "kW", device_class: "power" }),
+  st("sensor.charger_session_energy", 11.2, { friendly_name: "Home charger Session energy", unit_of_measurement: "kWh", device_class: "energy" }),
+  st("cover.garage_left", "open", { friendly_name: "Garage door left", device_class: "garage" }, 12),
+  st("cover.garage_right", "closed", { friendly_name: "Garage door right", device_class: "garage" }, 95),
+  st("binary_sensor.bay_left", "on", { friendly_name: "Bay left", device_class: "occupancy" }, 40),
+  st("binary_sensor.bay_right", "off", { friendly_name: "Bay right", device_class: "occupancy" }, 95),
+  st("light.garage", "on", { friendly_name: "Garage light" }, 12),
+  st("sensor.garage_temperature", 9, { friendly_name: "Garage temperature", unit_of_measurement: "°C", device_class: "temperature" }),
+  st("sensor.garage_co", 3, { friendly_name: "Garage carbon monoxide", unit_of_measurement: "ppm", device_class: "carbon_monoxide" }),
+];
+const shared = { light: "light.garage", temp: "sensor.garage_temperature", co: "sensor.garage_co" };
+export const equipment = {
+  devices: { ...devices, city_car: { id: "city_car", name: "City car", manufacturer: "Renault", model: "City car" }, home_charger: { id: "home_charger", name: "Home charger" } },
+  entities: { ...entities, ...Object.fromEntries(equipmentEntities.map((e) => [e.entity_id, e])) },
+  states: { ...states, ...Object.fromEntries(equipmentStates.map((s) => [s.entity_id, s])) },
+  settings: {
+    ...settings,
+    vehicles: [
+      ...settings.vehicles.map((v) => ({ ...v, ...shared, ...(v.device_id === "espace" ? { door: "cover.garage_left", bay: "binary_sensor.bay_left" } : { door: "cover.garage_right", bay: "binary_sensor.bay_right" }) })),
+      { device_id: "city_car", charger_device: "home_charger" },
+    ],
+  },
+};
