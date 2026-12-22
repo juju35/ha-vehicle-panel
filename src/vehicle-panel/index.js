@@ -12,6 +12,7 @@ import "./views.js";
 import "./tabs.js";
 import "./fold-css.js";
 import "./fold.js";
+import "./phone.js";
 import "./equipment.js";
 import "./features.js";
 import "./atlas.js";
@@ -23,4 +24,5 @@ export { vpDaily, vpLease, vpLevel, vpLocked, vpRange, vpStations, vpStatus, vpU
 export { vpBest, vpCard, vpCarFuel, vpChecks, vpDirections, vpFuelData, vpLeaseCurve, vpLeaseInfo, vpMaintenanceItems, vpMonthDriven, vpOpen, vpStationsFor, vpWeek } from "./rich.js";
 export { vpPlateFormat, vpPlateOption, vpPlateSvg } from "./plate.js";
 export { vpTotemSvg } from "./totem.js";
+export { vpPhone } from "./phone.js";
 export { VehiclePanel } from "./panel.js";
