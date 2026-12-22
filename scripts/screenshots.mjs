@@ -1,7 +1,7 @@
 // Renders the sidebar panel with mock data (scripts/mock-states.mjs) and saves the README screenshots, light and dark.
 // Usage: npm run screenshots (CHROMIUM_PATH=/path/to/chrome to use an installed browser)
 // The car pictures of scripts/pictures/ are only used here, for the mock vehicles' Renault Picture sensors.
-import { mkdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { devices, entities, history, NOW, settings, states, stats } from "./mock-states.mjs";
@@ -15,6 +15,7 @@ const WIDTH = 1280;
 // written out so that scripts/check_screenshots.py finds them before their first render.
 const TABS = {
   overview: "panel-overview",
+  map: "panel-map",
   trips: "panel-trips",
   consumption: "panel-consumption",
   fuel: "panel-fuel",
@@ -63,6 +64,29 @@ const browser = await chromium.launch({
 });
 let failed = false;
 
+// A map tile of scripts/tiles (zoom 14), or for zoom 13 the four it is made of, sharp at 2x; null when missing
+const helper = await browser.newPage();
+const mapTile = async (z, x, y) => {
+  const file = `${root}scripts/tiles/${z}/${x}/${y}.png`;
+  if (existsSync(file)) return readFileSync(file);
+  const four = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([dx, dy]) => [dx, dy, `${root}scripts/tiles/${z + 1}/${2 * x + dx}/${2 * y + dy}.png`]);
+  if (!four.every(([, , f]) => existsSync(f))) return null;
+  const png = await helper.evaluate(
+    async (tiles) => {
+      const canvas = Object.assign(document.createElement("canvas"), { width: 512, height: 512 });
+      for (const [dx, dy, b64] of tiles) {
+        const img = new Image();
+        img.src = `data:image/png;base64,${b64}`;
+        await img.decode();
+        canvas.getContext("2d").drawImage(img, 256 * dx, 256 * dy);
+      }
+      return canvas.toDataURL("image/png").split(",")[1];
+    },
+    four.map(([dx, dy, f]) => [dx, dy, readFileSync(f).toString("base64")]),
+  );
+  return Buffer.from(png, "base64");
+};
+
 for (const s of shots) {
   const page = await browser.newPage({ deviceScaleFactor: 2, viewport: { width: WIDTH, height: 900 } });
   await page.clock.setFixedTime(NOW);
@@ -70,11 +94,21 @@ for (const s of shots) {
     console.error(`${s.file}: ${err.message}`);
     failed = true;
   });
-  await page.route(`${ORIGIN}/**`, (route) => {
+  await page.route(`${ORIGIN}/**`, async (route) => {
     const path = new URL(route.request().url()).pathname;
     if (path === "/vehicle_panel/vehicle-panel.js")
       return route.fulfill({ contentType: "text/javascript", body: readFileSync(`${root}custom_components/vehicle_panel/frontend/vehicle-panel.js`, "utf8") });
     if (path.startsWith("/pictures/")) return route.fulfill({ contentType: "image/webp", body: readFileSync(`${root}scripts${path}`) });
+    // No vector map here: the panel falls back to the raster tiles, kept in scripts/tiles (© OpenStreetMap)
+    if (path.startsWith("/static/map/")) return route.fulfill({ status: 404, body: "" });
+    const tile = path.match(/^\/api\/map_tiles\/raster\/(\d+)\/(\d+)\/(\d+)\.png$/);
+    if (tile) {
+      const body = await mapTile(...tile.slice(1).map(Number));
+      if (body) return route.fulfill({ contentType: "image/png", body });
+      console.error(`${s.file}: map tile ${tile.slice(1).join("/")} is not in scripts/tiles`);
+      failed = true;
+      return route.fulfill({ status: 404, body: "" });
+    }
     if (path.startsWith("/vehicle_panel/i18n/")) return route.fulfill({ status: 404, body: "" });
     return route.fulfill({ contentType: "text/html", body: pageHtml(s.theme) });
   });
@@ -98,6 +132,8 @@ for (const s of shots) {
               ? history
               : msg.type === "recorder/statistics_during_period"
                 ? stats
+                : msg.type === "map_tiles/access_token"
+                  ? { token: "test" }
                 : { ok: true, settings },
         callService: async () => {},
       };
@@ -109,7 +145,7 @@ for (const s of shots) {
     },
     { s, devices, entities, states, settings, history, stats },
   );
-  // The pictures loaded and the history drawn
+  // The pictures and the map loaded, and the history drawn
   await page.waitForTimeout(900);
   const box = await page.locator("#root").boundingBox();
   const png = await page.screenshot({ fullPage: true, clip: { x: 0, y: 0, width: WIDTH, height: Math.ceil(box.height) }, animations: "disabled" });

@@ -1,17 +1,18 @@
+// ── The map of the cars ──
+// The map of the vehicle card (ha-vehicle-card): a pin per car with its picture, name and range, its details on a
+// tap, home, zoom and full screen. One map for the whole panel, moved into the `.vp-map` of the tab shown, so it is
+// neither loaded nor drawn again when the page changes around it.
 import { vpMapCard, vpDirLink, VP_ICON_CAR } from "./views.js";
-import { vpEsc, vpFmt, vpState, vpRelative } from "./core.js";
+import { VEHICLE_PANEL_VERSION, vpEsc, vpFmt, vpRelative, vpState } from "./core.js";
 import { vpGauges } from "./features.js";
-import { vpRange } from "./model.js";
+import { vpMorph } from "./morph.js";
+import { vpRange, vpWhere } from "./model.js";
 import { vpSeg } from "./tabs.js";
 import { vpPictureUrl } from "./discovery.js";
 export const VP_EXTRA_STYLE = `
 .equipment{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start;max-width:1060px;width:100%;margin:auto}
 @media(max-width:720px){.equipment .minis{grid-template-columns:repeat(2,minmax(0,1fr))}.equipment .mini b{font-size:15px}.equipment{grid-template-columns:minmax(0,1fr)}}
 .equipment .mini{padding:14px}.equipment .mini b{font-size:18px;margin-top:5px}
-.atlas{height:clamp(340px,56vh,720px);border-radius:14px;isolation:isolate;margin-top:12px}
-.carpin,.homepin{display:flex;flex-direction:column;align-items:center;background:white;border-radius:12px;color:#234;box-shadow:0 3px 12px #0004}
-.carpin img,.carpin svg{height:32px;width:68px;object-fit:contain}
-.homepin{font-size:30px;width:40px;margin:auto}.atlas .leaflet-popup-content{color:#234}
 .seg{flex-wrap:wrap}
 
 .make svg{display:block;width:24px;height:24px;fill:currentColor}
@@ -24,85 +25,389 @@ summary .item{display:inline-flex;width:calc(100% - 24px)}
 details[open] .s{margin:8px 20px}
 @media(max-width:600px){.grid2 .cards{grid-template-columns:1fr!important}.acts{flex-wrap:wrap}}
 `;
-const vpLayers = {
-  osm: ["OpenStreetMap", "https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
-  france: ["OSM France", "https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png"],
-  ign: [
-    "IGN",
-    "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&STYLE=normal&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&FORMAT=image/png",
-  ],
-  aerial: [
-    "IGN · Ortho",
-    "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&STYLE=normal&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&FORMAT=image/jpeg",
-  ],
+
+const VP_CAR_MAP_STYLE = `
+.vp-carmap { position:relative; z-index:0; height:100%; background:var(--secondary-background-color, #e5e5e5); }
+.vp-carmap:fullscreen { width:100%; height:100%; }
+.vp-carmap.pseudo { position:fixed; inset:0; z-index:9999; box-sizing:border-box; padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+.vp-canvas { height:100%; }
+.vp-canvas.leaflet-container { font:inherit; background:none; }
+.vp-canvas.dark .leaflet-tile-pane { filter:invert(1) hue-rotate(180deg) brightness(.95) contrast(.9); }
+.vp-canvas .leaflet-bar { border-color:var(--divider-color, rgba(0,0,0,.2)); }
+.vp-canvas .leaflet-bar a { display:flex; align-items:center; justify-content:center; background:var(--card-background-color, #fff); color:var(--primary-text-color, #212121); border-bottom-color:var(--divider-color, #ccc); }
+.vp-canvas .leaflet-bar a:hover, .vp-canvas .leaflet-bar a:focus { background:color-mix(in srgb, var(--primary-text-color, #212121) 8%, var(--card-background-color, #fff)); }
+.vp-canvas .leaflet-bar a.leaflet-disabled { color:var(--disabled-text-color, #bdbdbd); }
+.vp-canvas .leaflet-control-attribution { font-size:11px; background:color-mix(in srgb, var(--card-background-color, #fff) 90%, transparent); color:var(--primary-text-color, #212121); }
+.vp-canvas .leaflet-control-attribution a { color:color-mix(in srgb, var(--vp-accent) 50%, var(--primary-text-color, #212121)); }
+.vp-canvas .pin { position:absolute; transform:translate(-50%, calc(-100% - 8px - var(--up, 0px))); display:flex; align-items:center; gap:6px; padding:3px 10px 3px 4px; border-radius:18px; white-space:nowrap; cursor:pointer;
+  background:var(--card-background-color, #fff); color:var(--primary-text-color, #212121); border:2px solid var(--vp-accent); box-shadow:0 2px 6px rgba(0,0,0,.3); }
+.vp-canvas .pin.tip::after { content:""; position:absolute; left:50%; bottom:-9px; transform:translateX(-50%); border:7px solid transparent; border-top:8px solid var(--vp-accent); border-bottom:0; }
+.vp-canvas .leaflet-marker-pane .pin img { flex:none; width:50px !important; height:28px !important; max-width:none !important; object-fit:contain; }
+.vp-canvas .pin svg { flex:none; width:24px; height:24px; margin-left:6px; color:var(--vp-accent); }
+.vp-canvas .pin span { display:flex; flex-direction:column; line-height:1.15; font-size:11px; color:var(--secondary-text-color, #727272); }
+.vp-canvas .pin b { font-size:12px; font-weight:500; color:var(--primary-text-color, #212121); }
+.vp-canvas .home { position:absolute; transform:translate(-50%, -50%); box-sizing:border-box; width:30px; height:30px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:var(--vp-accent); border:2px solid #fff; box-shadow:0 1px 4px rgba(0,0,0,.35); }
+.vp-canvas .leaflet-popup-content-wrapper, .vp-canvas .leaflet-popup-tip { background:var(--card-background-color, #fff); color:var(--primary-text-color, #212121); }
+.vp-canvas .leaflet-popup-content { margin:12px 14px; font-size:13px; }
+.vp-canvas .leaflet-popup-content .who { display:flex; align-items:center; gap:10px; padding-right:12px; }
+.vp-canvas .leaflet-popup-content .photo { flex:none; width:84px; height:52px; object-fit:contain; }
+.vp-canvas .leaflet-popup-content .n { font-size:15px; font-weight:500; }
+.vp-canvas .leaflet-popup-content .acts { margin-top:10px; flex-wrap:nowrap; }
+.vp-canvas .leaflet-popup-content .btn { flex:1; justify-content:center; color:var(--primary-text-color); }
+`;
+
+const VP_OSM = '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
+const VP_IGN = "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&STYLE=normal&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}";
+// Base maps: `ha` is the vector map of Home Assistant's own map card; `osm` its raster tiles. Both go through Home
+// Assistant (its map tiles proxy), the others come from their provider. photo: never darkened by the dark theme.
+const VP_LAYERS = {
+  ha: { name: "Home Assistant", attribution: VP_OSM },
+  osm: { name: "OpenStreetMap", attribution: VP_OSM },
+  france: { name: "OSM France", url: "https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png", attribution: `${VP_OSM} · OpenStreetMap France` },
+  ign: { name: "IGN", url: `${VP_IGN}&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&FORMAT=image/png`, attribution: "© IGN" },
+  aerial: { name: "IGN · Ortho", url: `${VP_IGN}&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&FORMAT=image/jpeg`, attribution: "© IGN", photo: true },
 };
+// The access token of the tiles proxy rotates every 30 minutes, two being valid at once
+const VP_TOKEN_MS = 20 * 60 * 1000;
+const VP_VENDOR = "/vehicle_panel/vendor";
+
+/** The Map tab: the base map picked, the map, then each car's place. */
 export const vpAtlas = (ctx) => {
   if (!ctx.vehicles.some((v) => v.ent?.location)) return "";
-  const choices = [["ha", "Home Assistant"], ...Object.entries(vpLayers).map(([k, v]) => [k, v[0]])];
+  const choices = Object.entries(VP_LAYERS).map(([k, l]) => [k, l.name]);
   return `<div class="c"><div class="h"><b>${vpEsc(ctx.t("s_map"))}</b>${vpSeg("base", choices, ctx.base)}</div>
-  ${ctx.base === "ha" ? "" : `<style>${VP_MAP_CSS}</style><div class="atlas" data-layer="${vpEsc(ctx.base)}"></div>`}</div>${vpMapCard({ ...ctx, maps: ctx.maps && ctx.base === "ha" })}`;
+  <div class="vp-map tall"></div></div>${vpMapCard(ctx, false)}`;
 };
-export const vpMountAtlas = (panel, ctx) => {
-  const slot = panel.shadowRoot.querySelector?.(".atlas");
-  if (panel._atlas && panel._atlas.getContainer() !== slot) {
-    panel._atlas.remove();
-    panel._atlas = null;
-    panel._points = null;
-    panel._pointKey = null;
-    panel._mapSlot = null;
+
+// MapLibre GL draws the vector map: loaded once, only when that base map is shown
+let vpMaplibrePromise = null;
+const vpMaplibre = () => {
+  vpMaplibrePromise ||= Promise.all([
+    import(`${VP_VENDOR}/maplibre-gl.js?v=${VEHICLE_PANEL_VERSION}`),
+    fetch(`${VP_VENDOR}/maplibre-gl.css?v=${VEHICLE_PANEL_VERSION}`).then((r) => {
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      return r.text();
+    }),
+  ])
+    .then(([lib, css]) => {
+      lib.setWorkerUrl(`${VP_VENDOR}/maplibre-gl-worker.js?v=${VEHICLE_PANEL_VERSION}`);
+      return { lib, css };
+    })
+    .catch((err) => {
+      vpMaplibrePromise = null;
+      throw err;
+    });
+  return vpMaplibrePromise;
+};
+
+/** Where a car is: home's own point when it is there, so that a stale or missing position does not matter. */
+const vpCarPoint = (hass, v) => {
+  const tracker = hass.states[v.ent?.location];
+  if (!tracker || ["unknown", "unavailable"].includes(tracker.state)) return null;
+  const at = tracker.state === "home" ? vpHomePoint(hass) : null;
+  return at || vpPoint(tracker.attributes);
+};
+const vpPoint = (a) => {
+  const ok = Number.isFinite(a?.latitude) && Number.isFinite(a?.longitude) && Math.abs(a.latitude) <= 90 && Math.abs(a.longitude) <= 180;
+  return ok ? [a.latitude, a.longitude] : null;
+};
+const vpHomePoint = (hass) => vpPoint(hass.states["zone.home"]?.attributes) || vpPoint(hass.config);
+
+const vpFillHtml = (el, html) => {
+  if (el._vpHtml === html) return;
+  el._vpHtml = html;
+  const next = document.createElement("template");
+  next.innerHTML = html;
+  vpMorph(el, next.content);
+};
+
+export class VpCarMap {
+  constructor(panel) {
+    this.panel = panel;
+    this.markers = new Map();
+    this.el = document.createElement("div");
+    this.el.className = "vp-carmap";
+    this.el.innerHTML = `<style>${VP_MAP_CSS}${VP_CAR_MAP_STYLE}</style><style class="gl"></style><div class="vp-canvas"></div>`;
+    this.canvas = this.el.querySelector(".vp-canvas");
   }
-  if (!slot) return;
-  const L = (panel._leaflet ||= vpLeaflet());
-  const map = (panel._atlas ||= L.map(slot, { attributionControl: true, fadeAnimation: false }).setView([46.5, 2], 5));
-  if (!panel._points || panel._mapSlot !== slot) {
-    panel._mapSlot = slot;
-    const [, url] = vpLayers[ctx.base];
-    const attr =
-      ctx.base === "ign" || ctx.base === "aerial"
-        ? "© IGN"
-        : '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' + (ctx.base === "france" ? " · OpenStreetMap France" : "");
-    L.tileLayer(url, { maxZoom: 19, attribution: attr }).addTo(map);
-    panel._points = L.layerGroup().addTo(map);
-    panel._pointKey = null;
+
+  /** Puts the map in the slot of the page and brings it up to date; without a slot, it waits for the next one. */
+  show(ctx) {
+    this.ctx = ctx;
+    const slot = this.panel.shadowRoot.querySelector?.(".vp-map");
+    if (!slot) {
+      if (this.pseudo) this._setPseudo(false);
+      this.el.remove();
+      return;
+    }
+    if (this.el.parentNode !== slot) {
+      slot.replaceChildren(this.el);
+      this.fitted = false;
+    }
+    if (!this.map) this._create();
+    this._wheel();
+    this._loadBase();
+    this._draw();
+    this._labelFullscreen();
   }
-  const { hass, t, lang } = ctx;
-  const points = [];
-  const add = (attributes, icon, body) => {
-    const { latitude: lat, longitude: lon } = attributes || {};
-    if (Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) points.push({ lat, lon, icon, body });
-  };
-  add(hass.config, '<span class="homepin">⌂</span>', vpEsc(t("at_home")));
-  for (const v of ctx.vehicles) {
-    const tracker = hass.states[v.ent?.location];
-    if (!tracker || ["unknown", "unavailable"].includes(tracker.state)) continue;
-    const pos = tracker.state === "home" && Number.isFinite(hass.config?.latitude) ? hass.config : tracker.attributes;
-    const photo = vpPictureUrl(hass, v.picture);
-    const km = vpRange(hass, v);
-    const img = photo ? `<img src="${vpEsc(photo)}" alt="">` : VP_ICON_CAR;
-    const icon = `<div class="carpin">${img}<b>${vpEsc(v.name)}</b>${km == null ? "" : vpFmt(km, lang) + " km"}</div>`;
-    const body = `<b>${vpEsc(v.name)}</b> · ${vpEsc(vpRelative(tracker.last_updated, lang, ctx.now))}${vpGauges(ctx, v)}${vpEsc(vpState(hass, v.ent.mileage))} ${vpDirLink(ctx, pos?.latitude, pos?.longitude)}`;
-    add(pos, icon, body);
+
+  _create() {
+    const L = (this.L = vpLeaflet());
+    // No fade: a tile is shown as soon as it is there
+    const map = (this.map = L.map(this.canvas, { zoomControl: false, scrollWheelZoom: false, fadeAnimation: false, zoomSnap: 0.25 }));
+    // Bottom corners stack upwards: the full screen button, then the zoom above it
+    const full = new L.Control({ position: "bottomright" });
+    full.onAdd = () => {
+      const bar = L.DomUtil.create("div", "leaflet-bar");
+      this.fullLink = L.DomUtil.create("a", "", bar);
+      this.fullLink.href = "#";
+      this.fullLink.setAttribute("role", "button");
+      L.DomEvent.disableClickPropagation(bar);
+      L.DomEvent.on(this.fullLink, "click", (ev) => {
+        L.DomEvent.preventDefault(ev);
+        this._toggleFullscreen();
+      });
+      return bar;
+    };
+    full.addTo(map);
+    L.control.zoom({ position: "bottomright" }).addTo(map);
+    this._onFull = () => this._fullscreenChanged();
+    this._onKey = (ev) => {
+      if (ev.key === "Escape" && this.pseudo) this._setPseudo(false);
+    };
+    document.addEventListener("fullscreenchange", this._onFull);
+    document.addEventListener("webkitfullscreenchange", this._onFull);
+    document.addEventListener("keydown", this._onKey);
+    this.resize = new ResizeObserver(() => {
+      map.invalidateSize({ animate: false });
+      if (!this.fitted) this._fit();
+    });
+    this.resize.observe(this.canvas);
   }
-  const key = JSON.stringify(points);
-  if (key === panel._pointKey) return;
-  const first = panel._pointKey === null;
-  panel._pointKey = key;
-  panel._points.clearLayers();
-  points.forEach(({ lat, lon, icon, body }, i) => {
-    const n = points.slice(0, i).filter((p) => p.lat === lat && p.lon === lon).length;
-    L.marker([lat, lon], { icon: L.divIcon({ className: "pin", html: icon, iconSize: [100, 65], iconAnchor: [50, 65 + n * 68] }) })
-      .addTo(panel._points)
-      .on("click", () => {
-        if (slot.clientWidth < 480) {
-          const center = map.project([lat,lon]).subtract([0,72]);
-          map.setView(map.unproject(center), map.getZoom(), {animate:false});
-        }
+
+  remove() {
+    clearInterval(this.timer);
+    this.resize?.disconnect();
+    document.removeEventListener("fullscreenchange", this._onFull);
+    document.removeEventListener("webkitfullscreenchange", this._onFull);
+    document.removeEventListener("keydown", this._onKey);
+    this.map?.remove();
+    this.map = null;
+    this.el.remove();
+  }
+
+  // ── Base map ──
+  _token() {
+    return this.ctx.hass.callWS({ type: "map_tiles/access_token" }).then((r) => r.token);
+  }
+
+  _loadBase() {
+    const { base, night } = this.ctx;
+    const layer = VP_LAYERS[base];
+    // Only the vector map has a dark version of its own; the raster ones are darkened, aerial pictures left as they are
+    const vector = base === "ha" && !this.noVector;
+    this.canvas.classList.toggle("dark", night && !layer.photo && !vector);
+    const key = vector ? `${base}|${night}` : `${base}|raster`;
+    if (key === this.baseKey) return;
+    this.baseKey = key;
+    clearInterval(this.timer);
+    this.tiles?.remove();
+    this.tiles = null;
+    const current = () => this.map && this.baseKey === key;
+    if (vector) {
+      this._vector(night, current).catch((err) => {
+        if (!current()) return;
+        console.info("vehicle-panel: Home Assistant's vector map is unavailable, using raster tiles", err);
+        this.noVector = true;
+        this._loadBase();
+      });
+      return;
+    }
+    const add = (url) => {
+      this.tiles = this.L.tileLayer(url, { maxZoom: 19, attribution: layer.attribution }).addTo(this.map);
+    };
+    if (layer.url) return add(layer.url);
+    const proxied = () => this._token().then((token) => `/api/map_tiles/raster/{z}/{x}/{y}.png?token=${encodeURIComponent(token)}`);
+    proxied()
+      .then((url) => {
+        if (!current()) return;
+        add(url);
+        // The tiles shown stay: the new address is for the next ones
+        this.timer = setInterval(() => proxied().then((next) => current() && this.tiles.setUrl(next, true), () => {}), VP_TOKEN_MS);
       })
-      .bindPopup(body, { minWidth: Math.min(190, slot.clientWidth - 70), maxWidth: Math.min(280, slot.clientWidth - 55), autoPanPadding: [15, 20] });
-  });
-  if (first && points.length)
-    map.fitBounds(
-      points.map((p) => [p.lat, p.lon]),
-      { paddingTopLeft: [60, 150], paddingBottomRight: [60, 50], maxZoom: 15 },
-    );
-};
+      .catch(() => {
+        // Asked again at the next update
+        if (current()) this.baseKey = null;
+      });
+  }
+
+  /** Home Assistant's own style, as its map card draws it: the token goes in a header, so the tiles stay cached. */
+  async _vector(night, current) {
+    if (!document.createElement("canvas").getContext("webgl2")) throw new Error("WebGL2 not supported");
+    const [{ lib, css }, token, style] = await Promise.all([
+      vpMaplibre(),
+      this._token(),
+      fetch(`/static/map/${night ? "dark" : "light"}.json`).then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json();
+      }),
+    ]);
+    if (!current()) return;
+    this.el.querySelector(".gl").textContent = css;
+    let header = token;
+    const absolute = (url) => new URL(url, location.href).href;
+    if (typeof style.sprite === "string") style.sprite = absolute(style.sprite);
+    else if (Array.isArray(style.sprite)) style.sprite = style.sprite.map((s) => ({ ...s, url: absolute(s.url) }));
+    this.tiles = vpMaplibreLayer(this.L, lib)
+      .maplibreGL({
+        style,
+        attributionControl: { customAttribution: VP_OSM },
+        transformRequest: (url) => {
+          const full = new URL(url, location.href);
+          const own = full.origin === location.origin && full.pathname.startsWith("/api/map_tiles/");
+          return own ? { url: full.href, headers: { "X-Map-Tiles-Token": header } } : { url: full.href };
+        },
+      })
+      .addTo(this.map);
+    this.timer = setInterval(() => this._token().then((t) => (header = t), () => {}), VP_TOKEN_MS);
+  }
+
+  // ── Cars ──
+  _draw() {
+    const { ctx, L, map } = this;
+    const { hass, t, lang } = ctx;
+    const old = this.markers;
+    this.markers = new Map();
+    const points = [];
+    const stack = new Map();
+    for (const v of ctx.vehicles) {
+      const at = vpCarPoint(hass, v);
+      if (!at) continue;
+      points.push(at);
+      // Cars parked at the same place: one pin above the other
+      const n = stack.get(String(at)) || 0;
+      stack.set(String(at), n + 1);
+      const photo = vpPictureUrl(hass, v.picture);
+      const km = vpRange(hass, v);
+      const html = `<div class="pin ${n ? "" : "tip"}" style="--up:${n * 42}px" title="${vpEsc(v.name)}">${photo ? `<img src="${vpEsc(photo)}" alt="">` : VP_ICON_CAR}<span><b>${vpEsc(v.name)}</b>${km == null ? "" : `${vpFmt(km, lang)} km`}</span></div>`;
+      let m = old.get(v.id);
+      if (m) old.delete(v.id);
+      else {
+        m = L.marker(at, { riseOnHover: true });
+        m.body = document.createElement("div");
+        m.bindPopup(m.body, { minWidth: 230, maxWidth: 270, autoPanPadding: [10, 10] });
+      }
+      this.markers.set(v.id, m);
+      // The token of a picture changes every few minutes: the pin is the same
+      const key = html.replace(/token=[^&"]*/g, "");
+      if (m.key !== key) {
+        m.key = key;
+        m.setIcon(L.divIcon({ className: "", html, iconSize: null, iconAnchor: [0, 0], popupAnchor: [0, -40 - n * 42] }));
+      }
+      m.setLatLng(at);
+      vpFillHtml(m.body, this._popup(v, at, photo));
+      if (!map.hasLayer(m)) this.pending = [...(this.pending || []), m];
+    }
+    for (const m of old.values()) m.remove();
+    const home = vpHomePoint(hass);
+    if (home) {
+      points.push(home);
+      this.home ||= L.marker(home, {
+        icon: L.divIcon({ className: "", html: '<div class="home"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="#fff" d="M10,20V14H14V20H19V12H22L12,3L2,12H5V20H10Z"/></svg></div>', iconSize: null, iconAnchor: [0, 0] }),
+        zIndexOffset: -1000,
+        keyboard: false,
+        title: t("at_home"),
+      });
+      this.home.setLatLng(home);
+      if (!map.hasLayer(this.home)) (this.pending ||= []).push(this.home);
+    }
+    this.bounds = points.length ? L.latLngBounds(points) : null;
+    // Another set of cars: all of them in sight again
+    const set = [...this.markers.keys()].join();
+    if (set !== this.set) this.fitted = false;
+    this.set = set;
+    if (!this.fitted) this._fit();
+    for (const m of this.pending || []) m.addTo(map);
+    this.pending = null;
+  }
+
+  _fit() {
+    if (!this.canvas.clientWidth) return; // Not laid out yet: the resize observer comes back
+    this.map.invalidateSize({ animate: false });
+    // The pins sit above their point and are about 150 px wide
+    if (this.bounds) this.map.fitBounds(this.bounds, { paddingTopLeft: [90, 100], paddingBottomRight: [90, 30], maxZoom: 15, animate: false });
+    else this.map.setView([46.5, 2], 5, { animate: false });
+    this.fitted = true;
+  }
+
+  _popup(v, at, photo) {
+    const { ctx } = this;
+    const { hass, t, lang } = ctx;
+    const where = vpWhere(hass, v);
+    const last = hass.states[v.ent.location_last_activity]?.state;
+    const when = Number.isFinite(Date.parse(last)) ? last : hass.states[v.ent.location].last_updated;
+    const mileage = hass.states[v.ent.mileage] ? vpState(hass, v.ent.mileage) : "";
+    return `<div class="who">${photo ? `<img class="photo" src="${vpEsc(photo)}" alt="">` : ""}<div><div class="n">${vpEsc(v.name)}</div>${v.model && v.model !== v.name ? `<div class="m">${vpEsc(v.model)}</div>` : ""}
+      <div class="m">${vpEsc([where ? (where.home ? t("at_home") : where.zone || t("away")) : "", vpRelative(when, lang, ctx.now)].filter(Boolean).join(" · "))}</div></div></div>
+      ${vpGauges(ctx, v)}${mileage ? `<div class="meter"><div class="h"><span>${vpEsc(t("mileage"))}</span><b>${vpEsc(mileage)}</b></div></div>` : ""}
+      <div class="acts">${vpDirLink(ctx, ...at)}<button class="btn" data-act="more" data-id="${vpEsc(v.ent.location)}">${vpEsc(t("details"))}</button></div>`;
+  }
+
+  // ── Full screen ── (natively where the browser allows it, else, on an iPhone, over the whole window)
+  _native() {
+    for (const s of [":fullscreen", ":-webkit-full-screen"]) {
+      try {
+        if (this.el.matches(s)) return true;
+      } catch {
+        // Selector unknown to this browser
+      }
+    }
+    return false;
+  }
+
+  _toggleFullscreen() {
+    if (this.pseudo) return this._setPseudo(false);
+    if (this._native()) return this.exitFullscreen();
+    const ask = this.el.requestFullscreen || this.el.webkitRequestFullscreen;
+    if (!ask) return this._setPseudo(true);
+    Promise.resolve(ask.call(this.el)).catch(() => this._setPseudo(true));
+  }
+
+  exitFullscreen() {
+    if (this.pseudo) this._setPseudo(false);
+    else if (this._native()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+  }
+
+  _setPseudo(on) {
+    this.pseudo = on;
+    this.el.classList.toggle("pseudo", on);
+    this._fullscreenChanged();
+  }
+
+  _fullscreenChanged() {
+    const on = Boolean(this.pseudo || this._native());
+    if (on === Boolean(this.full)) return;
+    this.full = on;
+    // The size follows in a moment (resize observer): the cars are framed again then
+    this.fitted = false;
+    this._wheel();
+    this._labelFullscreen();
+  }
+
+  /** The wheel zooms on the Map tab and in full screen; on the overview it scrolls the page. */
+  _wheel() {
+    const on = this.full || this.el.parentNode?.classList.contains("tall");
+    this.map.scrollWheelZoom[on ? "enable" : "disable"]();
+  }
+
+  _labelFullscreen() {
+    const label = this.ctx.t(this.full ? "exit_fullscreen" : "fullscreen");
+    if (this.fullLink.title === label) return;
+    this.fullLink.title = label;
+    this.fullLink.setAttribute("aria-label", label);
+    const path = this.full
+      ? "M14,14H19V16H16V19H14V14M5,14H10V19H8V16H5V14M8,5H10V10H5V8H8V5M19,8V10H14V5H16V8H19Z"
+      : "M5,5H10V7H7V10H5V5M14,5H19V10H17V7H14V5M17,14H19V19H14V17H17V14M10,17V19H5V14H7V17H10Z";
+    this.fullLink.innerHTML = `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="${path}"/></svg>`;
+  }
+}

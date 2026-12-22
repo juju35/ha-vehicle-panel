@@ -1,5 +1,5 @@
 // ── The sidebar panel ──
-import { vpAtlas, vpMountAtlas, VP_EXTRA_STYLE } from "./atlas.js";
+import { vpAtlas, VpCarMap, VP_EXTRA_STYLE } from "./atlas.js";
 import { vpCharging, vpGarage, vpHasGarage, vpIsEV, vpRunExtra, vpCSV } from "./features.js";
 import { VEHICLE_PANEL_VERSION, VP_TABS, vpName, vpEsc, vpKm, vpLang, vpNum, vpLoadStrings, vpT } from "./core.js";
 import { vpPictureUrl, vpVehicle } from "./discovery.js";
@@ -221,7 +221,6 @@ export class VehiclePanel extends HTMLElement {
       pressed: this._pressed,
       saveState: this._saveState,
       stats: this._stats || {},
-      maps: typeof window.loadCardHelpers === "function",
       period: this._period || 0,
       base: this._base || "ha",
       cveh: this._cveh,
@@ -240,8 +239,8 @@ export class VehiclePanel extends HTMLElement {
 
   disconnectedCallback() {
     clearTimeout(this._holdTimer);
-    this._atlas?.remove();
-    this._atlas = this._mapSlot = this._points = this._pointKey = null;
+    this._map?.remove();
+    this._map = null;
     this._fold?.detach();
     this._fold = null;
   }
@@ -324,36 +323,7 @@ export class VehiclePanel extends HTMLElement {
       const dialog = this.shadowRoot.querySelector?.(".dialog");
       if (dialog && !dialog.contains(this.shadowRoot.activeElement)) dialog.querySelector("[data-autofocus]")?.focus();
     }
-    vpMountAtlas(this,ctx);
-    this._mountMap(ctx);
-  }
-
-  /** Home Assistant's own map card with every car's tracker, in the overview's slot. */
-  async _mountMap(ctx) {
-    const slot = this.shadowRoot.querySelector?.(".vp-map");
-    if (!slot || !ctx.maps) return;
-    const ids = ctx.vehicles.filter((v) => !v.missing && v.ent.location).map((v) => v.ent.location);
-    const key = ids.join(",");
-    if (!this._map || this._mapKey !== key) {
-      if (this._mapLoading) return;
-      this._mapLoading = true;
-      try {
-        const helpers = await window.loadCardHelpers();
-        if (this.shadowRoot.querySelector?.(".vp-map") !== slot) {
-          this._mapLoading = false;
-          return this._mountMap(this._ctx());
-        }
-        this._map = helpers.createCardElement({ type: "map", entities: ids, hours_to_show: 0, theme_mode: "auto" });
-        this._mapKey = key;
-      } catch {
-        this._mapLoading = false;
-        return;
-      }
-      this._mapLoading = false;
-    }
-    this._map.hass = this._hass;
-    const current = this.shadowRoot.querySelector?.(".vp-map");
-    if (current && this._map.parentNode !== current) current.replaceChildren(this._map);
+    if (this._map || this.shadowRoot.querySelector?.(".vp-map")) (this._map ||= new VpCarMap(this)).show(ctx);
   }
 
   _body(ctx, tab) {
@@ -430,6 +400,10 @@ export class VehiclePanel extends HTMLElement {
     if (act === "gesture" && v) {
       if (this._held) { this._held=false; return; }
       return vpRunExtra(this,v,v.cfg.tap);
+    }
+    if (act === "more" && id) {
+      this._map?.exitFullscreen();
+      return this.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId: id }, bubbles: true, composed: true }));
     }
     if (act === "extra" && v) return vpRunExtra(this,v,id,o);
     if (["csv", "archive", "rebuild", "charge", "refuel"].includes(act)) {

@@ -2,15 +2,15 @@
 // A state of Home Assistant changes many times a minute, and a line such as "12 seconds ago" with it. Rewriting the
 // whole page each time makes it blink (pictures, map, animations, focus), so only what differs is changed.
 
-// Nodes another part of the panel fills (the maps, Home Assistant's menu button): their content is left alone
-const VP_FILLED = "ha-menu-button, .vp-map, .atlas";
+// Nodes another part of the panel fills (the map, Home Assistant's menu button): their content is left alone
+const VP_FILLED = "ha-menu-button, .vp-map";
 // What the folding bar adds to the page (see vpPanelFold): not in the panel's HTML
 const VP_FOLD_NODES = "#pf-style, .pf-sense, .pf-fold";
 
 const vpKind = (n) => {
   if (n.nodeType !== 1) return n.nodeName;
-  const own = ["vp-map", "atlas"].find((c) => n.classList.contains(c)) || "";
-  return [n.namespaceURI, n.nodeName, own, n.getAttribute("data-layer") || "", n.getAttribute("data-vehicle") || "", n.getAttribute("data-trip") || ""].join("|");
+  const own = n.classList.contains("vp-map") ? "map" : "";
+  return [n.namespaceURI, n.nodeName, own, n.getAttribute("data-vehicle") || "", n.getAttribute("data-trip") || ""].join("|");
 };
 
 /** A picture changed once the new one is loaded, so that its place is never empty meanwhile. */

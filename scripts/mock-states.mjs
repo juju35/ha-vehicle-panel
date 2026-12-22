@@ -175,6 +175,7 @@ const MAINTENANCE_ITEMS = [
 
 export const states = Object.fromEntries(
   [
+    st("zone.home", "1", { friendly_name: "Home", latitude: 48.0965, longitude: -1.668 }),
     st("device_tracker.espace_location", "home", { friendly_name: "Espace Location" }),
     st("sensor.espace_mileage", 27840, { friendly_name: "Espace Mileage", unit_of_measurement: "km", device_class: "distance", state_class: "total_increasing" }),
     st("sensor.espace_fuel_autonomy", 612, { friendly_name: "Espace Fuel autonomy", unit_of_measurement: "km", device_class: "distance" }),
@@ -187,7 +188,7 @@ export const states = Object.fromEntries(
     st("button.espace_sound_horn", "unknown", { friendly_name: "Espace Sound horn" }),
     st("button.espace_flash_lights", "unknown", { friendly_name: "Espace Flash lights" }),
     st("sensor.espace_picture", "ok", { friendly_name: "Espace Picture", entity_picture: "/pictures/espace.webp" }),
-    st("device_tracker.captur_location", "not_home", { friendly_name: "Captur Location", latitude: 48.12, longitude: -1.66 }),
+    st("device_tracker.captur_location", "not_home", { friendly_name: "Captur Location", latitude: 48.1190, longitude: -1.716 }),
     st("sensor.captur_mileage", 54210, { friendly_name: "Captur Mileage", unit_of_measurement: "km", device_class: "distance", state_class: "total_increasing" }),
     st("sensor.captur_fuel_autonomy", 84, { friendly_name: "Captur Fuel autonomy", unit_of_measurement: "km", device_class: "distance" }),
     st("sensor.captur_fuel_quantity", 7, { friendly_name: "Captur Fuel quantity", unit_of_measurement: "L", device_class: "volume" }),
