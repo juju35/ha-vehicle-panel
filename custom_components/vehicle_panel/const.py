@@ -1,7 +1,7 @@
 """Constants for the Vehicle Panel integration."""
 
 DOMAIN = "vehicle_panel"
-VERSION = "2.2.0"
+VERSION = "2.3.0"
 
 # Files served by the integration, and the sidebar panel (its own path, not /vehicle_panel,
 # so the frontend's panel route never shadows the files)
@@ -69,6 +69,9 @@ CONF_MAINTENANCE_ENTITIES = "maintenance_entities"
 CONF_LOW_RANGE = "low_range"
 # The vehicles' location (place, map, directions) shown to administrators only
 CONF_LOCATION_ADMINS_ONLY = "location_admins_only"
+# The header on phones: "normal" (90 px) or "tall" (118 px, the scene under the title)
+CONF_PHONE_HEADER = "phone_header"
+PHONE_HEADERS = ("normal", "tall")
 CONF_DEVICE_ID = "device_id"
 # Per vehicle (all optional): a name, plate and its department, the lease contract (and the price of a kilometre
 # over it), the tank, and the devices of the optional integrations (consumption, data plan, home charger)

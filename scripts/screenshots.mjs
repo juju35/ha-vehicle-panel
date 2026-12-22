@@ -25,6 +25,9 @@ const TABS = {
 };
 export const shots = Object.entries(TABS).flatMap(([tab, file]) =>
   ["light", "dark"].map((theme) => ({ tab, theme, file: `${file}${theme === "dark" ? "-dark" : ""}` })),
+).concat(
+  // On a phone, with the normal header and the tall one (Settings › Header on phones)
+  ["phone", "phone-tall"].flatMap((file) => ["", "-dark"].map((dark) => ({ tab: "overview", theme: dark ? "dark" : "light", file: file + dark, width: 390, height: 520, phone: file === "phone-tall" ? "tall" : "normal" }))),
 );
 
 const THEMES = {
@@ -46,12 +49,12 @@ const THEMES = {
   },
 };
 
-const pageHtml = (theme) => `<!doctype html><html><head><meta charset="utf-8">
+const pageHtml = (theme, width) => `<!doctype html><html><head><meta charset="utf-8">
 <style>
   :root { --primary-color: #03a9f4; ${Object.entries(THEMES[theme])
     .map(([k, v]) => `${k}:${v};`)
     .join("")} }
-  body { margin: 0; background: var(--primary-background-color); font-family: Roboto, "Segoe UI", Helvetica, Arial, sans-serif; width: ${WIDTH}px; }
+  body { margin: 0; background: var(--primary-background-color); font-family: Roboto, "Segoe UI", Helvetica, Arial, sans-serif; width: ${width}px; }
 </style></head><body><div id="root"></div></body></html>`;
 
 // The folder is not in the repository until the first captures are committed
@@ -88,7 +91,7 @@ const mapTile = async (z, x, y) => {
 };
 
 for (const s of shots) {
-  const page = await browser.newPage({ deviceScaleFactor: 2, viewport: { width: WIDTH, height: 900 } });
+  const page = await browser.newPage({ deviceScaleFactor: 2, viewport: { width: s.width || WIDTH, height: 900 } });
   await page.clock.setFixedTime(NOW);
   page.on("pageerror", (err) => {
     console.error(`${s.file}: ${err.message}`);
@@ -110,12 +113,13 @@ for (const s of shots) {
       return route.fulfill({ status: 404, body: "" });
     }
     if (path.startsWith("/vehicle_panel/i18n/")) return route.fulfill({ status: 404, body: "" });
-    return route.fulfill({ contentType: "text/html", body: pageHtml(s.theme) });
+    return route.fulfill({ contentType: "text/html", body: pageHtml(s.theme, s.width || WIDTH) });
   });
   await page.goto(`${ORIGIN}/`);
   await page.addScriptTag({ url: "/vehicle_panel/vehicle-panel.js", type: "module" });
   await page.evaluate(
     async ({ s, devices, entities, states, settings, history, stats }) => {
+      if (s.phone) settings.phone_header = s.phone;
       await customElements.whenDefined("vehicle-panel");
       const hass = {
         states,
@@ -148,7 +152,7 @@ for (const s of shots) {
   // The pictures and the map loaded, and the history drawn
   await page.waitForTimeout(900);
   const box = await page.locator("#root").boundingBox();
-  const png = await page.screenshot({ fullPage: true, clip: { x: 0, y: 0, width: WIDTH, height: Math.ceil(box.height) }, animations: "disabled" });
+  const png = await page.screenshot({ fullPage: true, clip: { x: 0, y: 0, width: s.width || WIDTH, height: s.height || Math.ceil(box.height) }, animations: "disabled" });
   const written = writeIfChanged(`${root}screenshots/${s.file}.png`, png);
   console.log(`screenshots/${s.file}.png${written ? "" : " (unchanged)"}`);
   await page.close();
