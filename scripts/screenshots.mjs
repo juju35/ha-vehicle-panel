@@ -4,7 +4,7 @@
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
-import { devices, entities, history, NOW, settings, states, stats } from "./mock-states.mjs";
+import { devices, entities, equipment, history, NOW, settings, states, stats } from "./mock-states.mjs";
 import { writeIfChanged } from "./screenshot-write.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -19,6 +19,8 @@ const TABS = {
   trips: "panel-trips",
   consumption: "panel-consumption",
   fuel: "panel-fuel",
+  charging: "panel-charging",
+  garage: "panel-garage",
   maintenance: "panel-maintenance",
   lease: "panel-lease",
   settings: "panel-settings",
@@ -93,6 +95,9 @@ const mapTile = async (z, x, y) => {
 for (const s of shots) {
   const page = await browser.newPage({ deviceScaleFactor: 2, viewport: { width: s.width || WIDTH, height: 900 } });
   await page.clock.setFixedTime(NOW);
+  // The charger and the garage door are animated in SVG, which `animations: "disabled"` leaves running
+  const own = ["charging", "garage"].includes(s.tab);
+  if (own) await page.emulateMedia({ reducedMotion: "reduce" });
   page.on("pageerror", (err) => {
     console.error(`${s.file}: ${err.message}`);
     failed = true;
@@ -147,7 +152,7 @@ for (const s of shots) {
       document.getElementById("root").appendChild(el);
       el.hass = hass;
     },
-    { s, devices, entities, states, settings, history, stats },
+    { s, devices, entities, states, settings, ...(own ? equipment : {}), history, stats },
   );
   // The pictures and the map loaded, and the history drawn
   await page.waitForTimeout(900);
