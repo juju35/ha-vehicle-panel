@@ -155,6 +155,8 @@ At its top, a 90 px illustrated bar: your cars parked by the road, the car icon 
 | <img src="https://raw.githubusercontent.com/juju35/ha-vehicle-panel/main/screenshots/panel-maintenance.png" alt="Maintenance tab" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-vehicle-panel/main/screenshots/panel-maintenance-dark.png" alt="Maintenance tab dark" width="400"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-vehicle-panel/main/screenshots/panel-lease.png" alt="Lease tab" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-vehicle-panel/main/screenshots/panel-lease-dark.png" alt="Lease tab dark" width="400"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-vehicle-panel/main/screenshots/panel-settings.png" alt="Settings tab" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-vehicle-panel/main/screenshots/panel-settings-dark.png" alt="Settings tab dark" width="400"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-vehicle-panel/main/screenshots/phone.png" alt="On a phone" width="260"> | <img src="https://raw.githubusercontent.com/juju35/ha-vehicle-panel/main/screenshots/phone-dark.png" alt="On a phone, dark" width="260"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-vehicle-panel/main/screenshots/phone-tall.png" alt="On a phone, tall header" width="260"> | <img src="https://raw.githubusercontent.com/juju35/ha-vehicle-panel/main/screenshots/phone-tall-dark.png" alt="On a phone, tall header, dark" width="260"> |
 
 ### Vehicle Panel 2.0
 
@@ -184,6 +186,7 @@ The vehicles, the fuel stations, the maintenance entities and the low range aler
 | Vehicle Consumption device, Orange Internet On the move device | The devices of the optional integrations (default: the one whose name matches the car) |
 | Home charger device | The charger whose controls the Fuel tab shows with the car |
 | Low range alert | Below this range (km), the status turns amber (default 100 km) |
+| Header on phones | Normal, or Tall: a 118 px header on phones, with the scene under the title |
 | Vehicles' location for administrators only | The other users don't see the place, the map or the directions to the cars in the panel (off by default). Their `device_tracker` entities stay readable elsewhere in Home Assistant: this is not a permission |
 
 ## How it works

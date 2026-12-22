@@ -8,6 +8,7 @@ import { vpMorph } from "./morph.js";
 import { vpBarScene } from "./scene.js";
 import { VP_STYLE } from "./styles.js";
 import { vpPanelFold } from "./fold.js";
+import { VP_PHONE_CSS, vpPhoneWatch } from "./phone.js";
 import { vpConsumptionTab, vpFuelTab, vpLeaseTab, vpMaintenanceTab, vpTrips } from "./tabs.js";
 import { VP_ICON_CAR, vpHeadStatus, vpOverview, vpSettingsTab } from "./views.js";
 
@@ -212,6 +213,7 @@ export class VehiclePanel extends HTMLElement {
         ...this._settings,
         ...(this._draft?.low_range != null ? { low_range: this._draft.low_range } : {}),
         ...(this._draft?.location_admins_only != null ? { location_admins_only: this._draft.location_admins_only } : {}),
+        ...(this._draft?.phone_header ? { phone_header: this._draft.phone_header } : {}),
       },
       vehicles: this._vehicles(),
       history: this._history,
@@ -337,7 +339,8 @@ export class VehiclePanel extends HTMLElement {
     const names = ctx.vehicles.filter((v) => !v.missing).map((v) => v.name);
     const sub = [this._t("vehicles_count", { n: names.length }), names.join(", ")].filter(Boolean).join(" · ");
     const nav = tabs.map((k) => `<button class="tab ${k === tab ? "active" : ""}" data-tab="${k}" role="tab" aria-selected="${k === tab}">${vpEsc(this._t(`tab_${k}`))}</button>`).join("");
-    return `<style>${VP_STYLE}${VP_EXTRA_STYLE}</style>
+    this._phone?.();
+    return `<style>${VP_STYLE}${VP_EXTRA_STYLE}${VP_PHONE_CSS}</style>
       <div class="banner ${ctx.night ? "night" : ""}">${vpBarScene(pics)}<div class="road"></div>
         <div class="htext"><ha-menu-button></ha-menu-button>
           <div class="hicon" style="${status?.tone === "warn" ? "--vp-st:var(--vp-warn)" : status ? "--vp-st:var(--vp-ok)" : ""}">${VP_ICON_CAR}</div>
@@ -551,6 +554,7 @@ export class VehiclePanel extends HTMLElement {
     this._draft ||= { vehicles: {} };
     if (el.dataset.g === "low_range") this._draft.low_range = el.value === "" ? null : Number(el.value);
     else if (el.dataset.g === "location_admins_only") this._draft.location_admins_only = el.checked === true;
+    else if (el.dataset.g === "phone_header") this._draft.phone_header = el.value;
     else if (el.dataset.v && el.dataset.k) {
       const v = (this._draft.vehicles[el.dataset.v] ||= {});
       v[el.dataset.k] = el.value;
@@ -568,6 +572,7 @@ export class VehiclePanel extends HTMLElement {
     const msg = { type: "vehicle_panel/update_settings", vehicles };
     if (this._draft?.low_range != null && Number.isFinite(this._draft.low_range)) msg.low_range = Math.round(this._draft.low_range);
     if (typeof this._draft?.location_admins_only === "boolean") msg.location_admins_only = this._draft.location_admins_only;
+    if (this._draft?.phone_header) msg.phone_header = this._draft.phone_header;
     try {
       const res = await this._hass.callWS(msg);
       if (!res?.ok) throw new Error(res?.error || "failed");
@@ -612,4 +617,5 @@ export const VEHICLE_PANEL_LOADED = VEHICLE_PANEL_VERSION;
     },
   });
 }
+vpPhoneWatch(VehiclePanel, (panel) => panel._settings?.phone_header);
 if (!customElements.get("vehicle-panel")) customElements.define("vehicle-panel", VehiclePanel);
