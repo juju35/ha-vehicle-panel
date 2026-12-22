@@ -230,5 +230,11 @@
   "s_close": "Tor schließen",
   "s_open": "Tor öffnen",
   "s_fault": "Fehler",
-  "s_archive": "Vollständige CSV auf dem Server"
+  "s_archive": "Vollständige CSV auf dem Server",
+  "away_count": "Unterwegs: {n}",
+  "below_average": "Unter dem Durchschnitt",
+  "above_average": "Über dem Durchschnitt",
+  "open_count": "Offen: {n}",
+  "overdue_count": "Überfällig: {n}",
+  "soon_count": "Bald fällig: {n}"
 }

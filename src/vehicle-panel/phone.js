@@ -2,7 +2,7 @@
 // Home Assistant keeps a panel clear of the screen's edges (the status bar, a camera or a status capsule at the side) by
 // padding around it. The header, the tabs and the folded bar are drawn up to the edges all the same, their content
 // staying clear: the padding is measured on the element around the panel and handed to the styles as `--ph-t`, `--ph-r`
-// and `--ph-l` (0 where there is none). With `phone_header: tall`, a panel under 600 px gets a 118 px header, the scene
+// and `--ph-l` (0 where there is none). With `phone_header: tall`, a panel under 600 px gets a 128 px header, the scene
 // under the title and the buttons (`ph-tall` on the panel).
 export const vpPhone = (host, choice) => {
   const around = host.parentElement;
@@ -40,13 +40,16 @@ export const VP_PHONE_CSS = `
   .pf-fold { padding-top:var(--ph-t,0px); }
   .banner { height:calc(90px + var(--ph-t,0px)); }
   :host(:not([theme-background])) { box-shadow:var(--ph-r,0px) 0 0 0 color-mix(in srgb, var(--vp-accent) 4%, var(--primary-background-color, #f3f6fc)); }
-  .vp-bscene { right:var(--ph-r,0px); }
-  /* The hills carried on beside the scene */
-  .banner::after { content:""; position:absolute; right:0; bottom:10px; width:var(--ph-r,0px); height:12px; background:#a7d39f; }
-  .banner.night::after { background:#1d3a4a; }
-  .htext { top:var(--ph-t,0px); left:calc(8px + var(--ph-l,0px)); right:calc(120px + var(--ph-r,0px)); }
-  @container vp-bar (max-width: 520px) { .htext { right:calc(8px + var(--ph-r,0px)); } }
-  :host([ph-tall]) .banner { height:calc(118px + var(--ph-t,0px)); }
-  :host([ph-tall]) .htext { bottom:48px; }
-  :host([ph-tall]) .vp-bscene { display:block; height:50px; width:375px; }
+  .vp-bscene { right:calc(8px + var(--ph-r,0px)); }
+  .htext { top:var(--ph-t,0px); left:calc(8px + var(--ph-l,0px)); right:calc(min(500px, 100% - 392px) + 12px + var(--ph-r,0px)); }
+  @container vp-bar (max-width: 640px) { .htext { right:calc(8px + var(--ph-r,0px)); } }
+  :host([ph-tall]) .banner { height:calc(128px + var(--ph-t,0px)); }
+  :host([ph-tall]) .htext { bottom:72px; }
+  :host([ph-tall]) .hsub { display:block; }
+  :host([ph-tall]) .halert { padding:2px 4px; } :host([ph-tall]) .halert > span { display:none; }
+  /* The map fades out under the title */
+  :host([ph-tall]) .banner.at-map::after { content:""; position:absolute; inset:0 0 72px; background:linear-gradient(#f6faff 80%, transparent); }
+  :host([ph-tall]) .banner.at-map.night::after { background:linear-gradient(#111c30 80%, transparent); }
+  :host([ph-tall]) .htext { z-index:1; }
+  :host([ph-tall]) .vp-bscene { display:block; right:calc(4px + var(--ph-r,0px)); height:62px; width:calc(100% - 8px - var(--ph-r,0px) - var(--ph-l,0px)); max-width:500px; }
 `;

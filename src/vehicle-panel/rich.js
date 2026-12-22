@@ -204,6 +204,9 @@ export const vpLeaseInfo = (hass, v, now = Date.now()) => {
   };
 };
 
+/** Whether a lease is above its pace and heads over its allowance. */
+export const vpLeaseOver = (l) => !l.ended && l.balance > 0 && l.projection > l.km;
+
 /** The month key YYYY-MM of a date (local time). */
 export const vpMonthKey = (t) => {
   const d = new Date(t);
@@ -321,7 +324,7 @@ export const vpChecks = (hass, vehicles, settings, now = Date.now()) => {
     const tyre = vpLowTyre(hass, v);
     if (tyre) out.push({ tone: "warn", kind: "tyre", v, tyre });
     const lease = vpLeaseInfo(hass, v, now);
-    if (lease && !lease.ended && lease.balance > 0 && lease.projection > lease.km) out.push({ tone: "warn", kind: "lease", v, lease });
+    if (lease && vpLeaseOver(lease)) out.push({ tone: "warn", kind: "lease", v, lease });
     const service = vpService(hass, v);
     if (service?.left != null && (service.overdue || service.left < 1500)) out.push({ tone: service.overdue ? "err" : "info", kind: "service", v, service });
   }

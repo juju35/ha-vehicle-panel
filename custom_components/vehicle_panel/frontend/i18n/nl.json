@@ -230,5 +230,11 @@
   "s_close": "Deur sluiten",
   "s_open": "Deur openen",
   "s_fault": "Fout",
-  "s_archive": "Volledige CSV op server"
+  "s_archive": "Volledige CSV op server",
+  "away_count": "Onderweg: {n}",
+  "below_average": "Onder het gemiddelde",
+  "above_average": "Boven het gemiddelde",
+  "open_count": "Open: {n}",
+  "overdue_count": "Te laat: {n}",
+  "soon_count": "Binnenkort: {n}"
 }

@@ -230,5 +230,11 @@
   "s_close": "Zamknij bramę",
   "s_open": "Otwórz bramę",
   "s_fault": "Błąd",
-  "s_archive": "Pełny CSV na serwerze"
+  "s_archive": "Pełny CSV na serwerze",
+  "away_count": "Poza domem: {n}",
+  "below_average": "Poniżej średniej",
+  "above_average": "Powyżej średniej",
+  "open_count": "Otwarte: {n}",
+  "overdue_count": "Zaległe: {n}",
+  "soon_count": "Wkrótce: {n}"
 }

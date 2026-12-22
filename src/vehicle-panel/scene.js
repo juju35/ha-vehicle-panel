@@ -1,7 +1,6 @@
-// ── Illustrated scenes ──
-// The 90 px top bar (sky, clouds, hills, a city far away, the road edge to edge, the cars parked on it) and the
-// roadside picture of each vehicle tile (the scene of the vehicle card: lamp, hills, bush, the car's picture or a
-// drawn car). Day or night: Home Assistant's dark mode.
+// ── The scene of a vehicle tile ──
+// The roadside picture of each vehicle tile (the scene of the vehicle card: lamp, hills, bush, the car's picture or a
+// drawn car), and the drawn car itself. Day or night: Home Assistant's dark mode.
 import { vpEsc } from "./core.js";
 
 /** A plain car, drawn when the vehicle has no picture. */
@@ -32,38 +31,12 @@ export const vpTileScene = (img, uid) =>
   (img ? `<image href="${vpEsc(img)}" x="54" y="20" width="124" height="66" preserveAspectRatio="xMidYMax meet"/>` : vpDrawnCar(76, 77, 2.1)) +
   "</svg>";
 
-/** The top bar's scene (600 × 80, right-aligned): up to three cars on the road, their pictures or drawn cars. */
-export const vpBarScene = (pictures) => {
-  const cars = pictures
-    .slice(0, 3)
-    .map((img, i) => {
-      const x = 330 + i * 92;
-      return img
-        ? `<image href="${vpEsc(img)}" x="${x - 10}" y="${i % 2 ? 26 : 20}" width="${i % 2 ? 100 : 112}" height="${i % 2 ? 54 : 60}" preserveAspectRatio="xMidYMax meet"/>`
-        : vpDrawnCar(x, 77, 2, i + 1);
-    })
-    .join("");
-  return (
-    `<svg class="vp-bscene" viewBox="0 0 600 80" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">` +
-    '<g class="vp-night"><circle class="vp-star" cx="60" cy="12" r=".9"/><circle class="vp-star" cx="160" cy="26" r=".8"/><circle class="vp-star" cx="250" cy="8" r=".9"/>' +
-    '<circle class="vp-star" cx="420" cy="18" r=".8"/><circle class="vp-star" cx="520" cy="10" r=".9"/><circle class="vp-moon" cx="560" cy="18" r="7"/><circle class="vp-moon-cut" cx="563" cy="15" r="6"/></g>' +
-    '<g class="vp-day"><circle class="vp-sun-halo" cx="560" cy="18" r="13"/><circle class="vp-sun" cx="560" cy="18" r="8"/><g transform="translate(560 18) scale(0.8)"><path d="M0 -12v-4M0 12v4M-12 0h-4M12 0h4M-8.5 -8.5l-2.8 -2.8M8.5 -8.5l2.8 -2.8M-8.5 8.5l-2.8 2.8M8.5 8.5l2.8 2.8" fill="none" stroke="#ffb512" stroke-width="2.2" stroke-linecap="round"/><path d="M-7 -3Q-5 -8 1 -8" fill="none" stroke="#fff5bf" stroke-linecap="round" stroke-width="1.5"/></g></g>' +
-    `<path class="vp-cloud" transform="translate(120 18)" d="${VP_CLOUD}"/><path class="vp-cloud" transform="translate(300 28) scale(.8)" d="${VP_CLOUD}"/>` +
-    '<path class="vp-hill far" d="M0,80 C80,62 160,58 260,62 C360,66 460,54 600,58 L600,80Z"/>' +
-    '<g class="vp-city"><rect x="150" y="40" width="16" height="30" rx="1.5"/><rect x="169" y="30" width="13" height="40" rx="1.5"/><rect x="185" y="44" width="20" height="26" rx="1.5"/><rect x="208" y="36" width="12" height="34" rx="1.5"/></g>' +
-    '<path class="vp-hill" d="M0,80 C120,72 260,74 600,70 L600,80Z"/>' +
-    '<g class="vp-bush"><circle cx="594" cy="72" r="7"/><circle cx="585" cy="75" r="5.5"/></g>' +
-    `${cars}</svg>`
-  );
-};
-
 export const VP_SCENE_STYLE = `
   .vp-night, .night .vp-day { display:none; } .night .vp-night { display:inline; }
   .vp-sun { fill:#ffd65a; } .vp-sun-halo { fill:#ffd65a; opacity:.28; }
   .vp-moon { fill:#f3eed2; } .vp-moon-cut { fill:#0f2040; } .vp-star { fill:#fff; opacity:.85; }
   .vp-cloud { fill:#fff; opacity:.92; } .night .vp-cloud { opacity:.1; }
   .vp-hill.far { fill:#a7d39f; } .vp-hill { fill:#86c27f; } .night .vp-hill.far { fill:#1d3a4a; } .night .vp-hill { fill:#17303d; }
-  .vp-city rect { fill:#c3d4f2; } .night .vp-city rect { fill:#22385a; }
   .vp-bush { fill:#4f9a3a; } .night .vp-bush { fill:#1e3d2a; }
   .vp-pole, .vp-head { fill:#5f6b7a; } .vp-arm { fill:none; stroke:#5f6b7a; stroke-width:1.2; }
   .night .vp-pole, .night .vp-head { fill:#7d8793; } .night .vp-arm { stroke:#7d8793; }
@@ -72,9 +45,4 @@ export const VP_SCENE_STYLE = `
   .vp-car[data-slot="2"] { --vp-accent:#9a5a00; } .night .vp-car[data-slot="2"] { --vp-accent:#f0a43a; }
   .vp-car[data-slot="3"] { --vp-accent:#6b3fc0; } .night .vp-car[data-slot="3"] { --vp-accent:#a98bf0; }
   .vp-body { fill:var(--vp-accent); } .vp-glass { fill:#cfe6f7; } .night .vp-glass { fill:#3b4b5e; } .vp-tyre { fill:#22262b; }
-  /* The road: a 10 px strip edge to edge, dashed centre line */
-  .road { position:absolute; left:0; right:0; bottom:0; height:10px; background:#858c94; box-shadow:inset 0 1px 0 #6f767d; }
-  .road::after { content:""; position:absolute; left:0; right:0; top:calc(50% - .8px); height:1.6px;
-                 background:repeating-linear-gradient(90deg, rgba(255,255,255,.85) 0 9px, transparent 9px 18px); }
-  .night .road { background:#2c323b; box-shadow:inset 0 1px 0 #3a414c; } .night .road::after { opacity:.6; }
 `;

@@ -2,7 +2,7 @@
 // The panel's English strings (the other languages are frontend/i18n/<lang>.json, loaded on demand), its
 // colours, and the helpers every tab uses: escaping, numbers, dates, the language.
 
-export const VEHICLE_PANEL_VERSION = "2.3.0";
+export const VEHICLE_PANEL_VERSION = "2.4.0";
 
 // Languages with a file in frontend/i18n/ (English is built in)
 export const VP_LANGS = ["en", "fr", "de", "es", "it", "nl", "pt", "pl", "sr", "sr-Latn", "ro", "da", "sv", "bg", "ru", "uk", "hu", "sk", "cs", "sl", "lv", "el"];
@@ -244,6 +244,12 @@ export const VP_EN = {
   s_plate_department: "Department on the plate",
   s_extra_km: "Price of an extra km",
   s_charger: "Home charger device",
+  away_count: "Away: {n}",
+  below_average: "Below average",
+  above_average: "Above average",
+  open_count: "Open: {n}",
+  overdue_count: "Overdue: {n}",
+  soon_count: "Due soon: {n}",
 };
 
 // Colours of the ha-* charter: accent, and the states (good, warning, error)

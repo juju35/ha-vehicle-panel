@@ -134,7 +134,7 @@ export const vpCSV = (ctx, card) => {
 };
 export const vpIsEV = (v) => !v.missing && !!(v.ent.charging || v.ent.plugged_in || v.ent.battery_range || v.ent.mode || v.ent.charge_power || v.charger.length);
 export const vpHasGarage = (v) => !v.missing && ["door", "light", "temp", "motion", "co", "bay"].some((k) => v.cfg[k]);
-const vpEVState = (hass, v) => {
+export const vpEVState = (hass, v) => {
   const value = (id) => hass.states[id]?.state;
   const status = v.charger.find((id) => id.startsWith("sensor.") && /status|state|etat/.test(hass.entities[id]?.translation_key || id));
   const raw = String(value(status) || "").toLowerCase();
@@ -145,16 +145,16 @@ const vpEVState = (hass, v) => {
   if (/waiting|connected|preparing/.test(raw) || value(v.ent.plugged_in) === "on") return "waiting";
   return value(v.ent.plugged_in) === "off" ? "idle" : "offline";
 };
-const vpAnimate = () => !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+/** The string of a charging state. */
+export const vpEVLabel = (state) => ({ error: "s_fault", charging: "charging", waiting: "s_wait", paused: "s_pause", done: "s_done", idle: "s_off" })[state] || "s_unknown";
+export const vpAnimate = () => !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 export const vpCharging = (ctx) =>
   `<div class="col">${ctx.vehicles
     .filter(vpIsEV)
     .map((v, i) => {
       const { hass, t, night } = ctx;
       const state = vpEVState(hass, v);
-      const label = t(
-        { error: "s_fault", charging: "charging", waiting: "s_wait", paused: "s_pause", done: "s_done", idle: "s_off" }[state] || "s_unknown",
-      );
+      const label = t(vpEVLabel(state));
       const scene = evScene({ state: state === "paused" ? "waiting" : state, dark: night, night, uid: ctx.uid + "ev" + i, label, animate: vpAnimate() });
       const actions = v.charger
         .filter((id) => id.startsWith("button.") && hass.states[id].state !== "unavailable")

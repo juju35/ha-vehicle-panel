@@ -56,7 +56,7 @@ export const vpMorph = (node, next) => {
     const n = old[i];
     if (!n) {
       node.appendChild(w);
-    } else if (vpKind(n) !== vpKind(w) || (n.matches?.(".illustration") && !n.isEqualNode(w))) {
+    } else if (vpKind(n) !== vpKind(w) || (n.matches?.(".illustration, .hk-live") && !n.isEqualNode(w))) {
       // A charger or garage scene is drawn again when it changes, so that its animations start from the beginning
       n.replaceWith(w);
     } else if (n.nodeType !== 1) {
