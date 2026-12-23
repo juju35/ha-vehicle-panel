@@ -214,7 +214,7 @@ The car pictures in `scripts/pictures/` are used for the screenshots only.
 
 1. Bump the version in `custom_components/vehicle_panel/manifest.json`, `const.py` (`VERSION`), `src/vehicle-panel/core.js` (`VEHICLE_PANEL_VERSION`) and `package.json` (`npm install` updates `package-lock.json`)
 2. Add a `## <version>` section at the top of [CHANGELOG.md](https://github.com/juju35/ha-vehicle-panel/blob/main/CHANGELOG.md)
-3. Push to `main`: the **Release** workflow checks that the versions agree, creates the tag and the GitHub release with the changelog section as notes, and attaches `vehicle_panel.zip`
+3. Merge to `main`, then run the **Release** workflow by hand (`gh workflow run release.yml`): it checks that the versions agree, creates the tag and the GitHub release with the changelog section as notes, and attaches `vehicle_panel.zip`
 
 ## Translations
 
