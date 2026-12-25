@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.5.1 - 2026-12-25
+
+### Fixes
+- Pinching on a trackpad zooms the maps of the Overview, Map and Fuel tabs, in Safari too, instead of the page. Scrolling with two fingers still scrolls the page on the Overview and Fuel tabs.
+
 ## 2.5.0 - 2026-12-25
 
 ### Features

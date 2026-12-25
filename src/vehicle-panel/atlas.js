@@ -191,6 +191,7 @@ export class VpCarMap {
     document.addEventListener("fullscreenchange", this._onFull);
     document.addEventListener("webkitfullscreenchange", this._onFull);
     document.addEventListener("keydown", this._onKey);
+    this._listenPinch();
     this.resize = new ResizeObserver(() => {
       map.invalidateSize({ animate: false });
       if (!this.fitted) this._fit();
@@ -198,8 +199,67 @@ export class VpCarMap {
     this.resize.observe(this.canvas);
   }
 
+  // ── Pinch on a trackpad ──
+  // Leaflet follows two fingers on a touch screen only. On a trackpad, Chrome and Firefox send a wheel with ctrlKey,
+  // Safari gesture events of its own; the plain wheel still scrolls the page where _wheel() leaves it to.
+  _listenPinch() {
+    const { el } = this;
+    el.addEventListener("wheel", (ev) => {
+      if (!ev.ctrlKey) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      if (!this.pinch) this._pinchStart(ev);
+      const px = ev.deltaMode ? ev.deltaY * 16 : ev.deltaY;
+      // A notch of a mouse's wheel (Ctrl held) is worth less than its hundred pixels
+      this._pinchTo(this.pinch.zoom - Math.max(-25, Math.min(25, px)) * 0.015);
+      clearTimeout(this.pinchTimer);
+      this.pinchTimer = setTimeout(() => this._pinchEnd(), 150);
+    }, { capture: true, passive: false });
+    // Safari on an iPhone or an iPad sends them too, with the touches that Leaflet already follows
+    if ("ontouchstart" in window) return;
+    const gesture = (type, run) => el.addEventListener(type, (ev) => {
+      ev.preventDefault();
+      run(ev);
+    });
+    gesture("gesturestart", (ev) => this._pinchStart(ev));
+    gesture("gesturechange", (ev) => this.pinch && this._pinchTo(this.pinch.from + Math.log2(ev.scale)));
+    gesture("gestureend", () => this._pinchEnd());
+  }
+
+  _pinchStart(ev) {
+    const { map } = this;
+    map._stop();
+    const at = map.mouseEventToContainerPoint(ev);
+    this.pinch = { from: map.getZoom(), zoom: map.getZoom(), around: map.containerPointToLatLng(at), off: at.subtract(map.getSize().divideBy(2)) };
+    map._moveStart(true, false);
+  }
+
+  /** Another zoom, what is under the pointer staying there; drawn once a frame, as Leaflet does for two fingers. */
+  _pinchTo(zoom) {
+    const { map, pinch } = this;
+    if (!Number.isFinite(zoom)) return;
+    pinch.zoom = Math.max(map.getMinZoom(), Math.min(map.getMaxZoom(), zoom));
+    pinch.center = map.unproject(map.project(pinch.around, pinch.zoom).subtract(pinch.off), pinch.zoom);
+    pinch.frame ||= requestAnimationFrame(() => {
+      pinch.frame = null;
+      if (this.pinch === pinch && this.map) map._move(pinch.center, pinch.zoom, { pinch: true, round: false });
+    });
+  }
+
+  /** The end of a pinch: on to the nearest zoom step. */
+  _pinchEnd() {
+    const { map, pinch } = this;
+    this.pinch = null;
+    if (!pinch || !map) return;
+    cancelAnimationFrame(pinch.frame);
+    if (pinch.center) map._animateZoom(pinch.center, map._limitZoom(pinch.zoom), true, map.options.zoomSnap);
+    else map._moveEnd(false);
+  }
+
   remove() {
     clearInterval(this.timer);
+    clearTimeout(this.pinchTimer);
+    this.pinch = null;
     this.resize?.disconnect();
     document.removeEventListener("fullscreenchange", this._onFull);
     document.removeEventListener("webkitfullscreenchange", this._onFull);
