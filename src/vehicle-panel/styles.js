@@ -146,6 +146,7 @@ export const VP_STYLE = `
   /* Stations: the brand's logo (or its initial), the 30-day line */
   .logo { width:32px; height:32px; border-radius:9px; flex:none; display:grid; place-items:center; object-fit:contain; background:#fff; color:var(--vp-accent);
           font-weight:800; box-shadow:inset 0 0 0 1px var(--divider-color, rgba(0,0,0,.1)); }
+  img.logo { padding:4px; } img.logo.own { padding:0; } img.logo.dark { background:#1f2a37; }
   .spark { width:90px; height:24px; flex:none; } .spark polyline { fill:none; stroke:var(--vp-muted); stroke-width:1.6; stroke-linejoin:round; }
   .spark.down polyline { stroke:var(--vp-ok); }
   .station .price { white-space:nowrap; }
@@ -165,7 +166,9 @@ export const VP_STYLE = `
   .legend { display:flex; gap:14px; flex-wrap:wrap; font-size:12px; color:var(--vp-muted); }
   .legend span { display:inline-flex; align-items:center; gap:5px; } .legend i { width:9px; height:9px; border-radius:50%; }
   .legend i.drive { background:var(--vp-accent); } .legend i.allow { background:var(--vp-muted); } .legend i.proj { background:var(--vp-warn); }
-  .vp-map { border-radius:14px; overflow:hidden; height:340px; } .vp-map.tall { height:clamp(340px, 62vh, 760px); }
+  .r.wrap { flex-wrap:wrap; }
+  .pick { font:inherit; font-size:13px; color:var(--primary-text-color); background:var(--vp-soft); border:1px solid var(--divider-color, rgba(0,0,0,.12)); border-radius:10px; padding:5px 8px; min-height:32px; max-width:100%; }
+  .vp-map { border-radius:14px; overflow:hidden; height:340px; } .vp-map.tall { height:clamp(340px, 62vh, 760px); } .vp-map.stations { height:400px; }
   /* The dialog asked before an action */
   .scrim { position:fixed; inset:0; background:rgba(10,18,30,.42); z-index:10; }
   /* At the top of the page, as the cards' popups, not centred. */

@@ -16,36 +16,44 @@ export const vpCard = (hass, v) => (v?.consumption?.card ? hass.states?.[v.consu
 /** Whether the car is driving now (Vehicle Consumption sees its odometer move). */
 export const vpDriving = (hass, v) => vpCard(hass, v)?.driving === true;
 
+const VP_WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+// Overseas departments by postcode; the rest of France is on Paris time
+const VP_STATION_ZONES = { 971: "America/Guadeloupe", 972: "America/Martinique", 973: "America/Cayenne", 974: "Indian/Reunion", 975: "America/Miquelon", 976: "Indian/Mayotte" };
+// One clock per time zone: making one takes far longer than reading it
+const vpClocks = new Map();
+const vpClock = (timeZone, now) => {
+  if (!vpClocks.has(timeZone)) vpClocks.set(timeZone, new Intl.DateTimeFormat("en-US", { timeZone, hourCycle: "h23", weekday: "short", hour: "numeric", minute: "numeric" }));
+  const at = Object.fromEntries(vpClocks.get(timeZone).formatToParts(now).map((p) => [p.type, p.value]));
+  return { today: VP_WEEKDAYS.indexOf(at.weekday), min: Number(at.hour) * 60 + Number(at.minute) };
+};
 const vpHm = (s) => {
   const [h, m] = String(s || "").split(":").map(Number);
   return Number.isFinite(h) ? h * 60 + (Number.isFinite(m) ? m : 0) : null;
 };
 
-/** Whether a station is open now, from its hours (day 1 = Monday): when it closes, or when it opens next. */
+/**
+ * Whether a station is open now, from its hours (day 1 = Monday) at its own local time, a range past midnight running
+ * into the next day: when it closes, or when it opens next (`days` from today, `day` 0 = Monday). `pump`: cards are
+ * taken at the pump at any time, `closes` then being the end of the staffed hours. Null when it gives no hours.
+ */
 export const vpOpen = (station, now = Date.now()) => {
-  if (station?.automate_24_24) return { open: true, always: true };
-  const hours = station?.hours;
-  if (!Array.isArray(hours) || !hours.length) return null;
-  const d = new Date(now);
-  const day = ((d.getDay() + 6) % 7) + 1;
-  const min = d.getHours() * 60 + d.getMinutes();
-  const today = hours.find((h) => h.day === day);
-  if (today && !today.closed) {
-    for (const [o, c] of today.ranges || []) {
-      const a = vpHm(o);
-      const b = vpHm(c);
-      if (a == null || b == null) continue;
-      if (b - a >= 1439 && min >= a) return { open: true, always: true };
-      if (min >= a && min < b) return { open: true, closes: c };
-    }
-    const next = (today.ranges || []).find(([o]) => vpHm(o) > min);
-    if (next) return { open: false, opens: next[0] };
-  }
-  for (let i = 1; i <= 7; i++) {
-    const h = hours.find((x) => x.day === ((day - 1 + i) % 7) + 1);
-    if (h && !h.closed && h.ranges?.length) return { open: false, opens: h.ranges[0][0], days: i };
-  }
-  return { open: false };
+  const pump = Boolean(station?.automate_24_24);
+  const hours = Array.isArray(station?.hours) ? station.hours : [];
+  if (!hours.length) return pump ? { open: true, always: true, pump } : null;
+  const { today, min } = vpClock(VP_STATION_ZONES[String(station.postcode || "").slice(0, 3)] || "Europe/Paris", now);
+  // The ranges of the day `n` days from today, in minutes
+  const day = (n) => {
+    const d = hours.find((h) => h.day === ((today + n + 7) % 7) + 1);
+    return (d && !d.closed ? d.ranges || [] : []).map(([from, to]) => ({ from, to, a: vpHm(from), b: vpHm(to) })).filter((r) => r.a != null && r.b != null);
+  };
+  if (VP_WEEKDAYS.every((_, n) => day(n).some((r) => r.a === 0 && r.b >= 1439))) return { open: true, always: true };
+  const current = day(-1).find((r) => r.b <= r.a && min < r.b) || day(0).find((r) => min >= r.a && (r.b <= r.a || min < r.b));
+  if (pump) return { open: true, always: true, pump, ...(current ? { closes: current.to } : {}) };
+  if (current) return { open: true, closes: current.to };
+  const later = day(0).find((r) => r.a > min);
+  if (later) return { open: false, opens: later.from };
+  const days = [1, 2, 3, 4, 5, 6, 7].find((n) => day(n).length);
+  return days ? { open: false, opens: day(days)[0].from, days, day: (today + days) % 7 } : { open: false };
 };
 
 /** The fuels and stations of every Carburants France entry (a station followed twice counted once). */
