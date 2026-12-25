@@ -1,5 +1,6 @@
 // ── The sidebar panel ──
 import { vpAtlas, VpCarMap, VP_EXTRA_STYLE } from "./atlas.js";
+import { VpStationsMap } from "./stations-map.js";
 import { vpCharging, vpGarage, vpHasGarage, vpIsEV, vpRunExtra, vpCSV } from "./features.js";
 import { VEHICLE_PANEL_VERSION, VP_TABS, vpName, vpEsc, vpKm, vpLang, vpNum, vpLoadStrings, vpT } from "./core.js";
 import { vpVehicle } from "./discovery.js";
@@ -229,6 +230,9 @@ export class VehiclePanel extends HTMLElement {
       cveh: this._cveh,
       metric: this._metric,
       fuel: this._fuel,
+      mapFuel: this._mapFuel || "all",
+      fuelBase: this._fuelBase || "ha",
+      stationsMap: this._stationsMap || {},
     };
   }
 
@@ -244,6 +248,8 @@ export class VehiclePanel extends HTMLElement {
     clearTimeout(this._holdTimer);
     this._map?.remove();
     this._map = null;
+    this._stationsMap?.remove();
+    this._stationsMap = null;
     this._fold?.detach();
     this._fold = null;
   }
@@ -326,7 +332,8 @@ export class VehiclePanel extends HTMLElement {
       const dialog = this.shadowRoot.querySelector?.(".dialog");
       if (dialog && !dialog.contains(this.shadowRoot.activeElement)) dialog.querySelector("[data-autofocus]")?.focus();
     }
-    if (this._map || this.shadowRoot.querySelector?.(".vp-map")) (this._map ||= new VpCarMap(this)).show(ctx);
+    if (this._map || this.shadowRoot.querySelector?.(".vp-map:not(.stations)")) (this._map ||= new VpCarMap(this)).show(ctx);
+    if (this._stationsMap || this.shadowRoot.querySelector?.(".vp-map.stations")) (this._stationsMap ||= new VpStationsMap(this)).show(ctx);
   }
 
   _body(ctx, tab) {
@@ -361,7 +368,7 @@ export class VehiclePanel extends HTMLElement {
 
   _onClick(ev) {
     const path = ev.composedPath();
-    const el = path.find((n) => n?.dataset && (n.dataset.period || n.dataset.base || n.dataset.tab || n.dataset.act || n.dataset.save !== undefined || n.dataset.cveh || n.dataset.metric || n.dataset.fuel || n.dataset.stop !== undefined));
+    const el = path.find((n) => n?.dataset && (n.dataset.period || n.dataset.base || n.dataset.tab || n.dataset.act || n.dataset.save !== undefined || n.dataset.cveh || n.dataset.metric || n.dataset.fuel || n.dataset.mfuel || n.dataset.stop !== undefined));
     if (!el || el.dataset.stop !== undefined) return;
     if (el.dataset.period) return this._set("_period",Number(el.dataset.period));
     if (el.dataset.base) return this._set("_base",el.dataset.base);
@@ -369,6 +376,7 @@ export class VehiclePanel extends HTMLElement {
     if (el.dataset.save !== undefined) return this._save();
     if (el.dataset.cveh) return this._set("_cveh", el.dataset.cveh);
     if (el.dataset.metric) return this._set("_metric", el.dataset.metric);
+    if (el.dataset.mfuel) return this._set("_mapFuel", el.dataset.mfuel);
     if (el.dataset.fuel) {
       this._set("_fuel", el.dataset.fuel);
       this._historyAt = 0;
@@ -544,6 +552,10 @@ export class VehiclePanel extends HTMLElement {
   _onInput(ev) {
     const el = ev.composedPath()[0];
     if (!el?.dataset || el.closest?.(".dialog")) return;
+    if (el.dataset.fbase !== undefined) {
+      if (ev.type === "change") this._set("_fuelBase", el.value);
+      return;
+    }
     this._draft ||= { vehicles: {} };
     if (el.dataset.g === "low_range") this._draft.low_range = el.value === "" ? null : Number(el.value);
     else if (el.dataset.g === "location_admins_only") this._draft.location_admins_only = el.checked === true;

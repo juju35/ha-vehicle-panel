@@ -503,3 +503,67 @@ test("the pictures of the charging and garage tabs are of the night in the dark 
     for (const tab of ["charging", "garage"]) assert.equal(p._body(p._ctx(), tab).includes('class="illustration night"'), darkMode, tab);
   }
 });
+
+const mapCtx = (over = {}) => ({ lang: "en", now: NOW, t: (k, vars) => lib.vpT(null, k, vars), ...over });
+const mapFuels = [{ key: "e10", name: "SP95-E10" }, { key: "gazole", name: "Gazole" }];
+
+test("the stations map: stations out of every fuel hidden, the fuel of a pin, the best price", () => {
+  const out = { station_id: 9, station_name: "Out", latitude: 48, longitude: -1, fuels: { e10: { available: false, rupture: "temporaire" } } };
+  const { stations } = lib.vpFuelData(hass());
+  const data = { fuels: mapFuels, stations: [...stations, out, { ...out, station_id: 10, latitude: null }] };
+  assert.deepEqual([lib.vpOnMap(data).shown.length, lib.vpOnMap(data).hidden, lib.vpOnMap(data, true).shown.length], [4, 1, 5]);
+  assert.deepEqual(lib.vpLowest(stations, mapFuels), { e10: 1.739, gazole: 1.689 });
+  assert.equal(lib.vpPinFuel(stations[0], mapFuels).key, "gazole");
+  assert.equal(lib.vpPinFuel(stations[0], mapFuels, mapFuels[0]).price, 1.739);
+  const said = { fuels: mapFuels, best: lib.vpLowest(stations, mapFuels), count: 4 };
+  assert.match(lib.vpStationPin(mapCtx(), stations[0], said), /class="fpin best".*brands\/leclerc\.png.*1\.689 €/);
+  assert.match(lib.vpStationPin(mapCtx(), stations[3], { ...said, picked: mapFuels[0] }), /class="fpin out".*Out of stock/);
+  assert.match(lib.vpStationPin(mapCtx(), stations[2], { ...said, picked: mapFuels[1] }), /class="fpin none".*—/);
+  // A lone station is not the best one
+  assert.doesNotMatch(lib.vpStationPin(mapCtx(), stations[0], { ...said, count: 1 }), /fpin best/);
+});
+
+test("the stations map: logos from the brand, then the name, then the web over https only", () => {
+  const file = (s) => lib.vpStationLogo(s)?.src.split("/").at(-1);
+  assert.equal(file({ brand: "Total Access" }), "total_access.png");
+  assert.equal(file({ brand: "TotalEnergies" }), "totalenergies.png");
+  assert.equal(file({ station_name: "Intermarché Cesson" }), "intermarche.png");
+  assert.equal(file({ brand: "Super U" }), "hyper_u.png");
+  assert.equal(lib.vpStationLogo({ brand: "Unknown", logo: "https://x.test/a.png" }).src, "https://x.test/a.png");
+  assert.equal(lib.vpStationLogo({ brand: "Unknown", logo: "javascript:alert(1)" }), null);
+});
+
+test("the stations map: opening at the station's time, past midnight, pay at pump, another day", () => {
+  const at = (iso, s) => lib.vpStationOpening(mapCtx({ now: Date.parse(iso) }), s);
+  const day = (d, ...ranges) => ({ day: d, closed: false, ranges });
+  // Thursday 26 November 2026, 18:30 in Paris
+  const hours = [day(4, ["07:00", "21:00"])];
+  assert.deepEqual(at("2026-11-26T17:30:00Z", { hours }), { key: "open", text: "Open · closes 21:00" });
+  assert.equal(at("2026-11-26T20:30:00Z", { hours }).key, "closed");
+  assert.equal(at("2026-11-26T20:30:00Z", { hours, automate_24_24: true }).text, "24/7 pay at pump");
+  assert.equal(at("2026-11-26T03:30:00Z", { hours, postcode: "97400" }).text, "Open · closes 21:00");
+  assert.equal(at("2026-11-26T04:30:00Z", { hours }).text, "Closed · opens 07:00");
+  assert.equal(at("2026-11-27T00:30:00Z", { hours: [day(4, ["22:00", "02:00"])] }).text, "Open · closes 02:00");
+  assert.equal(at("2026-11-26T20:30:00Z", { hours: [day(1, ["08:00", "12:00"])] }).text, "Closed · opens Mon at 08:00");
+  assert.equal(at("2026-11-26T20:30:00Z", { hours: [1, 2, 3, 4, 5, 6, 7].map((d) => day(d, ["00:00", "23:59"])) }).text, "Open 24/7");
+  assert.equal(at("2026-11-26T20:30:00Z", {}), null);
+});
+
+test("the stations map: details escaped, prices with their age, and the card of the Fuel tab", () => {
+  const s = { station_id: 1, station_name: "<b>A</b>", brand: "Avia", address: "1 rue <i>", city: "SAINT-MALO", distance: 2.14, latitude: 48.1, longitude: -1.6, followed: true, fuels: { e10: { available: true, price: 1.7, updated: new Date(NOW - 7200000).toISOString() }, gazole: { available: false, rupture: "temporaire" } } };
+  const html = lib.vpStationPopup(mapCtx(), s, { fuels: mapFuels, best: { e10: 1.7 }, count: 2, searched: true });
+  assert.doesNotMatch(html, /<b>A|<i>,/);
+  for (const text of ["&lt;b&gt;A", "Saint-Malo · 2.1 km", "1.700 €", "2 hours ago", "Out of stock", "Followed station", "destination=48.100000,-1.600000"]) assert.ok(html.includes(text), text);
+  const p = panelFor(hass());
+  const tab = p._body(p._ctx(), "fuel");
+  assert.match(tab, /Stations map.*Stations: 4/s);
+  assert.match(tab, /class="vp-map stations"/);
+  assert.match(tab, /data-mfuel="gazole"/);
+  p._stationsMap = { results: { mode: "city", query: "renn", place: "Rennes", stations: [], fuels: [] } };
+  assert.match(p._body(p._ctx(), "fuel"), /Stations: Rennes.*No station found/s);
+  // Without Carburants France, no map; installed without a station followed, the map for its search
+  const none = { ...hass(), entities: {} };
+  assert.doesNotMatch(panelFor(none)._body(panelFor(none)._ctx(), "fuel"), /vp-map/);
+  const bare = panelFor({ ...none, config: { components: ["carburants_france"] } });
+  assert.match(bare._body(bare._ctx(), "fuel"), /vp-map stations/);
+});

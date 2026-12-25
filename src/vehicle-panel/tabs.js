@@ -21,6 +21,8 @@ import {
   vpStationsFor,
   vpUsesEnergy,
 } from "./rich.js";
+import { VP_STATION_LAYERS } from "./atlas.js";
+import { vpOnMap } from "./stations.js";
 import { VP_FUEL_COLORS, vpTotemSvg } from "./totem.js";
 import { vpBar, vpChart, vpDirLink, vpMoney, vpPct } from "./views.js";
 import { vpGauges, vpInPeriod, vpHistoryTools, vpTripDetails } from "./features.js";
@@ -202,6 +204,24 @@ const vpStationsCard = (ctx, data, fuel) => {
   return `<div class="c"><div class="h"><b>${vpEsc(t("stations_fuel", { f: fuel.name }))}</b>${seg}</div>${rows ? `<div class="list">${rows}</div>` : `<div class="note">${vpEsc(t("no_station_fuel"))}</div>`}${foot ? `<div class="s m">${vpEsc(foot)}</div>` : ""}</div>`;
 };
 
+/** The map of the stations (VpStationsMap fills its slot): what it shows, the fuel of its pins and its base map. */
+const vpStationsMapCard = (ctx, data) => {
+  const { hass, t } = ctx;
+  // Installed is enough: without any station followed, the map still finds those around or in a town
+  if (!data.stations.length && !hass.config?.components?.includes("carburants_france")) return "";
+  const { results, error, all } = ctx.stationsMap;
+  const shown = results || data;
+  const title = !results ? t("sm_title") : results.mode === "city" ? t("sm_city", { q: results.place || results.query }) : t(results.home ? "sm_near_home" : "sm_near", { r: results.radius });
+  const down = Object.values(hass.entities || {}).some((e) => e.platform === "carburants_france" && e.translation_key === "stations" && ["unavailable", "unknown"].includes(hass.states[e.entity_id]?.state));
+  const note = error || (results ? (results.stations.length ? "" : t("sm_none")) : down ? t("sm_unavailable") : "");
+  const fuels = shown.fuels.length > 1 ? vpSeg("mfuel", [["all", t("sm_all_fuels")], ...shown.fuels.map((f) => [f.key, f.name])], shown.fuels.some((f) => f.key === ctx.mapFuel) ? ctx.mapFuel : "all") : "";
+  const bases = Object.entries(VP_STATION_LAYERS).map(([k, l]) => `<option value="${k}" ${k === ctx.fuelBase ? "selected" : ""}>${vpEsc(l.name)}</option>`).join("");
+  // The note always has its place, so that the map keeps its own when one comes or goes
+  return `<div class="c"><div class="h"><b>${vpEsc(title)}</b><span class="tag">${vpEsc(t("stations", { n: vpOnMap(shown, all).shown.length }))}</span></div>
+    <div class="r wrap">${fuels || "<i></i>"}<select class="pick" data-fbase aria-label="${vpEsc(t("s_map"))}" title="${vpEsc(t("s_map"))}">${bases}</select></div>
+    <div class="note" role="status" ${note ? "" : "hidden"}>${vpEsc(note)}</div><div class="vp-map stations"></div></div>`;
+};
+
 /** The cheapest price of every fuel followed on the station's totem, with where to find it and the way there. */
 const vpTotemCard = (ctx, data) => {
   const { t, lang } = ctx;
@@ -300,7 +320,7 @@ export const vpFuelTab = (ctx) => {
         ${low && nearest ? `<div class="t r"><span>${vpEsc(t("nearest_open"))}</span><b>${vpEsc(nearest.name)} · ${vpFmt(nearest.distance, lang, 1)} km</b></div>` : ""}</div>`;
     })
     .join("");
-  return `<div class="grid2"><div class="col">${left}</div><div class="col">${right}</div></div>`;
+  return `<div class="grid2"><div class="col">${vpStationsMapCard(ctx, data)}${left}</div><div class="col">${right}</div></div>`;
 };
 
 /** The tyres of a car around a car seen from above, a low one in amber. */

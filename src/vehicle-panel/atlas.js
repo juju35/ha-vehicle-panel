@@ -69,6 +69,13 @@ const VP_LAYERS = {
   ign: { name: "IGN", url: `${VP_IGN}&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&FORMAT=image/png`, attribution: "© IGN" },
   aerial: { name: "IGN · Ortho", url: `${VP_IGN}&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&FORMAT=image/jpeg`, attribution: "© IGN", photo: true },
 };
+// The stations map also has the other base maps of the Carburants France card. native: the last zoom level they serve.
+export const VP_STATION_LAYERS = {
+  ...VP_LAYERS,
+  topo: { name: "OpenTopoMap", url: "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", native: 17, attribution: `${VP_OSM}, SRTM · © <a href="https://opentopomap.org" target="_blank" rel="noopener">OpenTopoMap</a> (CC-BY-SA)` },
+  cyclosm: { name: "CyclOSM", url: "https://{s}.tile-cyclosm.openstreetmap.fr/cyclosm/{z}/{x}/{y}.png", attribution: `<a href="https://www.cyclosm.org" target="_blank" rel="noopener">CyclOSM</a> · ${VP_OSM}` },
+  satellite: { name: "Satellite (Esri)", url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", photo: true, attribution: "Tiles © Esri — Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, GIS User Community" },
+};
 // The access token of the tiles proxy rotates every 30 minutes, two being valid at once
 const VP_TOKEN_MS = 20 * 60 * 1000;
 const VP_VENDOR = "/vehicle_panel/vendor";
@@ -113,9 +120,9 @@ const vpPoint = (a) => {
   const ok = Number.isFinite(a?.latitude) && Number.isFinite(a?.longitude) && Math.abs(a.latitude) <= 90 && Math.abs(a.longitude) <= 180;
   return ok ? [a.latitude, a.longitude] : null;
 };
-const vpHomePoint = (hass) => vpPoint(hass.states["zone.home"]?.attributes) || vpPoint(hass.config);
+export const vpHomePoint = (hass) => vpPoint(hass.states["zone.home"]?.attributes) || vpPoint(hass.config);
 
-const vpFillHtml = (el, html) => {
+export const vpFillHtml = (el, html) => {
   if (el._vpHtml === html) return;
   el._vpHtml = html;
   const next = document.createElement("template");
@@ -126,6 +133,9 @@ const vpFillHtml = (el, html) => {
 export class VpCarMap {
   constructor(panel) {
     this.panel = panel;
+    // Where the page puts it, and the room left around the pins: they sit above their point and are about 150 px wide
+    this.slot = ".vp-map:not(.stations)";
+    this.padding = { paddingTopLeft: [90, 100], paddingBottomRight: [90, 30] };
     this.markers = new Map();
     this.el = document.createElement("div");
     this.el.className = "vp-carmap";
@@ -136,7 +146,7 @@ export class VpCarMap {
   /** Puts the map in the slot of the page and brings it up to date; without a slot, it waits for the next one. */
   show(ctx) {
     this.ctx = ctx;
-    const slot = this.panel.shadowRoot.querySelector?.(".vp-map");
+    const slot = this.panel.shadowRoot.querySelector?.(this.slot);
     if (!slot) {
       if (this.pseudo) this._setPseudo(false);
       this.el.remove();
@@ -169,6 +179,7 @@ export class VpCarMap {
         L.DomEvent.preventDefault(ev);
         this._toggleFullscreen();
       });
+      this._tools?.(bar);
       return bar;
     };
     full.addTo(map);
@@ -205,7 +216,7 @@ export class VpCarMap {
 
   _loadBase() {
     const { base, night } = this.ctx;
-    const layer = VP_LAYERS[base];
+    const layer = VP_STATION_LAYERS[base];
     // Only the vector map has a dark version of its own; the raster ones are darkened, aerial pictures left as they are
     const vector = base === "ha" && !this.noVector;
     this.canvas.classList.toggle("dark", night && !layer.photo && !vector);
@@ -226,7 +237,7 @@ export class VpCarMap {
       return;
     }
     const add = (url) => {
-      this.tiles = this.L.tileLayer(url, { maxZoom: 19, attribution: layer.attribution }).addTo(this.map);
+      this.tiles = this.L.tileLayer(url, { maxZoom: 19, maxNativeZoom: layer.native, attribution: layer.attribution }).addTo(this.map);
     };
     if (layer.url) return add(layer.url);
     const proxied = () => this._token().then((token) => `/api/map_tiles/raster/{z}/{x}/{y}.png?token=${encodeURIComponent(token)}`);
@@ -311,6 +322,15 @@ export class VpCarMap {
       if (!map.hasLayer(m)) this.pending = [...(this.pending || []), m];
     }
     for (const m of old.values()) m.remove();
+    this._drawHome(points);
+    // Another set of cars: all of them in sight again
+    this._place(points, [...this.markers.keys()].join());
+  }
+
+  /** The home's marker, its point added to those to show. */
+  _drawHome(points) {
+    const { L, map } = this;
+    const { hass, t } = this.ctx;
     const home = vpHomePoint(hass);
     if (home) {
       points.push(home);
@@ -323,9 +343,12 @@ export class VpCarMap {
       this.home.setLatLng(home);
       if (!map.hasLayer(this.home)) (this.pending ||= []).push(this.home);
     }
+  }
+
+  /** The new markers added, once the map is framed on the points when what it shows (`set`) has changed. */
+  _place(points, set) {
+    const { L, map } = this;
     this.bounds = points.length ? L.latLngBounds(points) : null;
-    // Another set of cars: all of them in sight again
-    const set = [...this.markers.keys()].join();
     if (set !== this.set) this.fitted = false;
     this.set = set;
     if (!this.fitted) this._fit();
@@ -336,10 +359,10 @@ export class VpCarMap {
   _fit() {
     if (!this.canvas.clientWidth) return; // Not laid out yet: the resize observer comes back
     this.map.invalidateSize({ animate: false });
-    // The pins sit above their point and are about 150 px wide
-    if (this.bounds) this.map.fitBounds(this.bounds, { paddingTopLeft: [90, 100], paddingBottomRight: [90, 30], maxZoom: 15, animate: false });
-    else this.map.setView([46.5, 2], 5, { animate: false });
-    this.fitted = true;
+    if (this.bounds) this.map.fitBounds(this.bounds, { ...this.padding, maxZoom: 15, animate: false });
+    // Nothing to show: the map stays where it is, or shows France at first
+    else if (!this.framed) this.map.setView([46.5, 2], 5, { animate: false });
+    this.fitted = this.framed = true;
   }
 
   _popup(v, at, photo) {

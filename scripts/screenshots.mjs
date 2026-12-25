@@ -117,7 +117,8 @@ for (const s of shots) {
       failed = true;
       return route.fulfill({ status: 404, body: "" });
     }
-    if (path.startsWith("/vehicle_panel/i18n/")) return route.fulfill({ status: 404, body: "" });
+    // The brands' logos are those of Carburants France: the pins fall back to initials
+    if (path.startsWith("/vehicle_panel/i18n/") || path.startsWith("/carburants_france_static/")) return route.fulfill({ status: 404, body: "" });
     return route.fulfill({ contentType: "text/html", body: pageHtml(s.theme, s.width || WIDTH) });
   });
   await page.goto(`${ORIGIN}/`);

@@ -160,10 +160,10 @@ const CAPTUR_CARD = {
 // Followed stations of Carburants France: hours from Monday (1) to Sunday (7), one out of stock
 const HOURS = (open, close) => [1, 2, 3, 4, 5, 6, 7].map((d) => ({ day: d, closed: false, ranges: [[open, close]] }));
 const STATIONS = [
-  { station_id: 101, station_name: "Station A", brand: "Leclerc", distance: 2.1, latitude: 48.11, longitude: -1.68, hours: HOURS("07:00", "21:00"), fuels: { e10: { price: 1.739, available: true }, gazole: { price: 1.689, available: true } } },
-  { station_id: 102, station_name: "Station B", brand: "Total", distance: 3.4, latitude: 48.1, longitude: -1.65, automate_24_24: true, fuels: { e10: { price: 1.762, available: true }, gazole: { price: 1.702, available: true } } },
-  { station_id: 103, station_name: "Station C", brand: "Intermarché", distance: 5.0, latitude: 48.13, longitude: -1.7, hours: HOURS("07:00", "12:00"), fuels: { e10: { price: 1.789, available: true } } },
-  { station_id: 104, station_name: "Station D", brand: "Esso", distance: 4.2, latitude: 48.09, longitude: -1.71, hours: HOURS("06:00", "22:00"), fuels: { e10: { price: null, available: false, rupture: "temporaire", rupture_since: "2026-11-24T08:00:00+01:00" }, gazole: { price: 1.695, available: true } } },
+  { station_id: 101, station_name: "Station A", brand: "Leclerc", distance: 2.1, latitude: 48.113, longitude: -1.692, hours: HOURS("07:00", "21:00"), fuels: { e10: { price: 1.739, available: true }, gazole: { price: 1.689, available: true } } },
+  { station_id: 102, station_name: "Station B", brand: "Total", distance: 3.4, latitude: 48.104, longitude: -1.672, automate_24_24: true, fuels: { e10: { price: 1.762, available: true }, gazole: { price: 1.702, available: true } } },
+  { station_id: 103, station_name: "Station C", brand: "Intermarché", distance: 5.0, latitude: 48.12, longitude: -1.7, hours: HOURS("07:00", "12:00"), fuels: { e10: { price: 1.789, available: true } } },
+  { station_id: 104, station_name: "Station D", brand: "Esso", distance: 4.2, latitude: 48.0935, longitude: -1.716, hours: HOURS("06:00", "22:00"), fuels: { e10: { price: null, available: false, rupture: "temporaire", rupture_since: "2026-11-24T08:00:00+01:00" }, gazole: { price: 1.695, available: true } } },
 ];
 // The vehicle items of Maintenance (tasks marked done from the panel)
 const MAINTENANCE_ITEMS = [

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.5.0 - 2026-12-25
+
+### Features
+- **The stations map of the Carburants France card, on the Fuel tab**: a pin per station with its logo and price, the best one in green; a tap shows every price with its age, the opening hours, the address and directions.
+- Search the stations of a town or a postcode, or those around you within 1 to 50 km, without following them.
+- Pick the fuel the pins show (the cheapest one in stock of each station by default) and the base map; show the stations out of stock; zoom and full screen.
+
 ## 2.4.1 - 2026-12-22
 
 ### Fixes

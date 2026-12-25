@@ -2,7 +2,7 @@
 // The panel's English strings (the other languages are frontend/i18n/<lang>.json, loaded on demand), its
 // colours, and the helpers every tab uses: escaping, numbers, dates, the language.
 
-export const VEHICLE_PANEL_VERSION = "2.4.1";
+export const VEHICLE_PANEL_VERSION = "2.5.0";
 
 // Languages with a file in frontend/i18n/ (English is built in)
 export const VP_LANGS = ["en", "fr", "de", "es", "it", "nl", "pt", "pl", "sr", "sr-Latn", "ro", "da", "sv", "bg", "ru", "uk", "hu", "sk", "cs", "sl", "lv", "el"];
@@ -250,6 +250,28 @@ export const VP_EN = {
   open_count: "Open: {n}",
   overdue_count: "Overdue: {n}",
   soon_count: "Due soon: {n}",
+  // The stations map of the Fuel tab
+  sm_title: "Stations map",
+  sm_all_fuels: "All fuels",
+  sm_near: "Stations within {r} km",
+  sm_near_home: "Stations within {r} km of home",
+  sm_city: "Stations: {q}",
+  sm_search: "Town or postcode",
+  sm_clear: "Clear the search",
+  sm_radius: "Search radius",
+  sm_locate: "Locate me: stations around me",
+  sm_back: "Back to the followed stations",
+  sm_you: "You are here",
+  sm_none: "No station found.",
+  sm_no_position: "Position unavailable.",
+  sm_followed: "Followed station",
+  sm_unavailable: "Prices are unavailable for now (the data source cannot be reached). They will come back with the next refresh.",
+  sm_show_one: "Show the out of stock station",
+  sm_show_all: "Show the {n} out of stock stations",
+  sm_hide_out: "Hide out of stock stations",
+  sm_no_price: "No price",
+  sm_automate: "24/7 pay at pump",
+  sm_opens_day: "Closed · opens {d} at {t}",
 };
 
 // Colours of the ha-* charter: accent, and the states (good, warning, error)
