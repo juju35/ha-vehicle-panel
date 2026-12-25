@@ -652,3 +652,39 @@ test("the Fuel tab: a list cut short is said, brand logos in the list, open past
   for (const iso of ["2026-11-26T22:30:00Z", "2026-11-27T00:30:00Z"]) assert.deepEqual(lib.vpOpen(night, Date.parse(iso)), { open: true, closes: "02:00" });
   assert.equal(lib.vpOpen(night, Date.parse("2026-11-27T01:30:00Z")).open, false);
 });
+
+test("the maps: a trackpad pinch zooms around the pointer and leaves the plain wheel alone", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const frames = [];
+  globalThis.requestAnimationFrame = (run) => frames.push(run);
+  globalThis.cancelAnimationFrame = () => {};
+  t.after(() => {
+    delete globalThis.requestAnimationFrame;
+    delete globalThis.cancelAnimationFrame;
+  });
+  const point = { subtract: () => point, divideBy: () => point };
+  const calls = [];
+  const map = {
+    options: { zoomSnap: 0.25 }, getZoom: () => 13, getMinZoom: () => 0, getMaxZoom: () => 14, _limitZoom: (z) => Math.round(z * 4) / 4,
+    _stop() {}, mouseEventToContainerPoint: () => point, containerPointToLatLng: () => point, getSize: () => point, project: () => point, unproject: () => point,
+    _moveStart: () => calls.push("start"), _move: (_c, z) => calls.push(z), _animateZoom: (_c, z) => calls.push(["end", z]),
+  };
+  const heard = {};
+  const cars = Object.assign(Object.create(lib.VpStationsMap.prototype), { map, el: { addEventListener: (type, run) => (heard[type] = run) } });
+  cars._listenPinch();
+  const event = (more) => ({ prevented: false, preventDefault() { this.prevented = true; }, stopPropagation() {}, ...more });
+  const plain = event({ deltaY: -10 });
+  heard.wheel(plain);
+  assert.deepEqual([plain.prevented, calls.length], [false, 0]);
+  const pinch = event({ deltaY: -20, deltaMode: 0, ctrlKey: true });
+  heard.wheel(pinch);
+  frames.shift()();
+  t.mock.timers.tick(200);
+  assert.deepEqual([pinch.prevented, calls], [true, ["start", 13.3, ["end", 13.25]]]);
+  // Safari's own events, up to the last zoom level
+  calls.length = 0;
+  heard.gesturestart(event());
+  heard.gesturechange(event({ scale: 8 }));
+  heard.gestureend(event());
+  assert.deepEqual(calls, ["start", ["end", 14]]);
+});
