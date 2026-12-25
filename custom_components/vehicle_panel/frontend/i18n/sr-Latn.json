@@ -249,6 +249,7 @@
   "sm_back": "Nazad na praćene stanice",
   "sm_you": "Vi ste ovde",
   "sm_none": "Nije pronađena nijedna stanica.",
+  "sm_truncated": "Previše stanica: prikazano je prvih {n}.",
   "sm_no_position": "Položaj nije dostupan.",
   "sm_followed": "Praćena stanica",
   "sm_unavailable": "Cene trenutno nisu dostupne (izvor podataka nije dostupan). Vratiće se pri sledećem osvežavanju.",

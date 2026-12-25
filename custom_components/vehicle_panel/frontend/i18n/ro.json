@@ -249,6 +249,7 @@
   "sm_back": "Înapoi la stațiile urmărite",
   "sm_you": "Sunteți aici",
   "sm_none": "Nu a fost găsită nicio stație.",
+  "sm_truncated": "Prea multe stații: sunt afișate primele {n}.",
   "sm_no_position": "Poziție indisponibilă.",
   "sm_followed": "Stație urmărită",
   "sm_unavailable": "Prețurile nu sunt disponibile momentan (sursa de date nu poate fi accesată). Vor reveni la următoarea reîmprospătare.",

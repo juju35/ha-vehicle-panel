@@ -249,6 +249,7 @@
   "sm_back": "Voltar aos postos seguidos",
   "sm_you": "Está aqui",
   "sm_none": "Nenhum posto encontrado.",
+  "sm_truncated": "Demasiados postos: são mostrados os primeiros {n}.",
   "sm_no_position": "Localização indisponível.",
   "sm_followed": "Posto seguido",
   "sm_unavailable": "Os preços estão indisponíveis de momento (não é possível aceder à fonte de dados). Voltarão com a próxima atualização.",

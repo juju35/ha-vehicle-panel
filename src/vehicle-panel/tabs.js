@@ -22,7 +22,7 @@ import {
   vpUsesEnergy,
 } from "./rich.js";
 import { VP_STATION_LAYERS } from "./atlas.js";
-import { vpOnMap } from "./stations.js";
+import { vpFailedLogos, vpOnMap, vpOpeningText, vpStationLogo } from "./stations.js";
 import { VP_FUEL_COLORS, vpTotemSvg } from "./totem.js";
 import { vpBar, vpChart, vpDirLink, vpMoney, vpPct } from "./views.js";
 import { vpGauges, vpInPeriod, vpHistoryTools, vpTripDetails } from "./features.js";
@@ -166,14 +166,7 @@ const vpSpark = (points) => {
 };
 
 /** A station's opening, as the line under its name. */
-const vpOpenText = (ctx, s) => {
-  const { t } = ctx;
-  if (!s.open) return "";
-  if (s.open.always) return t("open_24");
-  if (s.open.open) return s.open.closes ? t("open_until", { t: s.open.closes }) : t("open");
-  if (s.open.opens) return s.open.days > 1 ? t("closed") : t("closed_opens", { t: s.open.opens });
-  return t("closed");
-};
+const vpOpenText = (ctx, s) => vpOpeningText(ctx, s.open)?.text || "";
 
 /** The stations of a fuel of Carburants France, with the fuel switch and the best price's figures. */
 const vpStationsCard = (ctx, data, fuel) => {
@@ -183,7 +176,8 @@ const vpStationsCard = (ctx, data, fuel) => {
   const rows = list
     .slice(0, 10)
     .map((s, i) => {
-      const logo = s.logo ? `<img class="logo" src="${vpEsc(s.logo)}" alt="" loading="lazy">` : `<span class="logo">${vpEsc((s.brand || s.name).slice(0, 1).toUpperCase())}</span>`;
+      const known = vpStationLogo({ brand: s.brand, station_name: s.name, logo: s.logo });
+      const logo = known && !vpFailedLogos.has(known.src) ? `<img class="logo ${known.cls}" src="${vpEsc(known.src)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="logo">${vpEsc((s.brand || s.name).slice(0, 1).toUpperCase())}</span>`;
       if (!s.available) {
         const since = s.since ? new Intl.DateTimeFormat(lang, { month: "short", day: "numeric" }).format(Date.parse(s.since)) : "";
         return `<div class="item warn station">${logo}<span class="txt"><b>${vpEsc(s.name)}</b><span class="sub">${vpEsc(since ? t("out_since", { f: fuel.name, d: since }) : t("out_of_stock"))}</span></span><b class="warn">${vpEsc(t("shortage"))}</b></div>`;
@@ -213,7 +207,7 @@ const vpStationsMapCard = (ctx, data) => {
   const shown = results || data;
   const title = !results ? t("sm_title") : results.mode === "city" ? t("sm_city", { q: results.place || results.query }) : t(results.home ? "sm_near_home" : "sm_near", { r: results.radius });
   const down = Object.values(hass.entities || {}).some((e) => e.platform === "carburants_france" && e.translation_key === "stations" && ["unavailable", "unknown"].includes(hass.states[e.entity_id]?.state));
-  const note = error || (results ? (results.stations.length ? "" : t("sm_none")) : down ? t("sm_unavailable") : "");
+  const note = error || (results ? (!results.stations.length ? t("sm_none") : results.truncated ? t("sm_truncated", { n: results.stations.length }) : "") : down ? t("sm_unavailable") : "");
   const fuels = shown.fuels.length > 1 ? vpSeg("mfuel", [["all", t("sm_all_fuels")], ...shown.fuels.map((f) => [f.key, f.name])], shown.fuels.some((f) => f.key === ctx.mapFuel) ? ctx.mapFuel : "all") : "";
   const bases = Object.entries(VP_STATION_LAYERS).map(([k, l]) => `<option value="${k}" ${k === ctx.fuelBase ? "selected" : ""}>${vpEsc(l.name)}</option>`).join("");
   // The note always has its place, so that the map keeps its own when one comes or goes

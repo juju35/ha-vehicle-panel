@@ -146,6 +146,7 @@ export const VP_STYLE = `
   /* Stations: the brand's logo (or its initial), the 30-day line */
   .logo { width:32px; height:32px; border-radius:9px; flex:none; display:grid; place-items:center; object-fit:contain; background:#fff; color:var(--vp-accent);
           font-weight:800; box-shadow:inset 0 0 0 1px var(--divider-color, rgba(0,0,0,.1)); }
+  img.logo { padding:4px; } img.logo.own { padding:0; } img.logo.dark { background:#1f2a37; }
   .spark { width:90px; height:24px; flex:none; } .spark polyline { fill:none; stroke:var(--vp-muted); stroke-width:1.6; stroke-linejoin:round; }
   .spark.down polyline { stroke:var(--vp-ok); }
   .station .price { white-space:nowrap; }

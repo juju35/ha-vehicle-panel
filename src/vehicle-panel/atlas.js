@@ -120,7 +120,7 @@ const vpPoint = (a) => {
   const ok = Number.isFinite(a?.latitude) && Number.isFinite(a?.longitude) && Math.abs(a.latitude) <= 90 && Math.abs(a.longitude) <= 180;
   return ok ? [a.latitude, a.longitude] : null;
 };
-export const vpHomePoint = (hass) => vpPoint(hass.states["zone.home"]?.attributes) || vpPoint(hass.config);
+const vpHomePoint = (hass) => vpPoint(hass.states["zone.home"]?.attributes) || vpPoint(hass.config);
 
 export const vpFillHtml = (el, html) => {
   if (el._vpHtml === html) return;

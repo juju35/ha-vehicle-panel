@@ -249,6 +249,7 @@
   "sm_back": "Terug naar de gevolgde tankstations",
   "sm_you": "Je bent hier",
   "sm_none": "Geen tankstation gevonden.",
+  "sm_truncated": "Te veel tankstations: de eerste {n} worden getoond.",
   "sm_no_position": "Positie niet beschikbaar.",
   "sm_followed": "Gevolgd tankstation",
   "sm_unavailable": "De prijzen zijn nu niet beschikbaar (de gegevensbron is onbereikbaar). Ze komen terug bij de volgende vernieuwing.",

@@ -249,6 +249,7 @@
   "sm_back": "Atpakaļ uz izsekotajām stacijām",
   "sm_you": "Jūs esat šeit",
   "sm_none": "Neviena stacija nav atrasta.",
+  "sm_truncated": "Pārāk daudz staciju: rādītas pirmās {n}.",
   "sm_no_position": "Atrašanās vieta nav pieejama.",
   "sm_followed": "Izsekotā stacija",
   "sm_unavailable": "Cenas pašlaik nav pieejamas (datu avots nav sasniedzams). Tās atkal parādīsies nākamajā atsvaidzināšanā.",

@@ -249,6 +249,7 @@
   "sm_back": "Vissza a követett töltőállomásokhoz",
   "sm_you": "Ön itt van",
   "sm_none": "Nem található töltőállomás.",
+  "sm_truncated": "Túl sok töltőállomás: az első {n} látható.",
   "sm_no_position": "A helyzet nem érhető el.",
   "sm_followed": "Követett töltőállomás",
   "sm_unavailable": "Az árak jelenleg nem érhetők el (az adatforrás nem elérhető). A következő frissítéskor újra megjelennek.",

@@ -111,19 +111,7 @@ export class VpStationsMap extends VpCarMap {
     this.radii = bar.querySelector("select");
     // Not a field of the panel's settings
     for (const type of ["input", "change"]) bar.addEventListener(type, (ev) => ev.stopPropagation());
-    this.input.addEventListener("input", () => {
-      clearTimeout(this.typing);
-      const query = this.input.value.trim();
-      this.clear.hidden = !this.input.value;
-      if (!query) {
-        if (this.results?.mode === "city" || this.busy === "city") this._reset();
-        return;
-      }
-      // A town typed turns "Locate me" off at once
-      if (this._near()) this._reset();
-      // One request per pause in the typing, not per letter
-      if (query.length > 1) this.typing = setTimeout(() => this._town(query), 600);
-    });
+    this.input.addEventListener("input", () => this._typed());
     this.input.addEventListener("keydown", (ev) => {
       const query = this.input.value.trim();
       if (ev.key === "Enter" && query) {
@@ -146,11 +134,27 @@ export class VpStationsMap extends VpCarMap {
     });
   }
 
+  _typed() {
+    clearTimeout(this.typing);
+    const query = this.input.value.trim();
+    this.clear.hidden = !this.input.value;
+    if (!query) return this._leaveTown();
+    // A town typed turns "Locate me" off at once
+    if (this._near()) this._reset();
+    // One request per pause in the typing, not per letter
+    if (query.length > 1) this.typing = setTimeout(() => this._town(query), 600);
+  }
+
   _clearTown() {
     clearTimeout(this.typing);
     this.input.value = "";
     this.clear.hidden = true;
-    if (this.results?.mode === "city" || this.busy === "city") this._reset();
+    this._leaveTown();
+  }
+
+  /** The field is empty: its town goes, and what was said of a search that failed. */
+  _leaveTown() {
+    if (this.results?.mode === "city" || this.busy === "city" || this.error) this._reset();
   }
 
   _near() {
@@ -216,13 +220,17 @@ export class VpStationsMap extends VpCarMap {
     const { hass } = this.ctx;
     const fuels = vpFuelData(hass).fuels.map((f) => f.key);
     try {
-      const { stations, fuels: sold, place } = await hass.callWS({ type: "carburants_france/search", ...params, ...(fuels.length ? { fuels } : {}) });
+      const { stations, fuels: sold, place, truncated } = await hass.callWS({ type: "carburants_france/search", ...params, ...(fuels.length ? { fuels } : {}) });
       if (seq !== this.seq) return;
-      this.results = { ...about, mode, stations, fuels: sold, place };
+      this.results = { ...about, mode, stations, fuels: sold, place, truncated };
       this.all = false;
     } catch (err) {
       if (seq !== this.seq) return;
       this.error = String(err?.message || err);
+      // The map never shows another search than the one asked: another radius goes back to the one shown, and a town
+      // not found leaves the stations followed
+      if (mode === "near" && this.results?.mode === "near") this.radii.value = this.radius = this.results.radius;
+      else this.results = null;
     }
     this.busy = null;
     this._changed();

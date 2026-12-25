@@ -249,6 +249,7 @@
   "sm_back": "Späť na sledované stanice",
   "sm_you": "Tu ste",
   "sm_none": "Nenašla sa žiadna stanica.",
+  "sm_truncated": "Príliš veľa staníc: zobrazuje sa prvých {n}.",
   "sm_no_position": "Poloha nie je k dispozícii.",
   "sm_followed": "Sledovaná stanica",
   "sm_unavailable": "Ceny momentálne nie sú k dispozícii (zdroj údajov je nedostupný). Vrátia sa pri ďalšom obnovení.",

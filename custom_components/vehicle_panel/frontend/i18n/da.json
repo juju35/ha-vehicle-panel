@@ -249,6 +249,7 @@
   "sm_back": "Tilbage til de fulgte tankstationer",
   "sm_you": "Du er her",
   "sm_none": "Ingen tankstationer fundet.",
+  "sm_truncated": "For mange tankstationer: de første {n} vises.",
   "sm_no_position": "Position utilgængelig.",
   "sm_followed": "Fulgt tankstation",
   "sm_unavailable": "Priserne er utilgængelige lige nu (datakilden kan ikke nås). De kommer tilbage ved næste opdatering.",

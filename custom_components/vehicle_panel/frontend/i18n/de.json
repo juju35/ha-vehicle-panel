@@ -249,6 +249,7 @@
   "sm_back": "Zurück zu den beobachteten Tankstellen",
   "sm_you": "Du bist hier",
   "sm_none": "Keine Tankstelle gefunden.",
+  "sm_truncated": "Zu viele Tankstellen: Die ersten {n} werden angezeigt.",
   "sm_no_position": "Standort nicht verfügbar.",
   "sm_followed": "Beobachtete Tankstelle",
   "sm_unavailable": "Die Preise sind gerade nicht verfügbar (Datenquelle nicht erreichbar). Sie kommen mit der nächsten Aktualisierung zurück.",

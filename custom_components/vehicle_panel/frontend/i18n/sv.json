@@ -249,6 +249,7 @@
   "sm_back": "Tillbaka till de följda stationerna",
   "sm_you": "Du är här",
   "sm_none": "Inga stationer hittades.",
+  "sm_truncated": "För många stationer: de första {n} visas.",
   "sm_no_position": "Positionen är otillgänglig.",
   "sm_followed": "Följd station",
   "sm_unavailable": "Priserna är otillgängliga just nu (datakällan kan inte nås). De kommer tillbaka vid nästa uppdatering.",

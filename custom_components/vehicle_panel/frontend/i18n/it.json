@@ -249,6 +249,7 @@
   "sm_back": "Torna alle stazioni seguite",
   "sm_you": "Sei qui",
   "sm_none": "Nessuna stazione trovata.",
+  "sm_truncated": "Troppe stazioni: sono mostrate le prime {n}.",
   "sm_no_position": "Posizione non disponibile.",
   "sm_followed": "Stazione seguita",
   "sm_unavailable": "I prezzi non sono disponibili al momento (fonte dei dati non raggiungibile). Torneranno con il prossimo aggiornamento.",

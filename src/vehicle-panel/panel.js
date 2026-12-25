@@ -8,6 +8,7 @@ import { vpCard, vpFuelData, vpLeaseInfo, vpPriceSensor, vpService, vpStationsFo
 import { vpMorph } from "./morph.js";
 import { vpHeader } from "./header.js";
 import { VP_HEADER_STYLE } from "./header-scenes.js";
+import { vpFailedLogos } from "./stations.js";
 import { VP_STYLE } from "./styles.js";
 import { vpPanelFold } from "./fold.js";
 import { VP_PHONE_CSS, vpPhoneWatch } from "./phone.js";
@@ -127,6 +128,12 @@ export class VehiclePanel extends HTMLElement {
         clearTimeout(this._holdTimer);
       });
       this.shadowRoot.addEventListener("click", (ev) => this._onClick(ev));
+      // A brand's logo in the list of stations that does not load: its initial instead (error does not bubble)
+      this.shadowRoot.addEventListener("error", (ev) => {
+        if (!ev.target.matches?.("img.logo")) return;
+        vpFailedLogos.add(ev.target.getAttribute("src"));
+        this._render();
+      }, true);
       this.shadowRoot.addEventListener("input", (ev) => this._onInput(ev));
       this.shadowRoot.addEventListener("change", (ev) => this._onInput(ev));
       this.shadowRoot.addEventListener("keydown", (ev) => {

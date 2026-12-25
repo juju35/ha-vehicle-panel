@@ -263,6 +263,7 @@ export const VP_EN = {
   sm_back: "Back to the followed stations",
   sm_you: "You are here",
   sm_none: "No station found.",
+  sm_truncated: "Too many stations: the first {n} are shown.",
   sm_no_position: "Position unavailable.",
   sm_followed: "Followed station",
   sm_unavailable: "Prices are unavailable for now (the data source cannot be reached). They will come back with the next refresh.",

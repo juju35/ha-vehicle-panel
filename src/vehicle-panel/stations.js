@@ -2,6 +2,7 @@
 // What the map of the Carburants France card (carburants-france-map-card) says of a station, copied here as the
 // repositories stay independent (change both by hand): its logo, the price on its pin, its opening and its details.
 import { vpEsc, vpRelative } from "./core.js";
+import { vpOpen } from "./rich.js";
 import { VP_FUEL_COLORS } from "./totem.js";
 import { vpDirLink } from "./views.js";
 
@@ -93,53 +94,25 @@ export const vpStationPin = (ctx, s, { fuels, picked, best, count }) => {
   return `<div class="fpin ${cls}" title="${vpEsc([s.station_name, f.name].filter(Boolean).join(" · "))}">${mark}<span class="ptext"><b>${vpEsc(s.station_name)}</b><span class="price">${!picked && f.available ? `${vpFuelBadge(f)} ` : ""}${vpEsc(price)}</span></span></div>`;
 };
 
-const VP_WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-// Overseas departments by postcode; the rest of France is on Paris time
-const VP_STATION_ZONES = { 971: "America/Guadeloupe", 972: "America/Martinique", 973: "America/Cayenne", 974: "Indian/Reunion", 975: "America/Miquelon", 976: "Indian/Mayotte" };
-const vpMinutes = (hhmm) => {
-  const [h, m] = String(hhmm).split(":").map(Number);
-  return h * 60 + (m || 0);
-};
-
-/**
- * A station's opening ({key, text}), at the station's own time whatever the browser's zone, a range past midnight
- * running into the next day, and the pump that takes cards at any time told apart; null when it gives no hours.
- */
-export const vpStationOpening = (ctx, s) => {
-  const { t, lang, now } = ctx;
-  const timeZone = VP_STATION_ZONES[String(s.postcode || "").slice(0, 3)] || "Europe/Paris";
-  const at = Object.fromEntries(
-    new Intl.DateTimeFormat("en-US", { timeZone, hourCycle: "h23", weekday: "short", hour: "numeric", minute: "numeric" }).formatToParts(now).map((p) => [p.type, p.value]),
-  );
-  const today = VP_WEEKDAYS.indexOf(at.weekday);
-  const min = Number(at.hour) * 60 + Number(at.minute);
-  const hours = Array.isArray(s.hours) ? s.hours : [];
-  // The ranges of the day `n` days from today, in minutes
-  const day = (n) => {
-    const d = hours.find((h) => h.day === ((today + n + 7) % 7) + 1);
-    return (d && !d.closed ? d.ranges || [] : []).map(([from, to]) => ({ from, to, a: vpMinutes(from), b: vpMinutes(to) }));
-  };
-  const week = VP_WEEKDAYS.map((_, n) => day(n));
-  if (week.every((d) => d.some((r) => r.a === 0 && r.b >= 1439))) return { key: "open", text: t("open_24") };
-  const current = day(-1).find((r) => r.b <= r.a && min < r.b) || week[0].find((r) => min >= r.a && (r.b <= r.a || min < r.b));
-  if (current) return { key: "open", text: t("open_until", { t: current.to }) };
-  if (s.automate_24_24) return { key: "pump", text: t("sm_automate") };
-  if (!hours.length) return null;
-  const later = week[0].find((r) => r.a > min);
-  if (later) return { key: "closed", text: t("closed_opens", { t: later.from }) };
-  const n = [1, 2, 3, 4, 5, 6, 7].find((k) => day(k).length);
-  if (!n) return { key: "closed", text: t("closed") };
-  const opens = day(n)[0].from;
-  if (n === 1) return { key: "closed", text: t("closed_opens", { t: opens }) };
+/** What to say of a station's opening (vpOpen): {key, text}, null when it gives no hours. */
+export const vpOpeningText = (ctx, o) => {
+  const { t, lang } = ctx;
+  if (!o) return null;
+  if (o.open) {
+    if (o.closes) return { key: "open", text: t("open_until", { t: o.closes }) };
+    return o.pump ? { key: "pump", text: t("sm_automate") } : { key: "open", text: t("open_24") };
+  }
+  if (!o.opens) return { key: "closed", text: t("closed") };
+  if (!(o.days > 1)) return { key: "closed", text: t("closed_opens", { t: o.opens }) };
   // 5 January 2026 is a Monday
-  const name = new Intl.DateTimeFormat(lang, { weekday: "short", timeZone: "UTC" }).format(Date.UTC(2026, 0, 5 + ((today + n) % 7), 12));
-  return { key: "closed", text: t("sm_opens_day", { d: name, t: opens }) };
+  const day = new Intl.DateTimeFormat(lang, { weekday: "short", timeZone: "UTC" }).format(Date.UTC(2026, 0, 5 + o.day, 12));
+  return { key: "closed", text: t("sm_opens_day", { d: day, t: o.opens }) };
 };
 
 /** A station's details: brand, address, distance, opening, every price with its age, and the way there. */
 export const vpStationPopup = (ctx, s, { fuels, best, count, searched }) => {
   const { t, lang, now } = ctx;
-  const opening = vpStationOpening(ctx, s);
+  const opening = vpOpeningText(ctx, vpOpen(s, now));
   const rows = fuels
     .filter((f) => s.fuels?.[f.key])
     .map((f) => {

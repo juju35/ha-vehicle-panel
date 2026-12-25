@@ -114,11 +114,8 @@ test("Carburants France: stations by price, open now from the hours, shortages l
   assert.deepEqual(list.map((s) => s.name), ["Station A", "Station B", "Station C", "Station D"]);
   assert.equal(list[3].rupture, true);
   assert.equal(list[1].open.always, true);
-  const at = (h) => {
-    const d = new Date(NOW);
-    d.setHours(h, 30, 0, 0);
-    return d.getTime();
-  };
+  // In Paris, whatever the zone of the tests
+  const at = (h) => Date.parse(`2026-11-26T${String(h).padStart(2, "0")}:30:00+01:00`);
   const hours = { hours: [1, 2, 3, 4, 5, 6, 7].map((day) => ({ day, closed: false, ranges: [["07:00", "12:00"]] })) };
   assert.deepEqual(lib.vpOpen(hours, at(9)), { open: true, closes: "12:00" });
   assert.deepEqual(lib.vpOpen(hours, at(5)), { open: false, opens: "07:00" });
@@ -534,7 +531,7 @@ test("the stations map: logos from the brand, then the name, then the web over h
 });
 
 test("the stations map: opening at the station's time, past midnight, pay at pump, another day", () => {
-  const at = (iso, s) => lib.vpStationOpening(mapCtx({ now: Date.parse(iso) }), s);
+  const at = (iso, s) => lib.vpOpeningText(mapCtx(), lib.vpOpen(s, Date.parse(iso)));
   const day = (d, ...ranges) => ({ day: d, closed: false, ranges });
   // Thursday 26 November 2026, 18:30 in Paris
   const hours = [day(4, ["07:00", "21:00"])];
@@ -566,4 +563,92 @@ test("the stations map: details escaped, prices with their age, and the card of 
   assert.doesNotMatch(panelFor(none)._body(panelFor(none)._ctx(), "fuel"), /vp-map/);
   const bare = panelFor({ ...none, config: { components: ["carburants_france"] } });
   assert.match(bare._body(bare._ctx(), "fuel"), /vp-map stations/);
+});
+
+// The map without its drawing: what a search asks, shows and leaves behind
+const searchMap = (callWS, extra = {}) => {
+  const map = Object.create(lib.VpStationsMap.prototype);
+  const h = { ...hass(), callWS, ...extra };
+  return Object.assign(map, { seq: 0, radius: 5, map: {}, renders: 0, input: { value: "" }, clear: {}, radii: { value: "5" }, ctx: mapCtx({ hass: h }), panel: { _render: () => map.renders++ } });
+};
+const answer = (place, more = {}) => ({ place, stations: [], fuels: mapFuels, ...more });
+
+test("the stations map: a town searched after a pause, only the last answer shown", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const asked = [];
+  const map = searchMap((msg) => new Promise((resolve) => asked.push({ msg, resolve })));
+  for (const text of ["r", "re", "ren"]) {
+    map.input.value = text;
+    map._typed();
+    t.mock.timers.tick(300);
+  }
+  t.mock.timers.tick(600);
+  assert.deepEqual(asked.map((a) => a.msg), [{ type: "carburants_france/search", query: "ren", fuels: ["e10", "gazole"] }]);
+  const second = map._town("brest");
+  asked[1].resolve(answer("Brest"));
+  await second;
+  asked[0].resolve(answer("Rennes"));
+  await Promise.resolve();
+  assert.equal(map.results.place, "Brest");
+  // Left while a search runs: its answer is ignored
+  const third = map._town("nantes");
+  map.input.value = "";
+  map._typed();
+  asked[2].resolve(answer("Nantes"));
+  await third;
+  assert.deepEqual([map.results, map.busy], [null, null]);
+});
+
+test("the stations map: a search that fails shows no other town, and its message goes with the field", async () => {
+  let fail = false;
+  const map = searchMap(async (msg) => {
+    if (fail) throw new Error("API down");
+    return answer(msg.query);
+  });
+  await map._town("rennes");
+  fail = true;
+  await map._town("brest");
+  assert.deepEqual([map.results, map.error, map.busy], [null, "API down", null]);
+  map._clearTown();
+  assert.equal(map.error, null);
+});
+
+test("the stations map: around home without a position, a radius that fails goes back to the one shown", async () => {
+  let fail = false;
+  const asked = [];
+  const map = searchMap(async (msg) => {
+    asked.push(msg);
+    if (fail) throw new Error("API down");
+    return answer(null);
+  });
+  await map._toggleNear();
+  await new Promise((r) => setTimeout(r, 0));
+  assert.deepEqual([asked[0].latitude, asked[0].radius, map.results.mode, map.results.home], [48.0965, 5, "near", true]);
+  fail = true;
+  map.radius = 20;
+  await map._around();
+  assert.deepEqual([asked[1].radius, map.radius, map.radii.value, map.results.radius, map.error], [20, 5, 5, 5, "API down"]);
+  await map._toggleNear();
+  assert.deepEqual([map.results, map.error, map.position], [null, null, null]);
+});
+
+test("the stations map: the user's person before home, no position at all", async () => {
+  const person = { entity_id: "person.a", attributes: { user_id: "u", latitude: 47, longitude: -2 } };
+  const near = (over) => searchMap(null, over)._locate();
+  assert.deepEqual(await near({ user: { id: "u" }, states: { ...states, "person.a": person } }), { latitude: 47, longitude: -2, home: false });
+  assert.equal((await near({ user: { id: "x" }, states: { ...states, "person.a": person } })).home, true);
+  const map = searchMap(null, { states: {} });
+  await map._toggleNear();
+  assert.deepEqual([map.error, map.busy], ["Position unavailable.", null]);
+});
+
+test("the Fuel tab: a list cut short is said, brand logos in the list, open past midnight counted as open", () => {
+  const p = panelFor(hass());
+  p._stationsMap = { results: { mode: "near", radius: 50, stations: [{}, {}], fuels: [], truncated: true } };
+  const tab = p._body(p._ctx(), "fuel");
+  assert.match(tab, /Too many stations: the first 2 are shown\./);
+  assert.match(tab, /<img class="logo " src="\/carburants_france_static\/brands\/leclerc\.png"/);
+  const night = { hours: [{ day: 4, closed: false, ranges: [["22:00", "02:00"]] }] };
+  for (const iso of ["2026-11-26T22:30:00Z", "2026-11-27T00:30:00Z"]) assert.deepEqual(lib.vpOpen(night, Date.parse(iso)), { open: true, closes: "02:00" });
+  assert.equal(lib.vpOpen(night, Date.parse("2026-11-27T01:30:00Z")).open, false);
 });

@@ -249,6 +249,7 @@
   "sm_back": "Wróć do obserwowanych stacji",
   "sm_you": "Jesteś tutaj",
   "sm_none": "Nie znaleziono żadnej stacji.",
+  "sm_truncated": "Zbyt wiele stacji: pokazano pierwsze {n}.",
   "sm_no_position": "Pozycja niedostępna.",
   "sm_followed": "Obserwowana stacja",
   "sm_unavailable": "Ceny są chwilowo niedostępne (brak połączenia ze źródłem danych). Pojawią się po następnym odświeżeniu.",
