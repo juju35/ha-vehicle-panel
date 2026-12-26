@@ -228,18 +228,58 @@ test("the location can be for administrators only: another user's panel has no p
 test("the trips can be for administrators only: another user's panel has no Trips tab, list of trips nor daily kilometres", () => {
   const only = { ...settings, trips_admins_only: true };
   const shown = (p) => ["overview", "consumption"].map((tab) => p._body({ ...p._ctx(), now: NOW }, tab)).join("");
-  const marks = ["last_trips", "recent_trips", "trips_7_days"].map((k) => lib.VP_EN[k]);
+  const marks = ["last_trips", "recent_trips", "trips_7_days", "last_7_days"].map((k) => lib.VP_EN[k]);
   const admin = panelFor(hass({ user: { is_admin: true } }), only);
   assert.ok(admin._tabs(admin._ctx()).includes("trips"));
   for (const mark of marks) assert.ok(shown(admin).includes(mark), mark);
   const user = panelFor(hass({ user: { is_admin: false } }), only);
   assert.ok(!user._tabs(user._ctx()).includes("trips"));
   for (const mark of [...marks, "data-trip"]) assert.ok(!shown(user).includes(mark), mark);
-  assert.ok(shown(user).includes(lib.VP_EN.last_7_days), "the totals stay");
+  // The distance of the trip being driven, and the number of trips
+  const driving = `${lib.VP_EN.driving} · 12 km`;
+  const count = `<span class="m">${lib.VP_EN.trips}</span>`;
+  for (const mark of [driving, count]) assert.ok(shown(admin).includes(mark) && !shown(user).includes(mark), mark);
+  assert.ok(shown(user).includes(lib.VP_EN.driving) && shown(user).includes(lib.VP_EN.this_month), "the state and the month stay");
   const open = panelFor(hass({ user: { is_admin: false } }));
   assert.ok(open._tabs(open._ctx()).includes("trips"), "shown to everyone by default");
   open._onInput({ composedPath: () => [{ dataset: { g: "trips_admins_only" }, checked: true }] });
   assert.equal(open._ctx().settings.trips_admins_only, true);
+});
+
+test("trips for administrators only: the trip sensors are left out by what they are, not by the car's name", () => {
+  const all = { ...states, "sensor.road_trip_cost": { state: "42", attributes: { friendly_name: "Cost of the van" } }, "sensor.road_trip_distance": { state: "9", attributes: { friendly_name: "Trip distance" } } };
+  delete all["sensor.espace_consumption"];
+  const own = (key) => ({ ...entities["sensor.espace_next_service"], entity_id: `sensor.road_trip_${key === "cost_month" ? "cost" : "distance"}`, translation_key: key });
+  const h = hass({ states: all, entities: { ...entities, "sensor.road_trip_cost": own("cost_month"), "sensor.road_trip_distance": own("distance_trip") }, user: { is_admin: false } });
+  const p = panelFor(h, { ...settings, trips_admins_only: true });
+  const html = p._body(p._ctx(), "consumption");
+  assert.ok(html.includes("Cost of the van") && !html.includes("Trip distance"));
+  p._settings = settings;
+  assert.ok(p._body(p._ctx(), "consumption").includes("Trip distance"));
+});
+
+test("the trips setting is saved, reaches an open panel, and spares the mileage history", async () => {
+  const sent = [];
+  let push;
+  let stopped = 0;
+  const connection = { subscribeMessage: async (cb) => { push = cb; return () => stopped++; } };
+  const callWS = async (m) => { sent.push(m); return { ok: true, settings: { ...settings, trips_admins_only: true } }; };
+  const admin = panelFor(hass({ user: { is_admin: true }, callWS }));
+  admin._onInput({ composedPath: () => [{ dataset: { g: "trips_admins_only" }, checked: true }] });
+  await admin._save();
+  assert.equal(sent.find((m) => m.type === "vehicle_panel/update_settings").trips_admins_only, true);
+  const asked = () => sent.filter((m) => m.type === "history/history_during_period").flatMap((m) => m.entity_ids).includes("sensor.espace_mileage");
+  assert.ok(asked(), "an administrator's panel reads the mileage");
+  sent.length = 0;
+  const user = panelFor(hass({ user: { is_admin: false }, callWS, connection }));
+  user._subscribe();
+  assert.ok(user._tabs(user._ctx()).includes("trips"));
+  push({ settings: { ...settings, trips_admins_only: true } });
+  assert.ok(!user._tabs(user._ctx()).includes("trips"));
+  assert.ok(sent.length && !asked(), "the mileage of the week is not read");
+  user.disconnectedCallback();
+  await new Promise((r) => setTimeout(r));
+  assert.equal(stopped, 1);
 });
 
 test("without a vehicle the panel says where to pick them", () => {

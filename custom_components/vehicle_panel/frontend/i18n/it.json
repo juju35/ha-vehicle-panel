@@ -70,7 +70,7 @@
   "s_location_admins": "Posizione dei veicoli solo per gli amministratori",
   "s_location_admins_hint": "Gli altri utenti non vedono il luogo, la mappa né le indicazioni verso le auto in questo pannello. I loro tracker restano visibili altrove in Home Assistant.",
   "s_trips_admins": "Viaggi dei veicoli solo per gli amministratori",
-  "s_trips_admins_hint": "Gli altri utenti non vedono la scheda «Viaggi», gli elenchi dei viaggi né i chilometri giorno per giorno in questo pannello. I totali restano mostrati e i sensori restano visibili altrove in Home Assistant.",
+  "s_trips_admins_hint": "Gli altri utenti non vedono la scheda «Viaggi», gli elenchi dei viaggi né i chilometri giorno per giorno in questo pannello. I totali del mese restano mostrati e i sensori restano visibili altrove in Home Assistant.",
   "s_auto": "Automatico",
   "save": "Salva",
   "saved": "Salvato",

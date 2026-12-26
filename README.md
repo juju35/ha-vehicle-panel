@@ -192,7 +192,7 @@ The vehicles, the fuel stations, the maintenance entities and the low range aler
 | Low range alert | Below this range (km), the status turns amber (default 100 km) |
 | Header on phones | Normal, or Tall: a 128 px header on phones, with the scene under the title |
 | Vehicles' location for administrators only | The other users don't see the place, the map or the directions to the cars in the panel (off by default). Their `device_tracker` entities stay readable elsewhere in Home Assistant: this is not a permission |
-| Vehicles' trips for administrators only | The other users don't see the Trips tab, the lists of trips, their number, the distance of the current trip or the kilometres day by day in the panel (off by default). The totals of the week and the month stay shown, and the sensors stay readable elsewhere in Home Assistant: this is not a permission |
+| Vehicles' trips for administrators only | The other users don't see the Trips tab, the lists of trips, their number, the distance of the current trip or the figures of the last 7 days in the panel (off by default). The totals of the month stay shown, and the sensors stay readable elsewhere in Home Assistant: this is not a permission |
 
 ## How it works
 

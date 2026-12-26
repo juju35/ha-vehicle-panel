@@ -182,11 +182,13 @@ export const vpTripRow = (ctx, trip, withCar) => {
   return `<div class="item ${trip.live ? "info" : ""}">${withCar ? '<span class="dot"></span>' : ""}<span class="txt">${withCar ? `<b>${vpEsc(trip.vehicle.name)}</b> · ` : ""}<b>${vpEsc(when)}</b> · ${vpFmt(trip.distance, lang, trip.distance < 10 ? 1 : 0)} km<span class="sub">${vpEsc(sub)}</span></span><b>${trip.live || trip.cost == null ? "—" : vpEsc(vpMoney(ctx, trip.cost, 2, currency))}</b></div>`;
 };
 
-/** The last 7 days of every car (distance, spending, average) and the last trips. */
+/** The last 7 days of every car (distance, spending, average) and the last trips: nothing when the trips are hidden,
+ * a week of one trip telling that trip. */
 const vpWeekCard = (ctx) => {
+  if (ctx.hideTrips) return "";
   const { t, lang } = ctx;
   const week = vpWeek(ctx.hass, ctx.vehicles, ctx.now);
-  const trips = ctx.hideTrips ? [] : vpAllTrips(ctx.hass, ctx.vehicles).slice(0, 4);
+  const trips = vpAllTrips(ctx.hass, ctx.vehicles).slice(0, 4);
   if (!week && !trips.length) return "";
   const many = ctx.vehicles.filter((v) => vpCard(ctx.hass, v)).length > 1;
   return `<div class="c"><div class="h"><b>${vpEsc(t("last_7_days"))}</b><span>${many ? vpEsc(t("all_cars")) : ""}</span></div>

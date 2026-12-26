@@ -150,6 +150,29 @@ export class VehiclePanel extends HTMLElement {
     this._sig = null;
     this._render();
     this._fetchHistory();
+    this._subscribe();
+  }
+
+  /** The settings saved elsewhere, followed while the panel is on the page. */
+  _subscribe() {
+    if (this._unsub || !this._settings || this.isConnected === false || !this._hass?.connection?.subscribeMessage) return;
+    const sub = this._hass.connection.subscribeMessage((msg) => this._onSettings(msg.settings), { type: "vehicle_panel/subscribe_settings" });
+    this._unsub = sub;
+    // Not known by the integration until Home Assistant restarts after an update
+    sub.catch(() => {
+      if (this._unsub === sub) this._unsub = null;
+    });
+  }
+
+  _onSettings(settings) {
+    if (!settings || JSON.stringify(settings) === JSON.stringify(this._settings)) return;
+    this._settings = settings;
+    // What an administrator is typing in the Settings tab is kept
+    if (!this._draft) this._settingsDirty = true;
+    this._sig = null;
+    this._render();
+    this._historyAt = 0;
+    this._fetchHistory();
   }
 
   /**
@@ -162,6 +185,11 @@ export class VehiclePanel extends HTMLElement {
       const v = vpVehicle(this._hass, this._draftOf(cfg));
       return hide && !v.missing ? { ...v, ent: { ...v.ent, location: undefined, location_last_activity: undefined } } : v;
     });
+  }
+
+  /** Trips for administrators only: another user's panel has no Trips tab, list of trips nor kilometres of the week. */
+  _hideTrips() {
+    return this._settings?.trips_admins_only === true && !this._hass?.user?.is_admin;
   }
 
   _draftOf(cfg) {
@@ -206,7 +234,7 @@ export class VehiclePanel extends HTMLElement {
           .callWS({ type: "recorder/statistics_during_period", start_time: new Date(from - 31 * 86400000).toISOString(), period: "month", statistic_ids: mileages, types: ["state"], units: { distance: "km" } })
           .catch(() => ({}))
       : Promise.resolve({});
-    const [miles, cons, price, st] = await Promise.all([ask(mileages, 8), ask(vs.map((v) => v.consumption?.average).filter(Boolean), 56), ask(prices, 30), stats]);
+    const [miles, cons, price, st] = await Promise.all([ask(this._hideTrips() ? [] : mileages, 8), ask(vs.map((v) => v.consumption?.average).filter(Boolean), 56), ask(prices, 30), stats]);
     this._history = { ...miles, ...cons, ...price };
     this._stats = st || {};
     this._sig = null;
@@ -225,8 +253,7 @@ export class VehiclePanel extends HTMLElement {
         ...(this._draft?.trips_admins_only != null ? { trips_admins_only: this._draft.trips_admins_only } : {}),
         ...(this._draft?.phone_header ? { phone_header: this._draft.phone_header } : {}),
       },
-      // Trips for administrators only: another user's panel has no Trips tab, list of trips nor daily kilometres
-      hideTrips: this._settings?.trips_admins_only === true && !this._hass?.user?.is_admin,
+      hideTrips: this._hideTrips(),
       vehicles: this._vehicles(),
       history: this._history,
       night: !!this._hass?.themes?.darkMode,
@@ -246,8 +273,8 @@ export class VehiclePanel extends HTMLElement {
     };
   }
 
-  /** The tabs shown: Lease only when a car has a contract. */
   connectedCallback() {
+    this._subscribe();
     if (!this._fold && this.shadowRoot?.querySelector?.(".banner")) {
       this._attachFold();
       this._render();
@@ -255,6 +282,8 @@ export class VehiclePanel extends HTMLElement {
   }
 
   disconnectedCallback() {
+    this._unsub?.then((unsub) => unsub()).catch(() => {});
+    this._unsub = null;
     clearTimeout(this._holdTimer);
     this._map?.remove();
     this._map = null;
@@ -297,6 +326,7 @@ export class VehiclePanel extends HTMLElement {
     });
   }
 
+  /** The tabs shown: Lease only when a car has a contract, Trips unless they are for administrators only… */
   _tabs(ctx) {
     const lease = ctx.vehicles.some((v) => vpLeaseInfo(this._hass, v, ctx.now));
     const visible = { lease, trips: !ctx.hideTrips, map: ctx.vehicles.some(v=>v.ent?.location), garage: ctx.vehicles.some(vpHasGarage), charging: ctx.vehicles.some(vpIsEV) };

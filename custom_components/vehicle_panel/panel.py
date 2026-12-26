@@ -7,6 +7,7 @@ the settings kept in the config entry's options:
 - ``vehicle_panel/settings``: the vehicles picked in the setup, their lease contract, tank and optional devices,
   the fuel prices and maintenance entities, the low range threshold and whether the vehicles' location and
   trips are for administrators only (every user: the panel is for everyone);
+- ``vehicle_panel/subscribe_settings``: the same, now and each time they change (every user);
 - ``vehicle_panel/update_settings``: the same, edited in the panel's Settings tab (administrators only).
 """
 
@@ -19,6 +20,7 @@ import voluptuous as vol
 from homeassistant.components import panel_custom, websocket_api
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
 from .const import (
     CONF_DEVICE_ID,
@@ -36,6 +38,7 @@ from .const import (
     PANEL_TITLES,
     PANEL_URL,
     PHONE_HEADERS,
+    SIGNAL_SETTINGS,
     VEHICLE_KEYS,
     VERSION,
 )
@@ -117,6 +120,7 @@ async def async_register_panel(hass: HomeAssistant) -> None:
 def async_register_commands(hass: HomeAssistant) -> None:
     """The panel's WebSocket commands."""
     websocket_api.async_register_command(hass, _ws_settings)
+    websocket_api.async_register_command(hass, _ws_subscribe_settings)
     websocket_api.async_register_command(hass, _ws_update_settings)
 
 
@@ -124,6 +128,18 @@ def async_register_commands(hass: HomeAssistant) -> None:
 @callback
 def _ws_settings(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
     connection.send_result(msg["id"], {"settings": settings(_entry(hass))})
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/subscribe_settings"})
+@callback
+def _ws_subscribe_settings(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
+    @callback
+    def send() -> None:
+        connection.send_message(websocket_api.event_message(msg["id"], {"settings": settings(_entry(hass))}))
+
+    connection.subscriptions[msg["id"]] = async_dispatcher_connect(hass, SIGNAL_SETTINGS, send)
+    connection.send_result(msg["id"])
+    send()
 
 
 @websocket_api.websocket_command(

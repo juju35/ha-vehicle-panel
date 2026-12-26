@@ -70,7 +70,7 @@
   "s_location_admins": "Locatie van de voertuigen alleen voor beheerders",
   "s_location_admins_hint": "Andere gebruikers zien in dit paneel de plaats, de kaart en de route naar de auto’s niet. Hun trackers blijven elders in Home Assistant zichtbaar.",
   "s_trips_admins": "Ritten van de voertuigen alleen voor beheerders",
-  "s_trips_admins_hint": "Andere gebruikers zien in dit paneel het tabblad ‘Ritten’, de rittenlijsten en de kilometers per dag niet. De totalen blijven zichtbaar, net als de sensoren elders in Home Assistant.",
+  "s_trips_admins_hint": "Andere gebruikers zien in dit paneel het tabblad ‘Ritten’, de rittenlijsten en de kilometers per dag niet. De maandtotalen blijven zichtbaar, net als de sensoren elders in Home Assistant.",
   "s_auto": "Automatisch",
   "save": "Opslaan",
   "saved": "Opgeslagen",

@@ -70,7 +70,7 @@
   "s_location_admins": "Køretøjernes placering kun for administratorer",
   "s_location_admins_hint": "Andre brugere ser hverken stedet, kortet eller vejen til bilerne i dette panel. Deres trackere er stadig synlige andre steder i Home Assistant.",
   "s_trips_admins": "Køretøjernes ture kun for administratorer",
-  "s_trips_admins_hint": "Andre brugere ser hverken fanen »Ture«, listerne over ture eller kilometerne dag for dag i dette panel. Totalerne vises stadig, og sensorerne er stadig synlige andre steder i Home Assistant.",
+  "s_trips_admins_hint": "Andre brugere ser hverken fanen »Ture«, listerne over ture eller kilometerne dag for dag i dette panel. Månedens totaler vises stadig, og sensorerne er stadig synlige andre steder i Home Assistant.",
   "s_auto": "Automatisk",
   "save": "Gem",
   "saved": "Gemt",

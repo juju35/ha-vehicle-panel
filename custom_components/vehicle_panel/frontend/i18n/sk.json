@@ -70,7 +70,7 @@
   "s_location_admins": "Poloha vozidiel len pre správcov",
   "s_location_admins_hint": "Ostatní používatelia v tomto paneli nevidia miesto, mapu ani trasu k autám. Ich sledovače zostávajú viditeľné inde v Home Assistant.",
   "s_trips_admins": "Jazdy vozidiel len pre správcov",
-  "s_trips_admins_hint": "Ostatní používatelia v tomto paneli nevidia kartu „Jazdy“, zoznamy jázd ani kilometre po dňoch. Súčty zostávajú zobrazené a senzory viditeľné inde v Home Assistant.",
+  "s_trips_admins_hint": "Ostatní používatelia v tomto paneli nevidia kartu „Jazdy“, zoznamy jázd ani kilometre po dňoch. Mesačné súčty zostávajú zobrazené a senzory viditeľné inde v Home Assistant.",
   "s_auto": "Automaticky",
   "save": "Uložiť",
   "saved": "Uložené",

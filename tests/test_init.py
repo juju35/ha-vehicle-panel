@@ -135,6 +135,16 @@ async def test_update_settings(hass: HomeAssistant, hass_ws_client):
     assert not res["success"]
 
 
+async def test_open_panels_follow_the_settings(hass: HomeAssistant, hass_ws_client):
+    entry = await _setup(hass)
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": f"{DOMAIN}/subscribe_settings"})
+    assert (await client.receive_json())["success"]
+    assert (await client.receive_json())["event"]["settings"]["trips_admins_only"] is False
+    hass.config_entries.async_update_entry(entry, options={**entry.options, "trips_admins_only": True})
+    assert (await client.receive_json())["event"]["settings"]["trips_admins_only"] is True
+
+
 def test_helpers():
     assert panel_title("fr-FR") == "Voitures"
     assert panel_title("sr-Latn") == "Vozila"

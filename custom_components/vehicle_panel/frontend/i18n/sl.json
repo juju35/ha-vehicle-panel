@@ -70,7 +70,7 @@
   "s_location_admins": "Lokacija vozil samo za skrbnike",
   "s_location_admins_hint": "Drugi uporabniki v tej plošči ne vidijo kraja, zemljevida ali poti do avtomobilov. Njihovi sledilniki ostanejo vidni drugje v Home Assistantu.",
   "s_trips_admins": "Vožnje vozil samo za skrbnike",
-  "s_trips_admins_hint": "Drugi uporabniki v tej plošči ne vidijo zavihka »Vožnje«, seznamov voženj ali kilometrov po dnevih. Vsote ostanejo prikazane, senzorji pa vidni drugje v Home Assistantu.",
+  "s_trips_admins_hint": "Drugi uporabniki v tej plošči ne vidijo zavihka »Vožnje«, seznamov voženj ali kilometrov po dnevih. Mesečne vsote ostanejo prikazane, senzorji pa vidni drugje v Home Assistantu.",
   "s_auto": "Samodejno",
   "save": "Shrani",
   "saved": "Shranjeno",

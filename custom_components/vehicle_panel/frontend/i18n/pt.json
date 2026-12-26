@@ -70,7 +70,7 @@
   "s_location_admins": "Localização dos veículos só para administradores",
   "s_location_admins_hint": "Os outros utilizadores não veem o local, o mapa nem as direções para os carros neste painel. Os seus rastreadores continuam visíveis noutros pontos do Home Assistant.",
   "s_trips_admins": "Viagens dos veículos só para administradores",
-  "s_trips_admins_hint": "Os outros utilizadores não veem o separador «Viagens», as listas de viagens nem os quilómetros dia a dia neste painel. Os totais continuam visíveis, tal como os sensores noutros pontos do Home Assistant.",
+  "s_trips_admins_hint": "Os outros utilizadores não veem o separador «Viagens», as listas de viagens nem os quilómetros dia a dia neste painel. Os totais do mês continuam visíveis, tal como os sensores noutros pontos do Home Assistant.",
   "s_auto": "Automático",
   "save": "Guardar",
   "saved": "Guardado",
