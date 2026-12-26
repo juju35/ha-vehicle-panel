@@ -101,11 +101,14 @@ export const vpConsumptionTab = (ctx) => {
   const monthKey = vpMonthKey(ctx.now);
   const tripsMonth = (card.trips || []).filter((tr) => vpMonthKey(Date.parse(tr.start)) === monthKey).length;
   const service = vpService(hass, v);
+  // Trips hidden: the last complete month in place of the current one, named and dashed
+  const past = ctx.hideTrips && m.month ? vpMonthName(lang, m.month, "long").replace(/^./, (c) => c.toUpperCase()) : "";
+  const month = (...tile) => (ctx.hideTrips ? vpMini(...tile).replace('class="mini"', 'class="mini ghost"') : vpMini(...tile));
   const tiles = [
-    vpMini(ctx.hideTrips && m.month ? vpMonthName(lang, m.month, "long").replace(/^./, (c) => c.toUpperCase()) : t(ctx.hideTrips ? "consumption" : "this_month"), cons != null ? `${vpFmt(cons, lang, 1)} ${unit}` : "—", diff != null ? t("vs_average", { v: `${diff > 0 ? "+" : diff < 0 ? "−" : ""}${vpFmt(Math.abs(diff), lang, 1)}` }) : "", diff != null && diff <= 0 ? "good" : ""),
-    vpMini(t("distance"), `${vpFmt(m.distance, lang)} km`),
-    vpMini(t("cost"), vpEsc(vpMoney(ctx, m.cost, 0, cur)), m.cost_per_km != null ? `${vpMoney(ctx, m.cost_per_km, 3, cur)}/km` : ""),
-    vpMini("CO₂", m.co2 != null ? `${vpFmt(m.co2, lang)} kg` : "—", m.co2_per_km != null ? `${vpFmt(m.co2_per_km, lang)} g/km` : ""),
+    month(past || t(ctx.hideTrips ? "consumption" : "this_month"), cons != null ? `${vpFmt(cons, lang, 1)} ${unit}` : "—", diff != null ? t("vs_average", { v: `${diff > 0 ? "+" : diff < 0 ? "−" : ""}${vpFmt(Math.abs(diff), lang, 1)}` }) : "", diff != null && diff <= 0 ? "good" : ""),
+    month(t("distance"), `${vpFmt(m.distance, lang)} km`, past),
+    month(t("cost"), vpEsc(vpMoney(ctx, m.cost, 0, cur)), m.cost_per_km != null ? `${vpMoney(ctx, m.cost_per_km, 3, cur)}/km` : past),
+    month("CO₂", m.co2 != null ? `${vpFmt(m.co2, lang)} kg` : "—", m.co2_per_km != null ? `${vpFmt(m.co2_per_km, lang)} g/km` : ""),
     ctx.hideTrips ? "" : vpMini(t("trips"), vpFmt(tripsMonth, lang)),
     service?.left != null
       ? vpMini(t("next_service"), `${vpFmt(Math.abs(service.left), lang)} km`, service.overdue ? t("overdue") : service.interval ? t("every_km", { n: vpFmt(service.interval, lang) }) : "", service.overdue ? "err" : "")
@@ -113,8 +116,8 @@ export const vpConsumptionTab = (ctx) => {
   ].join("");
   const metric = ctx.metric || "consumption";
   const months = vpMonthly(card, metric);
-  const values = months.map((x) => x.value);
   const known = months.filter((x) => x.value != null);
+  const drawn = ctx.hideTrips && months.length ? [...months.slice(-11), { month: monthKey, value: months.at(-1).value }] : months;
   const lowest = known.length ? known.reduce((a, b) => (b.value < a.value ? b : a)) : null;
   const since = card.total?.since ? new Intl.DateTimeFormat(lang, { month: "long", year: "numeric" }).format(Date.parse(card.total.since)) : "";
   const foot = [since && avg != null ? t("average_since", { d: since, v: `${vpFmt(avg, lang, 1)} ${unit}` }) : "", metric === "consumption" && lowest ? t("lowest_in", { m: vpMonthName(lang, lowest.month, "long") }) : ""].filter(Boolean).join(" · ");
@@ -127,7 +130,7 @@ export const vpConsumptionTab = (ctx) => {
       ["co2", "CO₂"],
     ],
     metric,
-  )}</div>${known.length ? vpChart(values, months.map((x) => vpMonthName(lang, x.month))) : `<div class="note">${vpEsc(t("no_history"))}</div>`}${foot ? `<div class="s m">${vpEsc(foot)}</div>` : ""}</div>`;
+  )}</div>${known.length ? vpChart(drawn.map((x) => x.value), drawn.map((x) => vpMonthName(lang, x.month)), ctx.hideTrips) : `<div class="note">${vpEsc(t("no_history"))}</div>`}${foot ? `<div class="s m">${vpEsc(foot)}</div>` : ""}</div>`;
   const trips = (card.trips || []).slice(0, 6).map((tr) => ({ ...tr, vehicle: v }));
   const tripsCard = `<div class="c"><div class="h"><b>${vpEsc(t("recent_trips"))}</b><span>${vpEsc(t("this_month_n", { n: tripsMonth }))}</span></div>${trips.length ? `<div class="list">${trips.map((tr) => vpTripDetails(ctx,tr)).join("")}</div>` : `<div class="note">${vpEsc(t("no_trips"))}</div>`}</div>`;
   const eventCard = (charges) => {

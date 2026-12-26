@@ -96,6 +96,9 @@ export const VP_STYLE = `
   .chart { display:flex; align-items:flex-end; gap:8px; height:110px; }
   .chart > div { flex:1; border-radius:6px 6px 2px 2px; background:color-mix(in srgb, var(--vp-accent) 22%, var(--vp-card)); min-height:3px; }
   .chart > div.now { background:var(--vp-accent); } .chart > div.peak { background:var(--vp-warn); opacity:.85; } .chart > div.none { background:var(--vp-soft); }
+  /* The month before in place of the current one (trips for administrators only) */
+  .chart > div.ghost { box-sizing:border-box; background:none; border:1.5px dashed var(--vp-accent); border-bottom:0; }
+  .mini.ghost { background:none; outline:1.5px dashed color-mix(in srgb, var(--vp-accent) 45%, transparent); outline-offset:-1.5px; }
   .axis { display:flex; gap:8px; font-size:11px; color:var(--vp-muted); } .axis > span { flex:1; text-align:center; }
   .tyres { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:8px; }
   table { width:100%; border-collapse:collapse; font-size:13px; }

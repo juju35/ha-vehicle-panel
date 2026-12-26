@@ -14,15 +14,16 @@ export const VP_ICON_CAR = '<svg viewBox="0 0 24 24" fill="none" stroke="current
 export const vpPct = (n) => Math.max(0, Math.min(100, n));
 export const vpBar = (pct, color, extra = "") => `<div class="bar ${extra}"><i style="width:${vpPct(pct).toFixed(1)}%;background:${color}"></i></div>`;
 
-/** A chart of bars (values may be null): the last bar in the accent, the highest in amber when it stands out. */
-export const vpChart = (values, labels) => {
+/** A chart of bars (values may be null): the last bar in the accent, the highest in amber when it stands out.
+ * `ghost`: the last bar only stands in for a value not shown, dashed. */
+export const vpChart = (values, labels, ghost = false) => {
   const known = values.filter((v) => v != null);
   const max = Math.max(...known, 0) || 1;
   const peak = values.indexOf(Math.max(...known));
   const bars = values
     .map((v, i) => {
       if (v == null) return '<div class="none" style="height:3px"></div>';
-      const cls = i === values.length - 1 ? "now" : i === peak && v > max * 0.98 && values.length > 2 ? "peak" : "";
+      const cls = i === values.length - 1 ? (ghost ? "ghost" : "now") : i === peak && v > max * 0.98 && values.length > 2 ? "peak" : "";
       return `<div class="${cls}" style="height:${Math.max(3, (v / max) * 100).toFixed(1)}%"></div>`;
     })
     .join("");

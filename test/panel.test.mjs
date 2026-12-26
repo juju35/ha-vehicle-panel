@@ -244,6 +244,7 @@ test("the trips can be for administrators only: another user's panel has no Trip
   assert.ok(shown(admin).includes("1,184 km") && shown(admin).includes(lib.VP_EN.this_month));
   assert.ok(!shown(user).includes("1,184 km") && !shown(user).includes(lib.VP_EN.this_month));
   assert.ok(shown(user).includes("October") && shown(user).includes("1,230 km"));
+  assert.ok(shown(user).includes('class="ghost"') && shown(user).includes('class="mini ghost"') && !shown(admin).includes("ghost"), "dashed in place of the current month");
   const lease = (p) => p._body({ ...p._ctx(), now: NOW }, "lease");
   assert.ok(lease(admin).includes(lib.VP_EN.left_month) && !lease(user).includes(lib.VP_EN.left_month));
   user._cveh = "captur";
