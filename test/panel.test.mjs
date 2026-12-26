@@ -225,6 +225,23 @@ test("the location can be for administrators only: another user's panel has no p
   assert.equal(open._ctx().settings.location_admins_only, true);
 });
 
+test("the trips can be for administrators only: another user's panel has no Trips tab, list of trips nor daily kilometres", () => {
+  const only = { ...settings, trips_admins_only: true };
+  const shown = (p) => ["overview", "consumption"].map((tab) => p._body({ ...p._ctx(), now: NOW }, tab)).join("");
+  const marks = ["last_trips", "recent_trips", "trips_7_days"].map((k) => lib.VP_EN[k]);
+  const admin = panelFor(hass({ user: { is_admin: true } }), only);
+  assert.ok(admin._tabs(admin._ctx()).includes("trips"));
+  for (const mark of marks) assert.ok(shown(admin).includes(mark), mark);
+  const user = panelFor(hass({ user: { is_admin: false } }), only);
+  assert.ok(!user._tabs(user._ctx()).includes("trips"));
+  for (const mark of [...marks, "data-trip"]) assert.ok(!shown(user).includes(mark), mark);
+  assert.ok(shown(user).includes(lib.VP_EN.last_7_days), "the totals stay");
+  const open = panelFor(hass({ user: { is_admin: false } }));
+  assert.ok(open._tabs(open._ctx()).includes("trips"), "shown to everyone by default");
+  open._onInput({ composedPath: () => [{ dataset: { g: "trips_admins_only" }, checked: true }] });
+  assert.equal(open._ctx().settings.trips_admins_only, true);
+});
+
 test("without a vehicle the panel says where to pick them", () => {
   const p = panelFor(hass(), { vehicles: [], fuel_entities: [], maintenance_entities: [], low_range: 100 });
   assert.ok(p._body(p._ctx(), "overview").includes(lib.VP_EN.no_vehicle.slice(0, 20)));

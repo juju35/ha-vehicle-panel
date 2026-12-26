@@ -70,7 +70,7 @@ Pick your cars once: the panel finds their entities by itself, whatever the inte
 - **Fuel** (with Carburants France): the map of the stations, with the logo and the price of each, a search by town or around you, and the details of a station on a tap; the price totem of the Carburants France card with the cheapest price of every fuel followed, where to find it and the way there; the stations of a fuel with their brand, opening hours, distance, 30-day price line, shortages and directions; the best price against the month; the target price; what each car's fill-up costs and the nearest open station
 - **Maintenance**: the vehicle tasks of the Maintenance integration with **Done**, the next service of Vehicle Consumption with **Log**, and each car's tyre pressures around the car seen from above, a low one flagged
 - **Lease** (LOA), only the cars with a contract (the tab is hidden without one): the gap to the pace, kilometres left this month and per month to the end, the projection at the recent pace, the excess cost, and the mileage drawn against the contract
-- **Settings**: a name, plate and its department, lease contract and price of an extra km, tank, picture and optional devices (consumption, data plan, home charger) per car, the low range alert and whether the location is for administrators only, saved for every user (administrators only)
+- **Settings**: a name, plate and its department, lease contract and price of an extra km, tank, picture and optional devices (consumption, data plan, home charger) per car, the low range alert and whether the location and the trips are for administrators only, saved for every user (administrators only)
 - Several vehicles, of different brands, side by side
 - Automatic entity discovery from the device, for [18 car integrations](#supported-integrations) (whatever the entity IDs or the Home Assistant language)
 - English, French, German, Spanish, Serbian (Cyrillic and Latin), Italian, Dutch, European Portuguese, Polish, Romanian, Danish, Swedish, Bulgarian, Russian, Ukrainian, Hungarian, Slovak, Czech, Slovenian, Latvian and Greek, follows the Home Assistant language
@@ -192,6 +192,7 @@ The vehicles, the fuel stations, the maintenance entities and the low range aler
 | Low range alert | Below this range (km), the status turns amber (default 100 km) |
 | Header on phones | Normal, or Tall: a 128 px header on phones, with the scene under the title |
 | Vehicles' location for administrators only | The other users don't see the place, the map or the directions to the cars in the panel (off by default). Their `device_tracker` entities stay readable elsewhere in Home Assistant: this is not a permission |
+| Vehicles' trips for administrators only | The other users don't see the Trips tab, the lists of trips, their number, the distance of the current trip or the kilometres day by day in the panel (off by default). The totals of the week and the month stay shown, and the sensors stay readable elsewhere in Home Assistant: this is not a permission |
 
 ## How it works
 

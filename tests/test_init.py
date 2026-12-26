@@ -94,7 +94,12 @@ async def test_settings_command_for_every_user(hass: HomeAssistant, hass_ws_clie
     await client.send_json_auto_id({"type": f"{DOMAIN}/settings"})
     res = await client.receive_json()
     assert res["success"]
-    assert res["result"]["settings"] == {**OPTIONS, "location_admins_only": False, "phone_header": "normal"}
+    assert res["result"]["settings"] == {
+        **OPTIONS,
+        "location_admins_only": False,
+        "trips_admins_only": False,
+        "phone_header": "normal",
+    }
     await client.send_json_auto_id({"type": f"{DOMAIN}/update_settings", "low_range": 50})
     res = await client.receive_json()
     assert not res["success"] and res["error"]["code"] == "unauthorized"
@@ -112,6 +117,7 @@ async def test_update_settings(hass: HomeAssistant, hass_ws_client):
             ],
             "low_range": 120,
             "location_admins_only": True,
+            "trips_admins_only": True,
         }
     )
     res = await client.receive_json()
@@ -119,6 +125,7 @@ async def test_update_settings(hass: HomeAssistant, hass_ws_client):
     assert entry.options["vehicles"] == [{"device_id": "car1", "lease_km": 50000, "tank_l": 55}]
     assert entry.options["low_range"] == 120
     assert entry.options["location_admins_only"] is True
+    assert entry.options["trips_admins_only"] is True
     await client.send_json_auto_id({"type": f"{DOMAIN}/update_settings", "phone_header": "tall"})
     assert (await client.receive_json())["result"]["settings"]["phone_header"] == "tall"
     await client.send_json_auto_id({"type": f"{DOMAIN}/update_settings", "phone_header": "huge"})
@@ -158,6 +165,7 @@ def test_helpers():
         "maintenance_entities": [],
         "low_range": 100,
         "location_admins_only": False,
+        "trips_admins_only": False,
         "phone_header": "normal",
     }
 

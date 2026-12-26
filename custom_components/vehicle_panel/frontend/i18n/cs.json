@@ -69,6 +69,8 @@
   "phone_tall": "Vysoké",
   "s_location_admins": "Poloha vozidel jen pro správce",
   "s_location_admins_hint": "Ostatní uživatelé v tomto panelu nevidí místo, mapu ani trasu k autům. Jejich sledovače zůstávají viditelné jinde v Home Assistantu.",
+  "s_trips_admins": "Jízdy vozidel jen pro správce",
+  "s_trips_admins_hint": "Ostatní uživatelé v tomto panelu nevidí kartu „Jízdy“, seznamy jízd ani kilometry po dnech. Součty zůstávají zobrazené a senzory viditelné jinde v Home Assistantu.",
   "s_auto": "Automaticky",
   "save": "Uložit",
   "saved": "Uloženo",

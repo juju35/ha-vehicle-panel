@@ -75,7 +75,7 @@ const vpLegacyConsumption = (ctx, v) => {
   const { hass, t, lang } = ctx;
   const c = v.consumption;
   const dev = hass.devices?.[c.device];
-  const tiles = c.all.map((id) => vpMini(vpName(hass, id, dev?.name_by_user || dev?.name), vpEsc(vpState(hass, id)))).join("");
+  const tiles = c.all.filter((id) => !ctx.hideTrips || !/trip|trajet/.test(`${hass.entities?.[id]?.translation_key || ""} ${id}`)).map((id) => vpMini(vpName(hass, id, dev?.name_by_user || dev?.name), vpEsc(vpState(hass, id)))).join("");
   const weeks = c.average ? vpWeekly(ctx.history[c.average], 8, ctx.now) : [];
   const unit = hass.states[c.average]?.attributes?.unit_of_measurement || "";
   return `${c.average ? `<div class="c"><div class="h"><b>${vpEsc(t("consumption_title", { name: v.name }))}</b><span>${vpEsc(t("weeks_8"))}</span></div>${vpChart(weeks)}<div class="s"><b>${vpFmt(vpNum(hass.states[c.average]), lang, 1)}</b> ${vpEsc(unit)} · ${vpEsc(t("this_week_avg"))}</div></div>` : ""}
@@ -105,7 +105,7 @@ export const vpConsumptionTab = (ctx) => {
     vpMini(t("distance"), `${vpFmt(m.distance, lang)} km`),
     vpMini(t("cost"), vpEsc(vpMoney(ctx, m.cost, 0, cur)), m.cost_per_km != null ? `${vpMoney(ctx, m.cost_per_km, 3, cur)}/km` : ""),
     vpMini("CO₂", m.co2 != null ? `${vpFmt(m.co2, lang)} kg` : "—", m.co2_per_km != null ? `${vpFmt(m.co2_per_km, lang)} g/km` : ""),
-    vpMini(t("trips"), vpFmt(tripsMonth, lang)),
+    ctx.hideTrips ? "" : vpMini(t("trips"), vpFmt(tripsMonth, lang)),
     service?.left != null
       ? vpMini(t("next_service"), `${vpFmt(Math.abs(service.left), lang)} km`, service.overdue ? t("overdue") : service.interval ? t("every_km", { n: vpFmt(service.interval, lang) }) : "", service.overdue ? "err" : "")
       : "",
@@ -150,7 +150,7 @@ export const vpConsumptionTab = (ctx) => {
   const bars = vpDailyBars(ctx, v);
   const week = `<div class="c"><div class="h"><b>${vpEsc(t("trips_7_days"))}</b><span>${bars.week != null ? `${vpFmt(bars.week, lang)} km` : ""}</span></div>${bars.html}</div>`;
   return `${pick}<div class="c">${vpGauges(ctx,v)}<div class="minis six">${tiles}</div></div>
-    <div class="grid2"><div class="col">${chart}${tripsCard}</div><div class="col">${refuels}${week}</div></div>`;
+    <div class="grid2"><div class="col">${chart}${ctx.hideTrips ? "" : tripsCard}</div><div class="col">${refuels}${ctx.hideTrips ? "" : week}</div></div>`;
 };
 
 /** A 30-day price line of a station (from the history of its price sensor). */

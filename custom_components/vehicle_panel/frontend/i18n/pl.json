@@ -69,6 +69,8 @@
   "phone_tall": "Wysoki",
   "s_location_admins": "Lokalizacja pojazdów tylko dla administratorów",
   "s_location_admins_hint": "Pozostali użytkownicy nie widzą w tym panelu miejsca, mapy ani trasy do aut. Ich lokalizatory pozostają widoczne w innych miejscach Home Assistant.",
+  "s_trips_admins": "Trasy pojazdów tylko dla administratorów",
+  "s_trips_admins_hint": "Pozostali użytkownicy nie widzą w tym panelu karty „Trasy”, list tras ani kilometrów dzień po dniu. Sumy pozostają widoczne, podobnie jak czujniki w innych miejscach Home Assistant.",
   "s_auto": "Automatycznie",
   "save": "Zapisz",
   "saved": "Zapisano",

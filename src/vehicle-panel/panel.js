@@ -222,8 +222,11 @@ export class VehiclePanel extends HTMLElement {
         ...this._settings,
         ...(this._draft?.low_range != null ? { low_range: this._draft.low_range } : {}),
         ...(this._draft?.location_admins_only != null ? { location_admins_only: this._draft.location_admins_only } : {}),
+        ...(this._draft?.trips_admins_only != null ? { trips_admins_only: this._draft.trips_admins_only } : {}),
         ...(this._draft?.phone_header ? { phone_header: this._draft.phone_header } : {}),
       },
+      // Trips for administrators only: another user's panel has no Trips tab, list of trips nor daily kilometres
+      hideTrips: this._settings?.trips_admins_only === true && !this._hass?.user?.is_admin,
       vehicles: this._vehicles(),
       history: this._history,
       night: !!this._hass?.themes?.darkMode,
@@ -296,7 +299,7 @@ export class VehiclePanel extends HTMLElement {
 
   _tabs(ctx) {
     const lease = ctx.vehicles.some((v) => vpLeaseInfo(this._hass, v, ctx.now));
-    const visible = { lease, map: ctx.vehicles.some(v=>v.ent?.location), garage: ctx.vehicles.some(vpHasGarage), charging: ctx.vehicles.some(vpIsEV) };
+    const visible = { lease, trips: !ctx.hideTrips, map: ctx.vehicles.some(v=>v.ent?.location), garage: ctx.vehicles.some(vpHasGarage), charging: ctx.vehicles.some(vpIsEV) };
     return VP_TABS.filter(k=>visible[k]!==false);
   }
 
@@ -566,6 +569,7 @@ export class VehiclePanel extends HTMLElement {
     this._draft ||= { vehicles: {} };
     if (el.dataset.g === "low_range") this._draft.low_range = el.value === "" ? null : Number(el.value);
     else if (el.dataset.g === "location_admins_only") this._draft.location_admins_only = el.checked === true;
+    else if (el.dataset.g === "trips_admins_only") this._draft.trips_admins_only = el.checked === true;
     else if (el.dataset.g === "phone_header") this._draft.phone_header = el.value;
     else if (el.dataset.v && el.dataset.k) {
       const v = (this._draft.vehicles[el.dataset.v] ||= {});
@@ -584,6 +588,7 @@ export class VehiclePanel extends HTMLElement {
     const msg = { type: "vehicle_panel/update_settings", vehicles };
     if (this._draft?.low_range != null && Number.isFinite(this._draft.low_range)) msg.low_range = Math.round(this._draft.low_range);
     if (typeof this._draft?.location_admins_only === "boolean") msg.location_admins_only = this._draft.location_admins_only;
+    if (typeof this._draft?.trips_admins_only === "boolean") msg.trips_admins_only = this._draft.trips_admins_only;
     if (this._draft?.phone_header) msg.phone_header = this._draft.phone_header;
     try {
       const res = await this._hass.callWS(msg);

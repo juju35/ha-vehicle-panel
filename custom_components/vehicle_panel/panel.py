@@ -5,8 +5,8 @@ registries the frontend already has (``hass.devices``, ``hass.entities``), and r
 the settings kept in the config entry's options:
 
 - ``vehicle_panel/settings``: the vehicles picked in the setup, their lease contract, tank and optional devices,
-  the fuel prices and maintenance entities, the low range threshold and whether the vehicles' location is for
-  administrators only (every user: the panel is for everyone);
+  the fuel prices and maintenance entities, the low range threshold and whether the vehicles' location and
+  trips are for administrators only (every user: the panel is for everyone);
 - ``vehicle_panel/update_settings``: the same, edited in the panel's Settings tab (administrators only).
 """
 
@@ -27,6 +27,7 @@ from .const import (
     CONF_LOW_RANGE,
     CONF_MAINTENANCE_ENTITIES,
     CONF_PHONE_HEADER,
+    CONF_TRIPS_ADMINS_ONLY,
     CONF_VEHICLES,
     DEFAULT_LOW_RANGE,
     DOMAIN,
@@ -82,6 +83,7 @@ def settings(entry: ConfigEntry | None) -> dict[str, Any]:
         CONF_MAINTENANCE_ENTITIES: [e for e in options.get(CONF_MAINTENANCE_ENTITIES, []) if isinstance(e, str)],
         CONF_LOW_RANGE: low if isinstance(low, int) and low >= 0 else DEFAULT_LOW_RANGE,
         CONF_LOCATION_ADMINS_ONLY: options.get(CONF_LOCATION_ADMINS_ONLY) is True,
+        CONF_TRIPS_ADMINS_ONLY: options.get(CONF_TRIPS_ADMINS_ONLY) is True,
         CONF_PHONE_HEADER: header if (header := options.get(CONF_PHONE_HEADER)) in PHONE_HEADERS else PHONE_HEADERS[0],
     }
 
@@ -132,6 +134,7 @@ def _ws_settings(hass: HomeAssistant, connection: websocket_api.ActiveConnection
         vol.Optional(CONF_MAINTENANCE_ENTITIES): [str],
         vol.Optional(CONF_LOW_RANGE): vol.All(int, vol.Range(min=0, max=2000)),
         vol.Optional(CONF_LOCATION_ADMINS_ONLY): bool,
+        vol.Optional(CONF_TRIPS_ADMINS_ONLY): bool,
         vol.Optional(CONF_PHONE_HEADER): vol.In(PHONE_HEADERS),
     }
 )
@@ -150,6 +153,7 @@ def _ws_update_settings(hass: HomeAssistant, connection: websocket_api.ActiveCon
         CONF_MAINTENANCE_ENTITIES,
         CONF_LOW_RANGE,
         CONF_LOCATION_ADMINS_ONLY,
+        CONF_TRIPS_ADMINS_ONLY,
         CONF_PHONE_HEADER,
     ):
         if key in msg:

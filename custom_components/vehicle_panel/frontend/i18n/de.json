@@ -69,6 +69,8 @@
   "phone_tall": "Hoch",
   "s_location_admins": "Standort der Fahrzeuge nur für Administratoren",
   "s_location_admins_hint": "Andere Benutzer sehen in diesem Panel weder den Ort noch die Karte noch die Route zu den Autos. Ihre Tracker bleiben an anderer Stelle in Home Assistant sichtbar.",
+  "s_trips_admins": "Fahrten der Fahrzeuge nur für Administratoren",
+  "s_trips_admins_hint": "Andere Benutzer sehen in diesem Panel weder den Tab „Fahrten“ noch die Fahrtenlisten noch die Kilometer pro Tag. Die Summen bleiben sichtbar, ebenso die Sensoren an anderer Stelle in Home Assistant.",
   "s_auto": "Automatisch",
   "save": "Speichern",
   "saved": "Gespeichert",

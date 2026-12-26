@@ -69,6 +69,8 @@
   "phone_tall": "Alto",
   "s_location_admins": "Ubicación de los vehículos solo para administradores",
   "s_location_admins_hint": "Los demás usuarios no ven el lugar, el mapa ni la ruta hasta los coches en este panel. Sus rastreadores siguen visibles en otras partes de Home Assistant.",
+  "s_trips_admins": "Trayectos de los vehículos solo para administradores",
+  "s_trips_admins_hint": "Los demás usuarios no ven la pestaña «Trayectos», las listas de trayectos ni los kilómetros día a día en este panel. Los totales se siguen mostrando y los sensores siguen visibles en otras partes de Home Assistant.",
   "s_auto": "Automático",
   "save": "Guardar",
   "saved": "Guardado",

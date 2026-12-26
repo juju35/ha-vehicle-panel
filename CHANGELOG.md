@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.6.0 - 2026-12-26
+
+### Features
+- Add **Vehicles' trips for administrators only** to Settings (off by default): the other users don't see the Trips tab, the lists of trips, their number, the distance of the current trip or the kilometres day by day. The totals of the week and the month stay shown.
+
 ## 2.5.1 - 2026-12-25
 
 ### Fixes
