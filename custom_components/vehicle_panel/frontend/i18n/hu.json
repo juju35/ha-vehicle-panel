@@ -70,7 +70,7 @@
   "s_location_admins": "A járművek helye csak rendszergazdáknak",
   "s_location_admins_hint": "A többi felhasználó ebben a panelen nem látja a helyet, a térképet és az útvonalat az autókhoz. A nyomkövetőik a Home Assistant más részein továbbra is láthatók.",
   "s_trips_admins": "A járművek útjai csak rendszergazdáknak",
-  "s_trips_admins_hint": "A többi felhasználó ebben a panelen nem látja a(z) „Utak” lapot, az utak listáit és a napi kilométereket. A havi összesítések továbbra is megjelennek, az érzékelők pedig a Home Assistant más részein továbbra is láthatók.",
+  "s_trips_admins_hint": "A többi felhasználó ebben a panelen nem látja a(z) „Utak” lapot, az utak listáit és a napi kilométereket. A korábbi hónapok összesítései továbbra is megjelennek, az érzékelők pedig a Home Assistant más részein továbbra is láthatók.",
   "s_auto": "Automatikus",
   "save": "Mentés",
   "saved": "Mentve",

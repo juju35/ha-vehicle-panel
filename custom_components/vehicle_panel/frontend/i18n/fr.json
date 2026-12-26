@@ -70,7 +70,7 @@
   "s_location_admins": "Localisation des véhicules réservée aux administrateurs",
   "s_location_admins_hint": "Les autres utilisateurs ne voient ni le lieu, ni la carte, ni l’itinéraire vers les voitures dans ce panneau. Leurs traceurs restent visibles ailleurs dans Home Assistant.",
   "s_trips_admins": "Trajets des véhicules réservés aux administrateurs",
-  "s_trips_admins_hint": "Les autres utilisateurs ne voient ni l’onglet Trajets, ni les listes de trajets, ni les kilomètres jour par jour dans ce panneau. Les totaux du mois restent affichés et les capteurs restent visibles ailleurs dans Home Assistant.",
+  "s_trips_admins_hint": "Les autres utilisateurs ne voient ni l’onglet Trajets, ni les listes de trajets, ni les kilomètres jour par jour dans ce panneau. Les totaux des mois passés restent affichés et les capteurs restent visibles ailleurs dans Home Assistant.",
   "s_auto": "Automatique",
   "save": "Enregistrer",
   "saved": "Enregistré",

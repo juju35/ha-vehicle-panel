@@ -239,7 +239,16 @@ test("the trips can be for administrators only: another user's panel has no Trip
   const driving = `${lib.VP_EN.driving} · 12 km`;
   const count = `<span class="m">${lib.VP_EN.trips}</span>`;
   for (const mark of [driving, count]) assert.ok(shown(admin).includes(mark) && !shown(user).includes(mark), mark);
-  assert.ok(shown(user).includes(lib.VP_EN.driving) && shown(user).includes(lib.VP_EN.this_month), "the state and the month stay");
+  assert.ok(shown(user).includes(lib.VP_EN.driving), "the state stays");
+  // The last complete month instead of the current one, in the tab, its header and the lease
+  assert.ok(shown(admin).includes("1,184 km") && shown(admin).includes(lib.VP_EN.this_month));
+  assert.ok(!shown(user).includes("1,184 km") && !shown(user).includes(lib.VP_EN.this_month));
+  assert.ok(shown(user).includes("October") && shown(user).includes("1,230 km"));
+  const lease = (p) => p._body({ ...p._ctx(), now: NOW }, "lease");
+  assert.ok(lease(admin).includes(lib.VP_EN.left_month) && !lease(user).includes(lib.VP_EN.left_month));
+  user._cveh = "captur";
+  assert.ok(!shown(user).includes("640 km"), "a car without a past month");
+  user._cveh = undefined;
   const open = panelFor(hass({ user: { is_admin: false } }));
   assert.ok(open._tabs(open._ctx()).includes("trips"), "shown to everyone by default");
   open._onInput({ composedPath: () => [{ dataset: { g: "trips_admins_only" }, checked: true }] });
@@ -249,8 +258,8 @@ test("the trips can be for administrators only: another user's panel has no Trip
 test("trips for administrators only: the trip sensors are left out by what they are, not by the car's name", () => {
   const all = { ...states, "sensor.road_trip_cost": { state: "42", attributes: { friendly_name: "Cost of the van" } }, "sensor.road_trip_distance": { state: "9", attributes: { friendly_name: "Trip distance" } } };
   delete all["sensor.espace_consumption"];
-  const own = (key) => ({ ...entities["sensor.espace_next_service"], entity_id: `sensor.road_trip_${key === "cost_month" ? "cost" : "distance"}`, translation_key: key });
-  const h = hass({ states: all, entities: { ...entities, "sensor.road_trip_cost": own("cost_month"), "sensor.road_trip_distance": own("distance_trip") }, user: { is_admin: false } });
+  const own = (key) => ({ ...entities["sensor.espace_next_service"], entity_id: `sensor.road_trip_${key === "cost_per_km" ? "cost" : "distance"}`, translation_key: key });
+  const h = hass({ states: all, entities: { ...entities, "sensor.road_trip_cost": own("cost_per_km"), "sensor.road_trip_distance": own("distance_trip") }, user: { is_admin: false } });
   const p = panelFor(h, { ...settings, trips_admins_only: true });
   const html = p._body(p._ctx(), "consumption");
   assert.ok(html.includes("Cost of the van") && !html.includes("Trip distance"));

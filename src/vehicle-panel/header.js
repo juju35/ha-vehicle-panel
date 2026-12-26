@@ -20,6 +20,7 @@ import {
   vpLowTyre,
   vpMaintenanceItems,
   vpMonthly,
+  vpShownCard,
   vpService,
   vpStationsFor,
   vpUsesEnergy,
@@ -121,7 +122,7 @@ const VP_HEADS = {
     const { hass, t, lang } = ctx;
     const cars = ctx.vehicles.filter((v) => v.consumption);
     const v = cars.find((x) => x.id === ctx.cveh) || cars[0];
-    const card = vpCard(hass, v);
+    const card = vpShownCard(ctx, v);
     const month = card?.month || {};
     const energy = card ? vpUsesEnergy(card, month) : false;
     const of = (row) => (energy ? row?.energy_consumption : row?.fuel_consumption);

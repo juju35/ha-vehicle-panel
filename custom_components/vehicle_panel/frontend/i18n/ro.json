@@ -70,7 +70,7 @@
   "s_location_admins": "Locația vehiculelor doar pentru administratori",
   "s_location_admins_hint": "Ceilalți utilizatori nu văd locul, harta sau indicațiile către mașini în acest panou. Trackerele lor rămân vizibile în alte locuri din Home Assistant.",
   "s_trips_admins": "Călătoriile vehiculelor doar pentru administratori",
-  "s_trips_admins_hint": "Ceilalți utilizatori nu văd fila „Călătorii”, listele de călătorii sau kilometrii pe zile în acest panou. Totalurile lunii rămân afișate, iar senzorii rămân vizibili în alte locuri din Home Assistant.",
+  "s_trips_admins_hint": "Ceilalți utilizatori nu văd fila „Călătorii”, listele de călătorii sau kilometrii pe zile în acest panou. Totalurile lunilor trecute rămân afișate, iar senzorii rămân vizibili în alte locuri din Home Assistant.",
   "s_auto": "Automat",
   "save": "Salvează",
   "saved": "Salvat",

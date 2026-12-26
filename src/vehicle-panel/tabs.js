@@ -16,6 +16,7 @@ import {
   vpMonthDriven,
   vpMonthKey,
   vpMonthly,
+  vpShownCard,
   vpPriceSensor,
   vpService,
   vpStationsFor,
@@ -75,7 +76,7 @@ const vpLegacyConsumption = (ctx, v) => {
   const { hass, t, lang } = ctx;
   const c = v.consumption;
   const dev = hass.devices?.[c.device];
-  const tiles = c.all.filter((id) => !ctx.hideTrips || !/trip|trajet/.test(hass.entities?.[id]?.translation_key || id)).map((id) => vpMini(vpName(hass, id, dev?.name_by_user || dev?.name), vpEsc(vpState(hass, id)))).join("");
+  const tiles = c.all.filter((id) => !ctx.hideTrips || !/trip|trajet|_(month|week)$/.test(hass.entities?.[id]?.translation_key || id)).map((id) => vpMini(vpName(hass, id, dev?.name_by_user || dev?.name), vpEsc(vpState(hass, id)))).join("");
   const weeks = c.average ? vpWeekly(ctx.history[c.average], 8, ctx.now) : [];
   const unit = hass.states[c.average]?.attributes?.unit_of_measurement || "";
   return `${c.average ? `<div class="c"><div class="h"><b>${vpEsc(t("consumption_title", { name: v.name }))}</b><span>${vpEsc(t("weeks_8"))}</span></div>${vpChart(weeks)}<div class="s"><b>${vpFmt(vpNum(hass.states[c.average]), lang, 1)}</b> ${vpEsc(unit)} · ${vpEsc(t("this_week_avg"))}</div></div>` : ""}
@@ -88,7 +89,7 @@ export const vpConsumptionTab = (ctx) => {
   if (!with_.length) return vpNote(t("no_consumption"));
   const v = with_.find((x) => x.id === ctx.cveh) || with_[0];
   const pick = with_.length > 1 ? vpSeg("cveh", with_.map((x) => [x.id, x.name]), v.id) : "";
-  const card = vpCard(hass, v);
+  const card = vpShownCard(ctx, v);
   if (!card) return pick + vpLegacyConsumption(ctx, v);
   const cur = card.currency;
   const m = card.month || {};
@@ -101,7 +102,7 @@ export const vpConsumptionTab = (ctx) => {
   const tripsMonth = (card.trips || []).filter((tr) => vpMonthKey(Date.parse(tr.start)) === monthKey).length;
   const service = vpService(hass, v);
   const tiles = [
-    vpMini(t("this_month"), cons != null ? `${vpFmt(cons, lang, 1)} ${unit}` : "—", diff != null ? t("vs_average", { v: `${diff > 0 ? "+" : diff < 0 ? "−" : ""}${vpFmt(Math.abs(diff), lang, 1)}` }) : "", diff != null && diff <= 0 ? "good" : ""),
+    vpMini(ctx.hideTrips && m.month ? vpMonthName(lang, m.month, "long").replace(/^./, (c) => c.toUpperCase()) : t(ctx.hideTrips ? "consumption" : "this_month"), cons != null ? `${vpFmt(cons, lang, 1)} ${unit}` : "—", diff != null ? t("vs_average", { v: `${diff > 0 ? "+" : diff < 0 ? "−" : ""}${vpFmt(Math.abs(diff), lang, 1)}` }) : "", diff != null && diff <= 0 ? "good" : ""),
     vpMini(t("distance"), `${vpFmt(m.distance, lang)} km`),
     vpMini(t("cost"), vpEsc(vpMoney(ctx, m.cost, 0, cur)), m.cost_per_km != null ? `${vpMoney(ctx, m.cost_per_km, 3, cur)}/km` : ""),
     vpMini("CO₂", m.co2 != null ? `${vpFmt(m.co2, lang)} kg` : "—", m.co2_per_km != null ? `${vpFmt(m.co2_per_km, lang)} g/km` : ""),
@@ -406,7 +407,7 @@ const vpLeaseCard = (ctx, v, l) => {
   const above = l.balance > 0;
   const tag = l.ended ? t("lease_ended") : Math.abs(l.balance) < 1 ? t("lease_on_track") : t(above ? "lease_above" : "lease_below", { n: vpFmt(Math.abs(l.balance), lang) });
   const monthly = l.km / l.months;
-  const driven = vpMonthDriven(ctx.hass, v, ctx.stats, ctx.now);
+  const driven = ctx.hideTrips ? null : vpMonthDriven(ctx.hass, v, ctx.stats, ctx.now);
   const ends = new Intl.DateTimeFormat(lang, { month: "short", year: "numeric" }).format(l.end);
   const minis = [
     vpMini(t("expected_today"), km(l.expected), t("month_of", { m: l.month, t: l.months })),

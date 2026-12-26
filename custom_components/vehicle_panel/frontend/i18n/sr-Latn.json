@@ -70,7 +70,7 @@
   "s_location_admins": "Lokacija vozila samo za administratore",
   "s_location_admins_hint": "Ostali korisnici u ovom panelu ne vide mesto, mapu ni putanju do automobila. Njihovi tragači ostaju vidljivi na drugim mestima u Home Assistant-u.",
   "s_trips_admins": "Vožnje vozila samo za administratore",
-  "s_trips_admins_hint": "Ostali korisnici u ovom panelu ne vide karticu „Vožnje“, spiskove vožnji ni kilometre po danima. Mesečni zbirovi ostaju prikazani, a senzori vidljivi na drugim mestima u Home Assistant-u.",
+  "s_trips_admins_hint": "Ostali korisnici u ovom panelu ne vide karticu „Vožnje“, spiskove vožnji ni kilometre po danima. Zbirovi prethodnih meseci ostaju prikazani, a senzori vidljivi na drugim mestima u Home Assistant-u.",
   "s_auto": "Automatski",
   "save": "Sačuvaj",
   "saved": "Sačuvano",

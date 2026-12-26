@@ -70,7 +70,7 @@
   "s_location_admins": "Transportlīdzekļu atrašanās vieta tikai administratoriem",
   "s_location_admins_hint": "Citi lietotāji šajā panelī neredz vietu, karti un maršrutu līdz automašīnām. To izsekotāji joprojām ir redzami citur Home Assistant.",
   "s_trips_admins": "Transportlīdzekļu braucieni tikai administratoriem",
-  "s_trips_admins_hint": "Citi lietotāji šajā panelī neredz cilni “Braucieni”, braucienu sarakstus un kilometrus pa dienām. Mēneša kopsummas joprojām tiek rādītas, un sensori joprojām ir redzami citur Home Assistant.",
+  "s_trips_admins_hint": "Citi lietotāji šajā panelī neredz cilni “Braucieni”, braucienu sarakstus un kilometrus pa dienām. Iepriekšējo mēnešu kopsummas joprojām tiek rādītas, un sensori joprojām ir redzami citur Home Assistant.",
   "s_auto": "Automātiski",
   "save": "Saglabāt",
   "saved": "Saglabāts",

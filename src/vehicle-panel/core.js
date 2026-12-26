@@ -121,7 +121,7 @@ export const VP_EN = {
   s_location_admins: "Vehicles' location for administrators only",
   s_location_admins_hint: "The other users don't see the place, the map or the directions to the cars in this panel. Their trackers stay visible elsewhere in Home Assistant.",
   s_trips_admins: "Vehicles' trips for administrators only",
-  s_trips_admins_hint: "The other users don't see the Trips tab, the lists of trips or the kilometres day by day in this panel. The totals of the month stay shown, and the sensors stay visible elsewhere in Home Assistant.",
+  s_trips_admins_hint: "The other users don't see the Trips tab, the lists of trips or the kilometres day by day in this panel. The totals of the past months stay shown, and the sensors stay visible elsewhere in Home Assistant.",
   s_auto: "Automatic",
   save: "Save",
   saved: "Saved",

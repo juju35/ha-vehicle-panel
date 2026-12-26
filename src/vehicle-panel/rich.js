@@ -298,6 +298,17 @@ export const vpWeek = (hass, vehicles, now = Date.now()) => {
 /** Electric vehicles may report zero fuel alongside their actual energy consumption. */
 export const vpUsesEnergy = (card, row) => (row.kind ?? card?.kind) === "electric" || (row.fuel_consumption == null && row.energy_consumption != null);
 
+/**
+ * A vehicle's card as the user may see it: with the trips hidden, the last complete month instead of the current one
+ * (whose totals tell its first trip) and no trips.
+ */
+export const vpShownCard = (ctx, v) => {
+  const card = vpCard(ctx.hass, v);
+  if (!card || !ctx.hideTrips) return card;
+  const months = (card.months || []).filter((m) => m.month < vpMonthKey(ctx.now));
+  return { ...card, months, month: months.at(-1) || {}, trips: [], trip: null };
+};
+
 /** The values of the 12-month chart for a metric: consumption, distance, cost or CO₂ (oldest first). */
 export const vpMonthly = (card, metric) =>
   (card?.months || []).slice(-12).map((m) => ({
