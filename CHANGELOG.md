@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.6.1 - 2026-12-27
+
+### Fixes
+- **Pictures**: a vehicle without a picture and the car at the charger are drawn as a new, more detailed car.
+
 ## 2.6.0 - 2026-12-26
 
 ### Features

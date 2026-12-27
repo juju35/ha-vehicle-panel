@@ -78,7 +78,7 @@ export const hkCar = (car, cx, gy, w, ride) => {
   const drawn = w * 0.0165;
   const art = car.img
     ? `<image href="${vpEsc(car.img)}" x="${num(box[0])}" y="${num(box[1])}" width="${num(box[2])}" height="${num(box[3])}" preserveAspectRatio="xMidYMax meet"/>`
-    : vpDrawnCar(num(cx - 20 * drawn), num(gy - 1.4 * drawn), num(drawn), car.slot);
+    : vpDrawnCar(cx - 20 * drawn, gy - 1.4 * drawn, drawn, car.slot);
   return ride ? hkA("hk-ride", art) : art;
 };
 
