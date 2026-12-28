@@ -288,5 +288,14 @@
   "sg_identity": "Nom et plaque",
   "sg_energy": "Énergie et pneus",
   "sg_devices": "Appareils liés",
-  "sg_display": "Affichage et actions"
+  "sg_display": "Affichage et actions",
+  "unplugged": "Débranché",
+  "s_ent_fuel_level": "Niveau de carburant",
+  "s_ent_fuel_range": "Autonomie carburant",
+  "s_ent_battery_level": "Niveau de batterie",
+  "s_ent_battery_range": "Autonomie batterie",
+  "s_ent_total_range": "Autonomie totale (carburant et batterie)",
+  "s_ent_plugged_in": "Câble de recharge",
+  "s_ent_lock": "État du verrouillage",
+  "sg_entities": "Entités"
 }

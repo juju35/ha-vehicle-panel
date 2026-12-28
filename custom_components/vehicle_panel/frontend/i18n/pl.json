@@ -288,5 +288,14 @@
   "sg_identity": "Nazwa i tablica",
   "sg_energy": "Energia i opony",
   "sg_devices": "Powiązane urządzenia",
-  "sg_display": "Wygląd i akcje"
+  "sg_display": "Wygląd i akcje",
+  "unplugged": "Odłączony",
+  "s_ent_fuel_level": "Poziom paliwa",
+  "s_ent_fuel_range": "Zasięg na paliwie",
+  "s_ent_battery_level": "Poziom naładowania akumulatora",
+  "s_ent_battery_range": "Zasięg na akumulatorze",
+  "s_ent_total_range": "Całkowity zasięg (paliwo i bateria)",
+  "s_ent_plugged_in": "Kabel ładowania",
+  "s_ent_lock": "Stan zamka",
+  "sg_entities": "Encje"
 }

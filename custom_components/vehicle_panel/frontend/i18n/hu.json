@@ -288,5 +288,14 @@
   "sg_identity": "Név és rendszám",
   "sg_energy": "Energia és gumik",
   "sg_devices": "Kapcsolt eszközök",
-  "sg_display": "Megjelenítés és műveletek"
+  "sg_display": "Megjelenítés és műveletek",
+  "unplugged": "Nincs csatlakoztatva",
+  "s_ent_fuel_level": "Üzemanyagszint",
+  "s_ent_fuel_range": "Üzemanyagos hatótáv",
+  "s_ent_battery_level": "Akkumulátor töltöttsége",
+  "s_ent_battery_range": "Akkumulátoros hatótáv",
+  "s_ent_total_range": "Teljes hatótáv (üzemanyag és akkumulátor)",
+  "s_ent_plugged_in": "Töltőkábel",
+  "s_ent_lock": "Zárállapot",
+  "sg_entities": "Entitások"
 }

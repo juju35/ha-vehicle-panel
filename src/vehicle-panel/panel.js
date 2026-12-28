@@ -5,7 +5,7 @@ import { vpCharging, vpGarage, vpHasGarage, vpIsEV, vpRunExtra, vpCSV } from "./
 import { VEHICLE_PANEL_VERSION, VP_TABS, vpName, vpEsc, vpKm, vpLang, vpNum, vpLoadStrings, vpT } from "./core.js";
 import { vpPictureUrl, vpVehicle } from "./discovery.js";
 import { vpCarFailed, vpDrawingListeners } from "./catalogue.js";
-import { vpCard, vpFuelData, vpLeaseInfo, vpPriceSensor, vpService, vpStationsFor } from "./rich.js";
+import { vpCard, vpFiledTrips, vpFilesTrips, vpFuelData, vpLeaseInfo, vpPriceSensor, vpService, vpStationsFor } from "./rich.js";
 import { vpMorph } from "./morph.js";
 import { vpHeader } from "./header.js";
 import { VP_HEADER_STYLE } from "./header-scenes.js";
@@ -238,11 +238,44 @@ export class VehiclePanel extends HTMLElement {
           .callWS({ type: "recorder/statistics_during_period", start_time: new Date(from - 31 * 86400000).toISOString(), period: "month", statistic_ids: mileages, types: ["state"], units: { distance: "km" } })
           .catch(() => ({}))
       : Promise.resolve({});
-    const [miles, cons, price, st] = await Promise.all([ask(this._hideTrips() ? [] : mileages, 8), ask(vs.map((v) => v.consumption?.average).filter(Boolean), 56), ask(prices, 30), stats]);
+    const shown = this._hideTrips() ? [] : mileages;
+    const days = shown.length
+      ? this._hass
+          .callWS({ type: "recorder/statistics_during_period", start_time: new Date(now - 31 * 86400000).toISOString(), period: "day", statistic_ids: shown, types: ["change"], units: { distance: "km" } })
+          .catch(() => ({}))
+      : Promise.resolve({});
+    const [miles, cons, price, st, byDay] = await Promise.all([ask(this._hideTrips() ? [] : mileages, 8), ask(vs.map((v) => v.consumption?.average).filter(Boolean), 56), ask(prices, 30), stats, days, this._fetchPlaces(vs, now, ask)]);
     this._history = { ...miles, ...cons, ...price };
     this._stats = st || {};
+    this._days = byDay || {};
     this._sig = null;
     this._render();
+  }
+
+  /** Where the trips listed started and ended: filed by the car's integration, else the zones of its tracker. */
+  async _fetchPlaces(vehicles, now, ask) {
+    const places = {};
+    const tracks = {};
+    if (!this._hideTrips())
+      await Promise.all(
+        vehicles.map(async (v) => {
+          const trips = vpCard(this._hass, v)?.trips || [];
+          const first = Math.min(...trips.map((tr) => Date.parse(tr.start)).filter(Number.isFinite));
+          if (!v.ent.location || !Number.isFinite(first)) return;
+          const from = Math.max(first, now - 31 * 86400000) - 3600000;
+          if (vpFilesTrips(this._hass, v))
+            places[v.id] = await this._hass
+              .callWS({ type: "call_service", domain: "bavariandata", service: "get_trips", service_data: { device_id: v.id, from: new Date(from).toISOString().slice(0, 10) }, return_response: true })
+              .then((r) => vpFiledTrips(r?.response?.trips))
+              .catch(() => []);
+          if (places[v.id]?.length) return;
+          const rows = (await ask([v.ent.location], (now - from) / 86400000))?.[v.ent.location] || [];
+          // A position sent every few seconds: only the changes of zone are kept
+          tracks[v.ent.location] = rows.filter((r, i) => i === 0 || r.s !== rows[i - 1].s);
+        }),
+      );
+    this._places = places;
+    this._tracks = tracks;
   }
 
   _ctx() {
@@ -267,7 +300,10 @@ export class VehiclePanel extends HTMLElement {
       saveState: this._saveState,
       settingsOf: this._settingsOf,
       stats: this._stats || {},
-      period: this._period || 0,
+      period: this._period ?? 7,
+      days: this._days || {},
+      places: this._places || {},
+      tracks: this._tracks || {},
       base: this._base || "ha",
       cveh: this._cveh,
       metric: this._metric,

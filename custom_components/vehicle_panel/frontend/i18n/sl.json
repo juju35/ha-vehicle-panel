@@ -288,5 +288,14 @@
   "sg_identity": "Ime in tablica",
   "sg_energy": "Energija in pnevmatike",
   "sg_devices": "Povezane naprave",
-  "sg_display": "Prikaz in dejanja"
+  "sg_display": "Prikaz in dejanja",
+  "unplugged": "Odklopljeno",
+  "s_ent_fuel_level": "Raven goriva",
+  "s_ent_fuel_range": "Doseg z gorivom",
+  "s_ent_battery_level": "Raven napolnjenosti baterije",
+  "s_ent_battery_range": "Doseg z baterijo",
+  "s_ent_total_range": "Skupni doseg (gorivo in baterija)",
+  "s_ent_plugged_in": "Polnilni kabel",
+  "s_ent_lock": "Stanje zaklepanja",
+  "sg_entities": "Entitete"
 }

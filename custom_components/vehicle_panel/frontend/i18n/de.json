@@ -288,5 +288,14 @@
   "sg_identity": "Name und Kennzeichen",
   "sg_energy": "Energie und Reifen",
   "sg_devices": "Verknüpfte Geräte",
-  "sg_display": "Anzeige und Aktionen"
+  "sg_display": "Anzeige und Aktionen",
+  "unplugged": "Nicht angeschlossen",
+  "s_ent_fuel_level": "Kraftstoffstand",
+  "s_ent_fuel_range": "Kraftstoffreichweite",
+  "s_ent_battery_level": "Batteriestand",
+  "s_ent_battery_range": "Batteriereichweite",
+  "s_ent_total_range": "Gesamtreichweite (Kraftstoff und Batterie)",
+  "s_ent_plugged_in": "Ladekabel",
+  "s_ent_lock": "Verriegelungsstatus",
+  "sg_entities": "Entitäten"
 }

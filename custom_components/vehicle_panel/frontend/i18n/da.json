@@ -288,5 +288,14 @@
   "sg_identity": "Navn og nummerplade",
   "sg_energy": "Energi og dæk",
   "sg_devices": "Tilknyttede enheder",
-  "sg_display": "Visning og handlinger"
+  "sg_display": "Visning og handlinger",
+  "unplugged": "Ikke tilsluttet",
+  "s_ent_fuel_level": "Brændstofniveau",
+  "s_ent_fuel_range": "Rækkevidde på brændstof",
+  "s_ent_battery_level": "Batteriniveau",
+  "s_ent_battery_range": "Rækkevidde på batteri",
+  "s_ent_total_range": "Samlet rækkevidde (brændstof og batteri)",
+  "s_ent_plugged_in": "Ladekabel",
+  "s_ent_lock": "Låsestatus",
+  "sg_entities": "Entiteter"
 }

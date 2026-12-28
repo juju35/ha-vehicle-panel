@@ -288,5 +288,14 @@
   "sg_identity": "Nume și număr",
   "sg_energy": "Energie și anvelope",
   "sg_devices": "Dispozitive asociate",
-  "sg_display": "Afișare și acțiuni"
+  "sg_display": "Afișare și acțiuni",
+  "unplugged": "Deconectat",
+  "s_ent_fuel_level": "Nivel combustibil",
+  "s_ent_fuel_range": "Autonomie combustibil",
+  "s_ent_battery_level": "Nivelul bateriei",
+  "s_ent_battery_range": "Autonomie baterie",
+  "s_ent_total_range": "Autonomie totală (combustibil și baterie)",
+  "s_ent_plugged_in": "Cablu de încărcare",
+  "s_ent_lock": "Starea încuierii",
+  "sg_entities": "Entități"
 }

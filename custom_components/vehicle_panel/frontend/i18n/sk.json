@@ -288,5 +288,14 @@
   "sg_identity": "Názov a značka",
   "sg_energy": "Energia a pneumatiky",
   "sg_devices": "Prepojené zariadenia",
-  "sg_display": "Zobrazenie a akcie"
+  "sg_display": "Zobrazenie a akcie",
+  "unplugged": "Odpojené",
+  "s_ent_fuel_level": "Hladina paliva",
+  "s_ent_fuel_range": "Dojazd na palivo",
+  "s_ent_battery_level": "Úroveň nabitia batérie",
+  "s_ent_battery_range": "Dojazd na batériu",
+  "s_ent_total_range": "Celkový dojazd (palivo a batéria)",
+  "s_ent_plugged_in": "Nabíjací kábel",
+  "s_ent_lock": "Stav zamknutia",
+  "sg_entities": "Entity"
 }

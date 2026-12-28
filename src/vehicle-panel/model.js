@@ -4,12 +4,25 @@
 import { VP_ERR, VP_OK, VP_WARN, vpKm, vpNum } from "./core.js";
 import { VP_BAR } from "./discovery.js";
 
+/** The ranges in km, null when unknown: the fuel's, taken from the total when only that is given, and the battery's. */
+export const vpRanges = (hass, v) => {
+  const total = vpKm(hass.states?.[v.ent.total_range]);
+  const burns = vpNum(hass.states?.[v.ent.fuel_level]) != null || vpNum(hass.states?.[v.ent.fuel_quantity]) != null;
+  const own = vpKm(hass.states?.[v.ent.fuel_range]);
+  // Without fuel, the total is the battery's
+  const battery = vpKm(hass.states?.[v.ent.battery_range]) ?? (burns || own != null ? null : total);
+  const fuel = own ?? (total != null && burns ? Math.max(0, total - (battery || 0)) : null);
+  return { fuel, battery };
+};
+
 /** The range in km: the fuel range plus the battery range (a plug-in hybrid has both), null when neither. */
 export const vpRange = (hass, v) => {
-  const f = vpKm(hass.states?.[v.ent.fuel_range]);
-  const b = vpKm(hass.states?.[v.ent.battery_range]);
-  return f == null && b == null ? null : (f || 0) + (b || 0);
+  const { fuel, battery } = vpRanges(hass, v);
+  return fuel == null && battery == null ? null : (fuel || 0) + (battery || 0);
 };
+
+/** Charging: the binary sensor, else the text of the charging state. */
+export const vpIsCharging = (hass, v) => hass.states?.[v.ent.charging]?.state === "on" || hass.states?.[v.ent.charging_text]?.state === "chargingactive";
 
 /** The level shown under the range, in %: the fuel level, else the battery level; its kind for the label. */
 export const vpLevel = (hass, v) => {
@@ -22,11 +35,14 @@ export const vpLevel = (hass, v) => {
   return battery != null ? { kind: "battery", pct: battery } : null;
 };
 
-/** Locked: the lock entity (locked), else the lock binary sensor (off is locked); null when unknown. */
+/** Locked: the lock entity (locked), else the text of the doors, else the lock binary sensor (off is locked); null when unknown. */
 export const vpLocked = (hass, v) => {
   const lock = hass.states?.[v.ent.lock]?.state;
   if (lock === "locked") return true;
   if (lock === "unlocked" || lock === "open") return false;
+  const text = hass.states?.[v.ent.lock_text]?.state;
+  if (["locked", "secured"].includes(text)) return true;
+  if (["unlocked", "selectivelocked"].includes(text)) return false;
   const bin = hass.states?.[v.ent.lock_status]?.state;
   return bin === "off" ? true : bin === "on" ? false : null;
 };
@@ -35,7 +51,7 @@ export const vpLocked = (hass, v) => {
 export const vpStatus = (hass, v, lowRange) => {
   if (v.missing) return { key: "vehicle_missing", tone: "err", color: VP_ERR };
   const range = vpRange(hass, v);
-  const charging = hass.states?.[v.ent.charging]?.state === "on";
+  const charging = vpIsCharging(hass, v);
   const locked = vpLocked(hass, v);
   if (locked === false) return { key: "unlocked", tone: "warn", color: VP_WARN };
   if (range != null && range < lowRange && !charging) return { key: "low_range", tone: "warn", color: VP_WARN };
@@ -115,6 +131,22 @@ export const vpDaily = (points, days, now = Date.now()) => {
     out.push({ day: new Date(from), km: a != null && b != null ? Math.max(0, b - a) : null });
   }
   return out;
+};
+
+/**
+ * Daily distances over the last 30 days: the recorder keeps the history of a few days only, so they come from the daily
+ * statistics of the mileage ([{start, change}]), and the last 7 days from its history, more up to date.
+ */
+export const vpDaily30 = (points, rows, now = Date.now()) => {
+  const days = new Map((rows || []).filter((r) => r.change != null).map((r) => [new Date(r.start).toDateString(), Math.max(0, r.change)]));
+  const recent = new Map(vpDaily(points, 7, now).map((d) => [d.day.toDateString(), d.km]));
+  return Array.from({ length: 30 }, (_, i) => {
+    const day = new Date(now);
+    day.setHours(0, 0, 0, 0);
+    day.setDate(day.getDate() - 29 + i);
+    const key = day.toDateString();
+    return { day, km: recent.get(key) ?? days.get(key) ?? null };
+  });
 };
 
 /** Weekly averages of a sensor over the last `weeks` weeks (oldest first), from its history [{s, lu}]. */

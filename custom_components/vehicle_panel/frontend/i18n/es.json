@@ -288,5 +288,14 @@
   "sg_identity": "Nombre y matrícula",
   "sg_energy": "Energía y neumáticos",
   "sg_devices": "Dispositivos vinculados",
-  "sg_display": "Visualización y acciones"
+  "sg_display": "Visualización y acciones",
+  "unplugged": "Desenchufado",
+  "s_ent_fuel_level": "Nivel de combustible",
+  "s_ent_fuel_range": "Autonomía de combustible",
+  "s_ent_battery_level": "Nivel de batería",
+  "s_ent_battery_range": "Autonomía de batería",
+  "s_ent_total_range": "Autonomía total (combustible y batería)",
+  "s_ent_plugged_in": "Cable de carga",
+  "s_ent_lock": "Estado del cierre",
+  "sg_entities": "Entidades"
 }

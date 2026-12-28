@@ -288,5 +288,14 @@
   "sg_identity": "Namn och skylt",
   "sg_energy": "Energi och däck",
   "sg_devices": "Länkade enheter",
-  "sg_display": "Visning och åtgärder"
+  "sg_display": "Visning och åtgärder",
+  "unplugged": "Inte ansluten",
+  "s_ent_fuel_level": "Bränslenivå",
+  "s_ent_fuel_range": "Räckvidd på bränsle",
+  "s_ent_battery_level": "Batterinivå",
+  "s_ent_battery_range": "Räckvidd på batteri",
+  "s_ent_total_range": "Total räckvidd (bränsle och batteri)",
+  "s_ent_plugged_in": "Laddkabel",
+  "s_ent_lock": "Låsstatus",
+  "sg_entities": "Entiteter"
 }

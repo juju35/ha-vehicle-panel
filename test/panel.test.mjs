@@ -913,3 +913,158 @@ test("2.7: the Settings tab shows one vehicle at a time; a picture is saved with
   assert.deepEqual([captur.car, captur.paint, captur.image], ["renault-captur", "#be1f2c", undefined]);
   assert.equal(captur.plate, "ft208qm");
 });
+
+test("the period picked changes the chart of the trips and its title, not only the list (#52)", () => {
+  const p = panelFor(hass({ user: { is_admin: true } }));
+  const now = Date.now;
+  Date.now = () => NOW;
+  try {
+    const midnight = (n) => new Date(new Date(NOW).setHours(0, 0, 0, 0) - n * 86400000).getTime();
+    p._days = { "sensor.espace_mileage": Array.from({ length: 30 }, (_, i) => ({ start: midnight(29 - i), change: 10 })) };
+    const tile = (period) => {
+      p._period = period;
+      return p._body(p._ctx(), "trips").split('<div class="c">')[1];
+    };
+    const bars = (html) => (/<div class="chart">(.*?)<\/div><div class="axis">/s.exec(html)[1].match(/style="height/g) || []).length;
+    const title = (html) => /<\/b><span>([^<]*)/.exec(html)[1];
+    assert.deepEqual([undefined, 7, 30, 0].map((x) => title(tile(x))), ["Last 7 days", "Last 7 days", "Last 30 days", "12 months"]);
+    assert.deepEqual([7, 30, 0].map((x) => bars(tile(x))), [7, 30, 12]);
+    assert.ok(tile(0).includes(`${lib.vpFmt(14654, "en")} km`), "the total of the 12 months");
+  } finally {
+    Date.now = now;
+  }
+});
+
+test("30 days: the statistics of each day, the last 7 days from the history when it has them", () => {
+  const day = (n) => new Date(new Date(NOW).setHours(0, 0, 0, 0) - n * 86400000).getTime();
+  const rows = [{ start: day(20), change: 42 }, { start: day(0), change: 1 }, { start: day(3), change: -5 }];
+  const days = lib.vpDaily30(history["sensor.espace_mileage"], rows, NOW);
+  assert.equal(days.length, 30);
+  assert.equal(days[9].km, 42);
+  assert.equal(days[8].km, null);
+  assert.equal(days[29].km, lib.vpDaily(history["sensor.espace_mileage"], 7, NOW)[6].km);
+});
+
+test("where a trip started and ended: the zones of the tracker, or the places its integration filed (#47)", () => {
+  const v = vehicle("espace");
+  const id = v.ent.location;
+  const start = "2026-11-26T08:00:00Z";
+  const s = Date.parse(start) / 1000;
+  const ctx = (extra) => ({ hass: hass(), t: (k) => lib.vpT(null, k), now: NOW, ...extra });
+  const trip = { start, end: "2026-11-26T08:20:00Z", vehicle: v };
+  const route = (rows, tr = trip) => lib.vpTripPlaces(ctx({ tracks: { [id]: rows } }), tr).route;
+  assert.deepEqual(route([{ s: "home", lu: s - 9000 }, { s: "not_home", lu: s + 60 }, { s: "Office", lu: s + 1190 }]), ["Home", "Office"]);
+  // The tracker left the zone just before the mileage moved, and came in late
+  assert.deepEqual(route([{ s: "home", lu: s - 9000 }, { s: "not_home", lu: s - 120 }, { s: "Office", lu: s + 1500 }]), ["Home", "Office"]);
+  assert.deepEqual(route([{ s: "home", lu: s - 9000 }, { s: "not_home", lu: s + 60 }]), ["Home", "Away"]);
+  assert.deepEqual(route([{ s: "home", lu: s - 9000 }, { s: "not_home", lu: s + 60 }], { ...trip, end: null }), ["Home", "…"]);
+  assert.equal(route([{ s: "not_home", lu: s - 9000 }]), null);
+  assert.equal(route([]), null);
+  // BavarianData: two of its trips in one of the panel's, "Unknown" left out
+  const filed = lib.vpFiledTrips([
+    { start: "2026-11-26T08:12:00Z", end: "2026-11-26T08:19:00Z", start_place: { label: "Shop" }, end_place: { label: "Main Street, Town" } },
+    { start: "2026-11-26T07:59:00Z", end: "2026-11-26T08:10:00Z", start_place: { label: "Home" }, end_place: { label: "Shop" }, consumption_kwh_per_100km: 20.5 },
+    { start: "2026-11-26T12:00:00Z", end: "2026-11-26T12:00:00Z", start_place: null, end_place: { label: "Unknown" } },
+    { start: "2026-11-26T13:00:00Z", end: null },
+  ]);
+  assert.equal(filed.length, 3);
+  const places = (tr) => lib.vpTripPlaces(ctx({ places: { espace: filed } }), tr);
+  assert.deepEqual(places(trip), { route: ["Home", "Main Street, Town"], energy: null });
+  assert.equal(places({ ...trip, end: "2026-11-26T08:11:00Z" }).energy, 20.5);
+  // Hidden with the trips or the location
+  assert.equal(lib.vpTripPlaces(ctx({ places: { espace: filed }, hideTrips: true }), trip), null);
+  assert.equal(lib.vpTripPlaces(ctx({ places: { espace: filed } }), { ...trip, vehicle: { ...v, ent: { ...v.ent, location: undefined } } }), null);
+});
+
+test("the places are asked to BavarianData for its cars, to the recorder for the others, and escaped", async () => {
+  const asked = [];
+  const bmw = { ...entities, "sensor.espace_bmw": { entity_id: "sensor.espace_bmw", device_id: "espace", platform: "bavariandata" } };
+  const trip = states["sensor.espace_consumption"].attributes.trips[0];
+  const callWS = async (m) => {
+    asked.push(m);
+    if (m.type !== "call_service") return {};
+    return { response: { trips: [{ start: trip.start, end: trip.end, start_place: { label: "<b>Home" }, end_place: { label: "Main Street" } }] } };
+  };
+  const h = hass({ user: { is_admin: true }, callWS, services: { bavariandata: { get_trips: {} } } });
+  const p = panelFor({ ...h, entities: bmw });
+  p._historyAt = 0;
+  await p._fetchHistory();
+  const trackers = asked.filter((m) => m.type === "history/history_during_period").flatMap((m) => m.entity_ids).filter((x) => x.startsWith("device_tracker."));
+  assert.deepEqual(trackers, ["device_tracker.captur_location"]);
+  assert.deepEqual(asked.filter((m) => m.type === "call_service").map((m) => [m.service, m.service_data.device_id, m.return_response]), [["get_trips", "espace", true]]);
+  p._period = 0;
+  const html = p._body(p._ctx(), "trips");
+  assert.ok(html.includes("&lt;b&gt;Home → Main Street"));
+  asked.length = 0;
+  const user = panelFor({ ...h, user: { is_admin: false } }, { ...settings, location_admins_only: true });
+  user._historyAt = 0;
+  await user._fetchHistory();
+  assert.ok(!JSON.stringify(asked).includes("device_tracker.") && !asked.some((m) => m.type === "call_service"), "nothing asked when the location is hidden");
+});
+
+test("BavarianData: fuel, ranges, battery, cable, charging and lock of a BMW plug-in hybrid; entities picked by hand (#48)", () => {
+  const list = [
+    ["sensor.b_obfcm_fuel", "vehicle_drivetrain_fuelsystem_consumptionoverlifetime_overall_fuel", 640, { device_class: "volume", state_class: "total_increasing", unit_of_measurement: "L" }],
+    ["sensor.b_obfcm_km", "vehicle_drivetrain_fuelsystem_consumptionoverlifetime_overall_referencedistance", 9000, { device_class: "distance", state_class: "total_increasing", unit_of_measurement: "km" }],
+    ["sensor.b_12v", "vehicle_electricalsystem_battery_stateofcharge", 90, { device_class: "battery", unit_of_measurement: "%" }],
+    ["sensor.b_tankfullstand_in", "vehicle_drivetrain_fuelsystem_level", 81, { unit_of_measurement: "%" }],
+    ["sensor.b_tank", "vehicle_drivetrain_fuelsystem_remainingfuel", 48, { device_class: "volume_storage", unit_of_measurement: "L" }],
+    ["sensor.b_range", "vehicle_drivetrain_lastremainingrange", 615, { device_class: "distance", unit_of_measurement: "km" }],
+    ["sensor.b_ev", "vehicle_drivetrain_electricengine_kombiremainingelectricrange", 15, { device_class: "distance", unit_of_measurement: "km" }],
+    ["sensor.b_soc", "vehicle_drivetrain_batterymanagement_header", 22, { device_class: "battery", unit_of_measurement: "%" }],
+    ["sensor.b_km", "vehicle_vehicle_travelleddistance", 12924, { device_class: "distance", state_class: "total_increasing", unit_of_measurement: "km" }],
+    ["sensor.b_doors", "vehicle_cabin_door_status", "secured", {}],
+    ["sensor.b_charging", "vehicle_drivetrain_electricengine_charging_status", "nocharging", {}],
+    ["binary_sensor.b_trunk", "vehicle_body_trunk_islocked", "on", { device_class: "lock" }],
+    ["binary_sensor.b_cable", "charging_cable", "off", { device_class: "plug" }],
+    ["device_tracker.b", "car", "home", {}],
+    ["sensor.b_hr", "vehicle_chassis_axle_row2_wheel_right_tire_pressure", 240, { device_class: "pressure", unit_of_measurement: "kPa" }],
+    ["sensor.b_vl", "vehicle_chassis_axle_row1_wheel_left_tire_pressure", 230, { device_class: "pressure", unit_of_measurement: "kPa" }],
+    ["sensor.b_vl_soll", "vehicle_chassis_axle_row1_wheel_left_tire_pressuretarget", 250, { device_class: "pressure", unit_of_measurement: "kPa" }],
+  ];
+  const st = Object.fromEntries(list.map(([entity_id, , state, attributes]) => [entity_id, { entity_id, state: String(state), attributes }]));
+  const reg = Object.fromEntries(list.map(([entity_id, translation_key]) => [entity_id, { entity_id, translation_key, device_id: "bmw", platform: "bavariandata" }]));
+  const make = (over = {}, cfg = {}) => {
+    const h = { states: { ...st, ...over }, entities: reg, devices: { bmw: { id: "bmw", name: "BMW 530e", manufacturer: "BMW" } }, language: "en" };
+    return [h, lib.vpVehicle(h, { device_id: "bmw", tank_l: 60, ...cfg })];
+  };
+  const [h, v] = make();
+  assert.deepEqual(lib.vpLevel(h, v), { kind: "fuel", pct: 81 });
+  assert.equal(v.ent.fuel_quantity, "sensor.b_tank");
+  assert.equal(v.ent.mileage, "sensor.b_km");
+  assert.equal(v.ent.battery_level, "sensor.b_soc");
+  assert.equal(lib.vpRange(h, v), 615, "the battery's range is not counted twice");
+  assert.equal(lib.vpLocked(h, v), true, "the doors, not the tailgate");
+  assert.equal(lib.vpIsCharging(h, v), false);
+  assert.deepEqual(v.tyres.map((x) => [x.id, x.pos]), [["sensor.b_vl", 0], ["sensor.b_hr", 3]]);
+  const [h2, v2] = make({ "sensor.b_charging": { ...st["sensor.b_charging"], state: "chargingactive" }, "sensor.b_doors": { ...st["sensor.b_doors"], state: "selectivelocked" } });
+  assert.equal(lib.vpIsCharging(h2, v2), true);
+  assert.equal(lib.vpLocked(h2, v2), false);
+  // Without the level nor the litres, the counter is no level
+  const rest = Object.fromEntries(Object.entries(reg).filter(([id]) => !["sensor.b_tank", "sensor.b_tankfullstand_in"].includes(id)));
+  assert.equal(lib.vpVehicle({ ...h, entities: rest }, { device_id: "bmw" }).ent.fuel_quantity, undefined);
+  const electric = Object.fromEntries(Object.entries(rest).filter(([id]) => id !== "sensor.b_ev"));
+  const he = { ...h, entities: electric };
+  const ve = lib.vpVehicle(he, { device_id: "bmw" });
+  assert.equal(lib.vpRange(he, ve), 615, "without fuel, the total is the battery's");
+  // Picked by hand: a helper, a lock in place of the doors; one that is gone is left out
+  const helpers = {
+    "sensor.my_fuel": { entity_id: "sensor.my_fuel", state: "50", attributes: { unit_of_measurement: "%" } },
+    "sensor.my_text": { entity_id: "sensor.my_text", state: "x", attributes: {} },
+    "lock.car": { entity_id: "lock.car", state: "unlocked", attributes: {} },
+  };
+  const [h3, v3] = make(helpers, { ent_fuel_level: "sensor.my_fuel", ent_lock: "lock.car", ent_mileage: "sensor.gone" });
+  assert.equal(lib.vpLevel(h3, v3).pct, 50);
+  assert.equal(lib.vpLocked(h3, v3), false);
+  assert.equal(v3.ent.mileage, "sensor.b_km");
+  const offered = lib.vpPickable(h3, v3, "fuel_level");
+  assert.ok(offered.includes("sensor.b_tankfullstand_in") && offered.includes("sensor.my_fuel") && !offered.includes("sensor.my_text"));
+  const admin = { ...h3, user: { is_admin: true } };
+  const html = vpSettingsTab({ hass: admin, lang: "en", t: (k) => lib.vpT(null, k), settings, vehicles: [v3], uid: "t" });
+  assert.match(html, /data-k="ent_fuel_level">.*?<option value="sensor\.my_fuel" selected>/s);
+  assert.ok(html.includes("<b>Entities</b><span>Mileage · Fuel level · Lock status</span>"));
+  // The tile: the range of each energy, and the cable
+  const p = panelFor(h, { ...settings, vehicles: [{ device_id: "bmw", tank_l: 60 }] });
+  const tile = p._body(p._ctx(), "overview");
+  assert.ok(tile.includes("81 % · 600 km") && tile.includes("22 % · 15 km") && tile.includes(">Unplugged<"));
+});

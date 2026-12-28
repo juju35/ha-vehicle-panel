@@ -5,6 +5,14 @@
 ### Features
 - **Country on the plate**, a setting per vehicle: the plate is drawn with that country's band, the euroband (12 stars and the country code) for an EU country, else its flag where it is stripes or a cross, or the code alone. The plates of Belgium, Luxembourg, the Netherlands, Italy, Portugal, Austria, Switzerland and the United Kingdom have their own colours and bands, and a registration in the usual format of its country is written as on its plates (`AB123CD` → `AB 123 CD` in Italy), as in Vehicle Card. France stays the default and keeps its department band: existing plates are unchanged.
 - **Electric vehicle**, a setting per vehicle with a Ukrainian plate: the registration is drawn in green (off by default).
+- **Trips: where from and where to** (#47). Each trip tells the Home Assistant zones it started and ended in, from the history of the car's tracker. With BavarianData (BMW, MINI), it tells the places this integration filed, streets included, and the trip's electric consumption when Vehicle Consumption has none. The panel itself sends no position to any address service, and users who may not see the vehicles' location or trips don't see the places either.
+- **BMW and MINI** (#48): the fuel level, ranges, battery, charging cable, charging state, door lock and tyre pressures of BavarianData are found by themselves. The range of a plug-in hybrid counts the fuel once when the car only gives its total range.
+- **Entities**, a group of each vehicle's settings: the mileage, fuel level, battery level, ranges, location, charging cable and lock can be picked by hand when the one found is not the right one.
+- The tile of a car with a charging cable also says when it is **unplugged**.
+
+### Fixes
+- **Trips: the period picked changes the chart** (#52): the last 7 days, the last 30 days day by day, or the last 12 months, with the total. It only filtered the list of trips before, which Vehicle Consumption limits to the 20 latest. The last 7 days are picked at first, and the CSV follows the period as before.
+- **Fuel at 100 %**: a counter of the fuel used since the car was built is no longer taken for the fuel in the tank.
 
 ## 2.7.1 - 2026-12-28
 

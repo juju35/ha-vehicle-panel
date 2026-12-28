@@ -1,5 +1,5 @@
-import { vpEsc, vpFmt, vpKm, vpNum, vpName, vpState, vpRelative } from "./core.js";
-import { vpLevel } from "./model.js";
+import { vpEsc, vpFmt, vpNum, vpName, vpState, vpRelative } from "./core.js";
+import { vpIsCharging, vpLevel, vpRanges } from "./model.js";
 import { vpBar, vpTripRow } from "./views.js";
 import { vpMini, vpSeg, vpChargingCard } from "./tabs.js";
 import { evScene, gaScene, gaDoor, evStateOf } from "./equipment.js";
@@ -15,12 +15,12 @@ export const vpLogo = (hass, v) => {
 export const vpGauges = (ctx, v) => {
   const { hass, t, lang } = ctx;
   const level = vpLevel(hass, v);
+  const ranges = vpRanges(hass, v);
   return [
-    ["fuel_level", "fuel_range", level?.kind === "fuel" ? level.pct : null],
-    ["battery", "battery_range", vpNum(hass.states[v.ent.battery_level])],
+    ["fuel_level", ranges.fuel, level?.kind === "fuel" ? level.pct : null],
+    ["battery", ranges.battery, vpNum(hass.states[v.ent.battery_level])],
   ]
-    .map(([key, role, value]) => {
-      const km = vpKm(hass.states[v.ent[role]]);
+    .map(([key, km, value]) => {
       if (value == null && km == null) return "";
       const label = [value == null ? "" : vpFmt(value, lang) + " %", km == null ? "" : vpFmt(km, lang) + " km"].filter(Boolean).join(" · ");
       return `<div class="meter"><div class="h"><span>${vpEsc(t(key))}</span><b>${vpEsc(label)}</b></div>${value == null ? "" : vpBar(value, value < 20 ? "var(--vp-warn)" : key === "battery" ? "#23ab83" : "var(--vp-accent)")}</div>`;
@@ -92,7 +92,7 @@ export const vpHistoryTools = (ctx, v, card) => {
       ["7", t("last_7_days")],
       ["30", t("s_days")],
     ],
-    String(ctx.period || 0),
+    String(ctx.period),
   )}
   <button class="btn" data-act="csv" data-v="${vpEsc(v.id)}">${vpEsc(t("s_csv"))}</button>
   ${card.entry_id && ctx.hass.user?.is_admin ? `<button class="btn" data-act="archive" data-v="${vpEsc(v.id)}">${vpEsc(t("s_archive"))}</button><button class="btn" data-act="rebuild" data-v="${vpEsc(v.id)}">${vpEsc(t("s_history"))}</button>` : ""}</div>`;
@@ -135,7 +135,7 @@ export const vpCSV = (ctx, card) => {
     )
     .join("\r\n");
 };
-export const vpIsEV = (v) => !v.missing && !!(v.ent.charging || v.ent.plugged_in || v.ent.battery_range || v.ent.mode || v.ent.charge_power || v.charger.length);
+export const vpIsEV = (v) => !v.missing && !!(v.ent.charging || v.ent.charging_text || v.ent.plugged_in || v.ent.battery_range || v.ent.mode || v.ent.charge_power || v.charger.length);
 export const vpHasGarage = (v) => !v.missing && ["door", "light", "temp", "motion", "co", "bay"].some((k) => v.cfg[k]);
 export const vpEVState = (hass, v) => {
   const value = (id) => hass.states[id]?.state;
@@ -144,7 +144,7 @@ export const vpEVState = (hass, v) => {
   if (/paused|suspended/.test(raw)) return "paused";
   const resolved = evStateOf(raw);
   if (resolved) return resolved;
-  if (raw === "charging" || value(v.ent.charging) === "on") return "charging";
+  if (raw === "charging" || vpIsCharging(hass, v)) return "charging";
   if (/waiting|connected|preparing/.test(raw) || value(v.ent.plugged_in) === "on") return "waiting";
   return value(v.ent.plugged_in) === "off" ? "idle" : "offline";
 };

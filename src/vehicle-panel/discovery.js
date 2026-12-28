@@ -12,7 +12,7 @@ export const VP_ROLES = {
   active: { domain: "binary_sensor", keys: ["subscription_active"], id: /subscription_active$/ },
   mileage: {
     domain: "sensor",
-    keys: ["mileage", "vehicle_state_odometer", "odometer", "odometer_km"],
+    keys: ["mileage", "vehicle_state_odometer", "odometer", "odometer_km", "vehicle_vehicle_travelleddistance"],
     id: /(mileage|kilometrage|odometer|odometer_km)$/,
     test: (s) => s?.attributes?.device_class === "distance" && s?.attributes?.state_class === "total_increasing",
   },
@@ -21,23 +21,34 @@ export const VP_ROLES = {
     keys: ["fuel_autonomy", "distance_to_empty_tank", "fuel_driving_range", "fuel_range", "combustion_range_km"],
     id: /(fuel_autonomy|autonomie_en_carburant|autonomie_carburant|range_liquid|fuel_range|range_gas|driving_range_gas)$/,
   },
+  // The fuel and the battery together, when the integration does not give the fuel alone (BMW)
+  total_range: { domain: "sensor", keys: ["total_range", "vehicle_drivetrain_lastremainingrange"] },
   battery_range: {
     domain: "sensor",
-    keys: ["battery_autonomy", "charge_state_battery_range", "charge_state_est_battery_range", "distance_to_empty_battery", "ev_range", "ev_driving_range", "battery_range", "electric_range_km", "autonomy"],
+    keys: ["battery_autonomy", "charge_state_battery_range", "charge_state_est_battery_range", "distance_to_empty_battery", "ev_range", "ev_driving_range", "battery_range", "electric_range_km", "autonomy", "vehicle_drivetrain_electricengine_kombiremainingelectricrange"],
     id: /(battery_autonomy|autonomie_de_la_batterie|autonomie_batterie|range_electric|ev_range|electric_range)$/,
   },
-  fuel_quantity: { domain: "sensor", keys: ["fuel_quantity", "fuel_amount", "fuel_level_liters"], id: /(fuel_quantity|quantite_de_carburant)$/, test: vpDc("volume") },
-  fuel_level: { domain: "sensor", keys: ["fuel_level", "fuel"], id: /(fuel_level|tanklevelpercent)$/ },
+  // Any other volume, but not a counter: the fuel used since the car was built is no level
+  fuel_quantity: {
+    domain: "sensor",
+    keys: ["fuel_quantity", "fuel_amount", "fuel_level_liters", "vehicle_drivetrain_fuelsystem_remainingfuel"],
+    id: /(fuel_quantity|quantite_de_carburant)$/,
+    test: (s) => ["volume", "volume_storage"].includes(s?.attributes?.device_class) && !/^total/.test(s.attributes.state_class || ""),
+  },
+  fuel_level: { domain: "sensor", keys: ["fuel_level", "fuel", "vehicle_drivetrain_fuelsystem_level"], id: /(fuel_level|tanklevelpercent)$/ },
   battery_level: {
     domain: "sensor",
-    keys: ["battery_level", "charge_state_battery_level", "charge_state_usable_battery_level", "battery_charge_level", "ev_battery_level", "ev_battery_percentage", "battery_soc", "battery"],
+    keys: ["battery_level", "charge_state_battery_level", "charge_state_usable_battery_level", "battery_charge_level", "ev_battery_level", "ev_battery_percentage", "battery_soc", "battery", "vehicle_drivetrain_batterymanagement_header"],
     id: /(battery_level|niveau_de_batterie|niveau_de_la_batterie|state_of_charge|ev_battery_level|hvbattery_charge)$/,
     test: vpDc("battery"),
   },
   location: { domain: "device_tracker", keys: ["location", "vehicle", "parking_location", "position"], test: () => true },
   location_last_activity: { domain: "sensor", keys: ["location_last_activity"], id: /(location_last_activity|derniere_activite_de_localisation)$/ },
-  plugged_in: { domain: "binary_sensor", keys: ["plugged_in", "charge_state_conn_charge_cable", "ev_is_plugged_in", "battery_plugged", "ev_battery_is_plugged_in"], id: /(plugged_in|branche)$/, test: vpDc("plug") },
+  plugged_in: { domain: "binary_sensor", keys: ["plugged_in", "charge_state_conn_charge_cable", "ev_is_plugged_in", "battery_plugged", "ev_battery_is_plugged_in", "charging_cable"], id: /(plugged_in|branche)$/, test: vpDc("plug") },
   charging: { domain: "binary_sensor", keys: ["charging", "is_charging", "battery_charging", "ev_battery_is_charging", "chargingactive"], id: /(_charging|en_charge)$/, test: vpDc("battery_charging") },
+  // The integrations that tell them as a text (BMW)
+  charging_text: { domain: "sensor", keys: ["vehicle_drivetrain_electricengine_charging_status"] },
+  lock_text: { domain: "sensor", keys: ["vehicle_cabin_door_status"] },
   lock_status: { domain: "binary_sensor", keys: ["lock_status"], id: /(lock_status|verrouillage)$/, test: vpDc("lock") },
   lock: { domain: "lock", keys: ["vehicle_state_locked", "lock", "door_locks", "door_lock"], test: () => true },
   outside_temperature: {
@@ -48,14 +59,45 @@ export const VP_ROLES = {
   doors: { domain: "binary_sensor", keys: ["doors", "door_status", "doors_status", "door_lock_status"], id: /(doors?_status|_doors|portes)$/, test: vpDc("door") },
   charge_time: {
     domain: "sensor",
-    keys: ["charging_remaining_time", "charge_state_minutes_to_full_charge", "time_to_full_charge", "estimated_charging_finish_time", "charging_end_time"],
+    keys: ["charging_remaining_time", "charge_state_minutes_to_full_charge", "time_to_full_charge", "estimated_charging_finish_time", "charging_end_time", "vehicle_drivetrain_electricengine_charging_timeremaining"],
     id: /(charging_remaining_time|time_to_full_charge|temps_de_charge_restant)$/,
   },
-  charge_power: { domain: "sensor", keys: ["charging_power", "charge_state_charger_power", "charging_power_kw"], id: /(charging_power|puissance_de_charge)$/, test: vpDc("power") },
+  charge_power: { domain: "sensor", keys: ["charging_power", "charge_state_charger_power", "charging_power_kw", "vehicle_powertrain_electric_battery_charging_power"], id: /(charging_power|puissance_de_charge)$/, test: vpDc("power") },
+};
+
+/**
+ * The entities that can be picked by hand in a vehicle's settings (`ent_<role>`), when the one found is not the right one or
+ * none is: the label, the domains, and what is offered beside the car's own entities (its unit or device class).
+ */
+export const VP_PICKED = {
+  mileage: { label: "mileage", domains: ["sensor"], test: vpDc("distance") },
+  fuel_level: { label: "s_ent_fuel_level", domains: ["sensor"], test: (s) => s?.attributes?.unit_of_measurement === "%" },
+  fuel_range: { label: "s_ent_fuel_range", domains: ["sensor"], test: vpDc("distance") },
+  battery_level: { label: "s_ent_battery_level", domains: ["sensor"], test: vpDc("battery") },
+  battery_range: { label: "s_ent_battery_range", domains: ["sensor"], test: vpDc("distance") },
+  total_range: { label: "s_ent_total_range", domains: ["sensor"], test: vpDc("distance") },
+  location: { label: "location", domains: ["device_tracker"], test: () => true },
+  plugged_in: { label: "s_ent_plugged_in", domains: ["binary_sensor"], test: vpDc("plug") },
+  lock: { label: "s_ent_lock", domains: ["lock", "binary_sensor"], test: (s) => s?.entity_id?.startsWith("lock.") || vpDc("lock")(s) },
+};
+
+/** The entities offered for a role: the car's own of its domains, then the matching ones that belong to no device (helpers). */
+export const vpPickable = (hass, v, role) => {
+  const { domains, test } = VP_PICKED[role];
+  const picked = v.cfg[`ent_${role}`];
+  const ids = Object.keys(hass.states).filter((id) => domains.includes(id.split(".")[0]));
+  const own = ids.filter((id) => hass.entities?.[id]?.device_id === v.id);
+  const free = ids.filter((id) => !hass.entities?.[id]?.device_id && test(hass.states[id]));
+  return [...new Set([...own, ...free, ...(picked ? [picked] : [])])];
 };
 
 export const VP_TYRES = ["front_left_pressure", "front_right_pressure", "rear_left_pressure", "rear_right_pressure"];
-export const VP_TYRE_IDS = [/front_left|avant_gauche/, /front_right|avant_droit/, /rear_left|arriere_gauche/, /rear_right|arriere_droit/];
+export const VP_TYRE_IDS = [
+  /front_left|avant_gauche|row1_wheel_left/,
+  /front_right|avant_droit|row1_wheel_right/,
+  /rear_left|arriere_gauche|row2_wheel_left/,
+  /rear_right|arriere_droit|row2_wheel_right/,
+];
 // Bar per unit of the pressure units Home Assistant converts to
 export const VP_BAR = { pa: 1e-5, hpa: 1e-3, kpa: 0.01, cbar: 0.01, mbar: 1e-3, bar: 1, psi: 0.0689476 };
 // Integrations whose image entities are not pictures of the car
@@ -64,7 +106,7 @@ export const VP_PICTURE_SKIP = ["kia_uvo"];
 /** Position of a tyre pressure sensor (index in VP_TYRES), -1 when neither its key nor its ID tells. */
 export const vpTyrePos = (reg, id) => {
   const k = VP_TYRES.indexOf(reg?.translation_key);
-  return k >= 0 ? k : VP_TYRE_IDS.findIndex((re) => re.test(id));
+  return k >= 0 ? k : VP_TYRE_IDS.findIndex((re) => re.test(id) || re.test(reg?.translation_key || ""));
 };
 
 /** The registry entries of a device (hidden ones left out). */
@@ -159,8 +201,19 @@ export const vpVehicle = (hass, cfg) => {
   const list = vpDeviceEntities(hass, id);
   const ent = {};
   for (const [role, m] of Object.entries(VP_ROLES)) ent[role] = vpFindRole(hass, list, m);
+  for (const role of Object.keys(VP_PICKED)) {
+    const picked = cfg[`ent_${role}`];
+    if (!picked || !hass.states?.[picked]) continue;
+    // The one picked replaces the others that tell the same
+    if (role === "lock") {
+      ent.lock = ent.lock_status = ent.lock_text = undefined;
+      ent[picked.startsWith("lock.") ? "lock" : "lock_status"] = picked;
+    } else ent[role] = picked;
+  }
   const tyres = list
     .filter((e) => e.entity_id.startsWith("sensor.") && (VP_TYRES.includes(e.translation_key) || hass.states?.[e.entity_id]?.attributes?.device_class === "pressure"))
+    // The pressures advised (BMW) are not measured
+    .filter((e) => !/target/.test(e.translation_key || ""))
     .map((e) => ({ id: e.entity_id, pos: vpTyrePos(e, e.entity_id) }))
     .sort((a, b) => (a.pos < 0 ? 9 : a.pos) - (b.pos < 0 ? 9 : b.pos));
   const buttons = list.filter((e) => e.entity_id.startsWith("button.") && !e.disabled_by).map((e) => e.entity_id);

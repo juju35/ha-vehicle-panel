@@ -7,7 +7,7 @@ import { vpAnimate, vpEVLabel, vpEVState, vpHasGarage, vpIsEV, vpPowerSensor } f
 import { VP_HK_ICONS } from "./header-icons.js";
 import { hkStart } from "./header-kit.js";
 import { HK_PLACES, HK_SCENES } from "./header-scenes.js";
-import { vpDaily, vpLevel, vpLocked, vpRange, vpStations, vpStatus, vpTyres, vpUrgency, vpWeekly, vpWhere } from "./model.js";
+import { vpDaily, vpIsCharging, vpLevel, vpLocked, vpRange, vpStations, vpStatus, vpTyres, vpUrgency, vpWeekly, vpWhere } from "./model.js";
 import { vpVehiclePicture } from "./catalogue.js";
 import {
   vpAllTrips,
@@ -32,7 +32,7 @@ const vpKmText = (n, lang) => `${vpFmt(n, lang)} km`;
 const vpHour = (date, lang) => new Intl.DateTimeFormat(lang, { hour: "2-digit", minute: "2-digit" }).format(new Date(date));
 const vpLow = (ctx, v) => {
   const range = vpRange(ctx.hass, v);
-  return range != null && range < ctx.settings.low_range && ctx.hass.states[v.ent.charging]?.state !== "on";
+  return range != null && range < ctx.settings.low_range && !vpIsCharging(ctx.hass, v);
 };
 const vpJoin = (...parts) => parts.filter(Boolean).join(" · ");
 const vpCars = (ctx) => ctx.vehicles.filter((v) => !v.missing);
