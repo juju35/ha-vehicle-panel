@@ -7,7 +7,7 @@ import { vpAnimate, vpEVLabel, vpEVState, vpHasGarage, vpIsEV, vpPowerSensor } f
 import { VP_HK_ICONS } from "./header-icons.js";
 import { hkStart } from "./header-kit.js";
 import { HK_PLACES, HK_SCENES } from "./header-scenes.js";
-import { vpDaily, vpIsCharging, vpLevel, vpLocked, vpRange, vpStations, vpStatus, vpTyres, vpUrgency, vpWeekly, vpWhere } from "./model.js";
+import { vpDaily, vpIsCharging, vpLevel, vpLocked, vpRange, vpRanges, vpStations, vpStatus, vpTyres, vpUrgency, vpWeekly, vpWhere } from "./model.js";
 import { vpVehiclePicture } from "./catalogue.js";
 import {
   vpAllTrips,
@@ -199,7 +199,7 @@ const VP_HEADS = {
     const sensor = vpPowerSensor(hass, v);
     const power = sensor ? vpState(hass, sensor) : "";
     const end = state === "charging" ? vpChargeEnd(ctx, v) : null;
-    const range = vpKm(hass.states[v.ent.battery_range]);
+    const range = vpRanges(hass, v).battery;
     const text = t(vpEVLabel(state));
     return {
       status: { tone: { error: "err", charging: "info", done: "ok", waiting: "warn", paused: "warn" }[state] || "idle", text },

@@ -281,15 +281,32 @@ export const vpFilesTrips = (hass, v) =>
 const VP_MIN = 60000;
 const vpPlaceLabel = (p) => (p?.label && p.label !== "Unknown" ? p.label : null);
 
-/** The zone of a tracker's history ([{s, lu}]) at a time, else the nearest one within `slack` before (or after) it. */
-const vpZoneAt = (rows, at, slack) => {
-  const zone = (r) => (r && !["not_home", "unavailable", "unknown"].includes(r.s) ? r.s : null);
-  let i = -1;
-  while (i + 1 < rows.length && rows[i + 1].lu * 1000 <= at) i++;
-  if (zone(rows[i])) return zone(rows[i]);
-  // Before the start: where the car left from. After the end: where its position came in late
-  if (slack < 0) return i > 0 && rows[i].lu * 1000 >= at + slack ? zone(rows[i - 1]) : null;
-  return rows[i + 1] && rows[i + 1].lu * 1000 <= at + slack ? zone(rows[i + 1]) : null;
+const vpZone = (r) => (r && r.s !== "not_home" ? r.s : null);
+
+/** The start and end of the trips around one, so that its places are not theirs. */
+const vpAround = (hass, trip, start, end) => {
+  const card = vpCard(hass, trip.vehicle);
+  const others = [...(card?.trips || []), ...(card?.trip ? [card.trip] : [])].filter((o) => o.start !== trip.start);
+  const before = others.map((o) => Date.parse(o.end)).filter((x) => x <= start);
+  const after = others.map((o) => Date.parse(o.start)).filter((x) => x >= end);
+  return { before: Math.max(start - 10 * VP_MIN, ...before), after: Math.min(end + 15 * VP_MIN, ...after) };
+};
+
+/**
+ * The zones a trip started and ended in, from its tracker's history ([{s, lu}], read at `readAt`): `from` and `to` are null
+ * away from any zone, `to` undefined while it is not known. Many trackers tell a move late, some only once parked: a zone left
+ * a few minutes before the start, or reached a few minutes after the end, is the trip's, but not beyond the trips around it.
+ */
+const vpZones = (hass, history, trip, start, end, readAt) => {
+  const rows = history.filter((r) => !["unavailable", "unknown"].includes(r.s));
+  const { before, after } = vpAround(hass, trip, start, end ?? start);
+  const i = rows.findLastIndex((r) => r.lu * 1000 <= start);
+  const from = vpZone(rows[i]) || (i > 0 && rows[i].lu * 1000 >= before ? vpZone(rows[i - 1]) : null);
+  if (end == null || readAt < end) return { from };
+  const last = rows.findLast((r) => r.lu * 1000 <= after);
+  // Not moved since the start: back in the same zone, or a position still to come
+  if (!last || last.lu * 1000 <= start) return { from, to: readAt < after ? undefined : vpZone(last) };
+  return { from, to: vpZone(last) };
 };
 
 /**
@@ -302,12 +319,19 @@ export const vpTripPlaces = (ctx, trip) => {
   const { hass, t } = ctx;
   const start = Date.parse(trip.start);
   const end = trip.end ? Date.parse(trip.end) : null;
-  const filed = (ctx.places?.[v.id] || []).filter((f) => f.start < (end ?? ctx.now) && f.end > start);
-  const rows = ctx.tracks?.[v.ent.location] || [];
+  const until = end ?? ctx.now;
+  // The filed trips that make this one: mostly within it, or most of it, not one that only touches it
+  const filed = (ctx.places?.[v.id] || []).filter((f) => {
+    const common = Math.min(f.end, until) - Math.max(f.start, start);
+    return common > 0 && 2 * common >= Math.min(f.end - f.start, until - start);
+  });
+  const zones = vpZones(hass, ctx.tracks?.[v.ent.location] || [], trip, start, end, ctx.placesAt ?? ctx.now);
   const named = (zone) => (zone === "home" ? hass.states["zone.home"]?.attributes?.friendly_name || t("at_home") : zone);
-  const from = filed[0]?.from || named(vpZoneAt(rows, start, -10 * VP_MIN));
-  const to = end == null ? null : filed.at(-1)?.to || named(vpZoneAt(rows, end, 15 * VP_MIN));
-  return { route: from || to ? [from || t("away"), end == null ? "…" : to || t("away")] : null, energy: filed.length === 1 ? filed[0].energy : null };
+  const from = filed[0]?.from || named(zones.from);
+  const filedTo = end == null ? undefined : filed.at(-1)?.to;
+  const to = filedTo || named(zones.to);
+  const arrival = to || (to === undefined && !filed.length ? "…" : t("away"));
+  return { route: from || to ? [from || t("away"), end == null ? "…" : arrival] : null, energy: filed.length === 1 ? filed[0].energy : null };
 };
 
 /** The trips filed by BavarianData (its get_trips action), oldest first, in the panel's own shape. */

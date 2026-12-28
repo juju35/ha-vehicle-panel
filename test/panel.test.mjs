@@ -1047,6 +1047,13 @@ test("BavarianData: fuel, ranges, battery, cable, charging and lock of a BMW plu
   const he = { ...h, entities: electric };
   const ve = lib.vpVehicle(he, { device_id: "bmw" });
   assert.equal(lib.vpRange(he, ve), 615, "without fuel, the total is the battery's");
+  // The fuel level unavailable for a while: the range stays the whole one
+  const [hu, vu] = make({ "sensor.b_tankfullstand_in": { ...st["sensor.b_tankfullstand_in"], state: "unavailable" }, "sensor.b_tank": { ...st["sensor.b_tank"], state: "unavailable" } });
+  assert.equal(lib.vpRange(hu, vu), 615);
+  // A total picked by hand wins over a fuel range found, not over one picked
+  const found = { ...h, entities: { ...reg, "sensor.b_wrong": { entity_id: "sensor.b_wrong", translation_key: "fuel_range", device_id: "bmw" } }, states: { ...st, "sensor.b_wrong": { ...st["sensor.b_range"], entity_id: "sensor.b_wrong" } } };
+  assert.equal(lib.vpRange(found, lib.vpVehicle(found, { device_id: "bmw", ent_total_range: "sensor.b_range" })), 615);
+  assert.equal(lib.vpRange(found, lib.vpVehicle(found, { device_id: "bmw", ent_total_range: "sensor.b_range", ent_fuel_range: "sensor.b_wrong" })), 630);
   // Picked by hand: a helper, a lock in place of the doors; one that is gone is left out
   const helpers = {
     "sensor.my_fuel": { entity_id: "sensor.my_fuel", state: "50", attributes: { unit_of_measurement: "%" } },
@@ -1067,4 +1074,89 @@ test("BavarianData: fuel, ranges, battery, cable, charging and lock of a BMW plu
   const p = panelFor(h, { ...settings, vehicles: [{ device_id: "bmw", tank_l: 60 }] });
   const tile = p._body(p._ctx(), "overview");
   assert.ok(tile.includes("81 % · 600 km") && tile.includes("22 % · 15 km") && tile.includes(">Unplugged<"));
+});
+
+test("a trip's places are not those of the trips around it, nor guessed before they are known", () => {
+  const S = Date.parse("2026-11-26T08:00:00Z");
+  const iso = (min) => new Date(S + min * 60000).toISOString();
+  const trips = [[9, 18], [0, 6]].map(([a, b]) => ({ start: iso(a), end: iso(b) }));
+  const h = hass();
+  const key = "sensor.espace_consumption";
+  h.states = { ...h.states, [key]: { ...h.states[key], attributes: { ...h.states[key].attributes, driving: false, trip: null, trips } } };
+  const v = vehicle("espace", h);
+  const route = (rows, trip, readAt = 600) =>
+    lib.vpTripPlaces({ hass: h, t: (k) => lib.vpT(null, k), now: NOW, placesAt: S + readAt * 60000, tracks: { [v.ent.location]: rows.map(([s, min]) => ({ s, lu: S / 1000 + min * 60 })) } }, { ...trip, vehicle: v })?.route ?? null;
+  const [second, first] = trips;
+  const short = [["home", -500], ["not_home", 1], ["Office", 18]];
+  assert.deepEqual(route(short, first), ["Home", "Away"], "a stop of 3 minutes");
+  assert.deepEqual(route(short, second), ["Away", "Office"]);
+  // Read before the end of the trip, or before its position came in
+  assert.deepEqual(route([["home", -500]], second, 10), ["Home", "…"]);
+  assert.deepEqual(route([["home", -500]], second, 20), ["Home", "…"]);
+  assert.deepEqual(route([["home", -500]], second, 600), ["Home", "Home"], "a round trip");
+  // A tracker that tells its position only once parked, or lost for a while
+  assert.deepEqual(route([["home", -500], ["Office", 20]], second), ["Home", "Office"]);
+  assert.deepEqual(route([["home", -500], ["unavailable", 8], ["home", 10], ["Office", 18]], second), ["Home", "Office"]);
+});
+
+test("a trip filed by BavarianData that only touches the panel's one is not part of it", () => {
+  const v = vehicle("espace");
+  const S = Date.parse("2026-11-26T08:00:00Z");
+  const file = (a, b, from, to, kwh) => ({ start: new Date(S + a * 60000).toISOString(), end: new Date(S + b * 60000).toISOString(), start_place: { label: from }, end_place: { label: to }, consumption_kwh_per_100km: kwh });
+  const places = { espace: lib.vpFiledTrips([file(-30, 1, "Gym", "Home", 30), file(0, 20, "Home", "Office", 18)]) };
+  const trip = { start: new Date(S).toISOString(), end: new Date(S + 20 * 60000).toISOString(), vehicle: v };
+  assert.deepEqual(lib.vpTripPlaces({ hass: hass(), t: (k) => lib.vpT(null, k), now: NOW, places }, trip), { route: ["Home", "Office"], energy: 18 });
+});
+
+test("the panel left open: the places asked again when a trip ends, everything after 10 minutes, the charts first", async () => {
+  const asked = [];
+  let answer;
+  const slow = new Promise((resolve) => {
+    answer = resolve;
+  });
+  const callWS = async (m) => {
+    asked.push(m);
+    if (m.type === "history/history_during_period" && m.entity_ids.includes("device_tracker.espace_location")) await slow;
+    return m.type === "history/history_during_period" ? { "sensor.espace_mileage": history["sensor.espace_mileage"] } : {};
+  };
+  const h = hass({ user: { is_admin: true }, callWS });
+  const p = panelFor(h);
+  // The vehicles of the last render (there is no page here)
+  p._shown = p._vehicles();
+  p._historyAt = 0;
+  p._history = {};
+  const done = p._fetchHistory();
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  assert.ok(p._history["sensor.espace_mileage"], "the charts don't wait for the positions");
+  answer();
+  await done;
+  const count = () => asked.filter((m) => m.type === "history/history_during_period" && m.entity_ids.some((x) => x.startsWith("device_tracker."))).length;
+  const before = asked.length;
+  p.hass = { ...h };
+  assert.equal(asked.length, before, "nothing asked while no trip ends");
+  const key = "sensor.espace_consumption";
+  const card = h.states[key].attributes;
+  const places = count();
+  p.hass = { ...h, states: { ...h.states, [key]: { ...h.states[key], attributes: { ...card, trips: [{ ...card.trips[0], start: card.trips[0].end, end: new Date(Date.parse(card.trips[0].end) + 60000).toISOString() }, ...card.trips] } } } };
+  assert.ok(count() > places, "a trip has ended");
+  const stats = () => asked.filter((m) => m.type === "recorder/statistics_during_period").length;
+  const n = stats();
+  p._historyAt -= 11 * 60000;
+  p.hass = { ...h };
+  assert.ok(stats() > n, "after 10 minutes");
+  await new Promise((resolve) => setTimeout(resolve, 5));
+});
+
+test("the days of the charts are the right ones when the clocks change", () => {
+  const zone = process.env.TZ;
+  process.env.TZ = "Europe/Paris";
+  try {
+    for (const [month, date] of [[2, 31], [9, 28]]) {
+      const days = lib.vpDaily([], 7, new Date(2026, month, date, 12).getTime()).map((d) => [d.day.getDate(), d.day.getHours()]);
+      assert.deepEqual(days, Array.from({ length: 7 }, (_, i) => [date - 6 + i, 0]));
+    }
+  } finally {
+    if (zone === undefined) delete process.env.TZ;
+    else process.env.TZ = zone;
+  }
 });
