@@ -139,16 +139,22 @@ test("the plate: the device's name when it is a French plate, else the one typed
   assert.ok(!lib.vpPlateSvg("AB-123-CD").includes("textLength=\"32\""));
 });
 
-test("the plate of another country: its band, no department, the text as typed and centred, green for an electric Ukrainian car", () => {
+test("the plate of another country: its colours, bands and format, no department, green for an electric Ukrainian car", () => {
   const plate = (cfg) => lib.vpVehicle(hass(), { device_id: "captur", ...cfg }).plate;
   assert.equal(plate({ plate: "ab 123 cd", plate_country: "I" }), "AB 123 CD");
   assert.equal(plate({ plate: "ab 123 cd", plate_country: "F" }), "AB-123-CD");
+  for (const [code, typed, written] of [["I", "ab123cd", "AB 123 CD"], ["B", "1abc234", "1-ABC-234"], ["L", "ab1234", "AB 1234"], ["E", "1234abc", "1234 ABC"], ["P", "aa00aa", "AA-00-AA"], ["UK", "ab12cde", "AB12 CDE"], ["CH", "zh123456", "ZH 123456"], ["D", "b ab 1234", "B AB 1234"]])
+    assert.equal(plate({ plate: typed, plate_country: code }), written, code);
+  // The device's name (EF456GH), read in the country's own format
+  assert.equal(plate({ plate_country: "I" }), "EF 456 GH");
+  assert.equal(plate({ plate_country: "D" }), null);
+  assert.equal(lib.vpPlateFromName("MODEL3", "P"), null);
   assert.equal(lib.vpPlateSvg("AB-123-CD", "35", "F"), lib.vpPlateSvg("AB-123-CD", "35"));
   assert.equal(lib.vpPlateSvg("AB-123-CD", "35", "??"), lib.vpPlateSvg("AB-123-CD", "35"));
   assert.ok(lib.vpPlateSvg("AB-123-CD", "35").includes('x="260"'));
   const stars = (svg) => (svg.match(/<polygon/g) || []).length;
   const italy = lib.vpPlateSvg("AB 123 CD", "35", "I");
-  assert.ok(italy.includes(">I<") && italy.includes('x="282.5"') && !italy.includes(">35<"));
+  assert.ok(italy.includes(">I<") && italy.includes("M470 5 H511") && italy.includes('x="260"') && !italy.includes(">35<"));
   assert.equal(stars(italy), 12);
   const ukraine = lib.vpPlateSvg("AA 1234 BB", "", "UA", "1");
   assert.ok(ukraine.includes("#0057b7") && ukraine.includes("#008a3e"));
@@ -157,7 +163,11 @@ test("the plate of another country: its band, no department, the text as typed a
   assert.ok(!italy.includes("#008a3e") && !lib.vpPlateSvg("AB 123 CD", "", "I", "1").includes("#008a3e"), "green in Ukraine only");
   assert.ok(lib.vpPlateSvg("34 ABC 123", "", "TR").includes(">TR<"));
   for (const code of ["constructor", "toString", ""]) assert.equal(lib.vpPlateSvg("AB-123-CD", "35", code), lib.vpPlateSvg("AB-123-CD", "35"), code);
-  assert.ok(lib.vpPlateSvg("ZH 123456", "", "CH").includes('width="15.00" height="4.50" fill="#ffffff"'), "the Swiss cross stops short of the edges");
+  assert.ok(lib.vpPlateSvg("B AB 1234", "", "D").includes('x="282.5"'), "centred on the white area");
+  for (const code of ["L", "NL"]) assert.ok(lib.vpPlateSvg("AB 1234", "", code).includes('rx="4" fill="#ffd200"'), code);
+  assert.match(lib.vpPlateSvg("1-ABC-234", "", "B"), /fill="#a6192e"[^>]*>1-ABC-234</);
+  assert.ok(lib.vpPlateSvg("W 12345 A", "", "A").includes('fill="#c8102e"'), "Austria's stripes");
+  for (const code of ["CH", "UK"]) assert.ok(!lib.vpPlateSvg("AB 123", "", code).includes("M9 5 H50"), `${code}: no blue band`);
 });
 
 test("the plate's settings follow its country: the department in France, the electric car in Ukraine", () => {
