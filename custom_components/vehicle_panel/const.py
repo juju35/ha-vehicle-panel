@@ -1,7 +1,7 @@
 """Constants for the Vehicle Panel integration."""
 
 DOMAIN = "vehicle_panel"
-VERSION = "2.7.1"
+VERSION = "2.8.0"
 
 # Files served by the integration, and the sidebar panel (its own path, not /vehicle_panel,
 # so the frontend's panel route never shadows the files)
@@ -83,6 +83,8 @@ VEHICLE_KEYS = {
     "name": str,
     "plate": str,
     "plate_department": str,
+    "plate_country": str,
+    "plate_ev": str,
     "lease_km": int,
     "lease_months": int,
     "lease_start": str,

@@ -648,7 +648,7 @@ export class VehiclePanel extends HTMLElement {
     else if (el.dataset.g === "phone_header") this._draft.phone_header = el.value;
     else if (el.dataset.v && el.dataset.k) {
       const v = (this._draft.vehicles[el.dataset.v] ||= {});
-      v[el.dataset.k] = el.value;
+      v[el.dataset.k] = el.type === "checkbox" ? (el.checked ? "1" : "") : el.value;
     }
     this._saveState = null;
     // The name and the figures beside the groups follow, once the field is left

@@ -213,4 +213,6 @@ export const VP_STYLE = `
   label.check input { width:18px; height:18px; margin:1px 0 0; accent-color:var(--vp-accent); flex:none; }
   label.check small { display:block; font-size:12px; color:var(--vp-muted); margin-top:2px; }
   @media (max-width: 600px) { label.check { grid-column:auto; } }
+  label.cb { display:flex; align-items:center; gap:8px; align-self:center; font-size:12.5px; color:var(--vp-muted); cursor:pointer; }
+  label.cb input { width:18px; height:18px; margin:0; accent-color:var(--vp-accent); flex:none; }
 `;

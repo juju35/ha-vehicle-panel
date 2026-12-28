@@ -1,4 +1,4 @@
-import { vpTripRow } from "../src/vehicle-panel/views.js";
+import { vpSettingsTab, vpTripRow } from "../src/vehicle-panel/views.js";
 import { vpMonthly } from "../src/vehicle-panel/rich.js";
 // The sidebar panel: languages, what it finds of each vehicle, what the tabs compute and the HTML they draw.
 import assert from "node:assert/strict";
@@ -137,6 +137,42 @@ test("the plate: the device's name when it is a French plate, else the one typed
   assert.ok(svg.includes(">35<") && svg.includes('fill="#000"'), "Brittany's flag");
   assert.ok(!lib.vpPlateSvg('<b>"x', "<i>").includes("<b>"));
   assert.ok(!lib.vpPlateSvg("AB-123-CD").includes("textLength=\"32\""));
+});
+
+test("the plate of another country: its band, no department, the text as typed and centred, green for an electric Ukrainian car", () => {
+  const plate = (cfg) => lib.vpVehicle(hass(), { device_id: "captur", ...cfg }).plate;
+  assert.equal(plate({ plate: "ab 123 cd", plate_country: "I" }), "AB 123 CD");
+  assert.equal(plate({ plate: "ab 123 cd", plate_country: "F" }), "AB-123-CD");
+  assert.equal(lib.vpPlateSvg("AB-123-CD", "35", "F"), lib.vpPlateSvg("AB-123-CD", "35"));
+  assert.equal(lib.vpPlateSvg("AB-123-CD", "35", "??"), lib.vpPlateSvg("AB-123-CD", "35"));
+  assert.ok(lib.vpPlateSvg("AB-123-CD", "35").includes('x="260"'));
+  const stars = (svg) => (svg.match(/<polygon/g) || []).length;
+  const italy = lib.vpPlateSvg("AB 123 CD", "35", "I");
+  assert.ok(italy.includes(">I<") && italy.includes('x="282.5"') && !italy.includes(">35<"));
+  assert.equal(stars(italy), 12);
+  const ukraine = lib.vpPlateSvg("AA 1234 BB", "", "UA", "1");
+  assert.ok(ukraine.includes("#0057b7") && ukraine.includes("#008a3e"));
+  assert.equal(stars(ukraine), 0);
+  assert.ok(!lib.vpPlateSvg("AA 1234 BB", "", "UA").includes("#008a3e"));
+  assert.ok(!italy.includes("#008a3e") && !lib.vpPlateSvg("AB 123 CD", "", "I", "1").includes("#008a3e"), "green in Ukraine only");
+  assert.ok(lib.vpPlateSvg("34 ABC 123", "", "TR").includes(">TR<"));
+  for (const code of ["constructor", "toString", ""]) assert.equal(lib.vpPlateSvg("AB-123-CD", "35", code), lib.vpPlateSvg("AB-123-CD", "35"), code);
+  assert.ok(lib.vpPlateSvg("ZH 123456", "", "CH").includes('width="15.00" height="4.50" fill="#ffffff"'), "the Swiss cross stops short of the edges");
+});
+
+test("the plate's settings follow its country: the department in France, the electric car in Ukraine", () => {
+  const draw = (cfg) => {
+    const h = hass({ user: { is_admin: true } });
+    const v = lib.vpVehicle(h, { device_id: "captur", plate: "AA 1234 BB", plate_department: "35", ...cfg });
+    return vpSettingsTab({ hass: h, lang: "en", t: (k) => lib.vpT(null, k), settings, vehicles: [v], uid: "t" });
+  };
+  const shown = (html) => ["plate_department", "plate_ev"].filter((k) => html.includes(`data-k="${k}"`));
+  const summary = (html) => /<summary><b>Name and plate<\/b><span>([^<]*)/.exec(html)[1];
+  assert.deepEqual(shown(draw({})), ["plate_department"]);
+  assert.equal(summary(draw({})), "AA 1234 BB · 35");
+  assert.deepEqual(shown(draw({ plate_country: "UA" })), ["plate_ev"]);
+  assert.equal(summary(draw({ plate_country: "UA" })), "AA 1234 BB · UA");
+  assert.deepEqual(shown(draw({ plate_country: "I" })), []);
 });
 
 test("each car's fuel and the entities of a fuel (SP95 is not SP95-E10)", () => {

@@ -193,6 +193,8 @@
   "action_failed": "Non ha funzionato: controlla l’integrazione.",
   "s_plate": "Targa",
   "s_plate_department": "Dipartimento sulla targa",
+  "s_plate_country": "Paese sulla targa",
+  "s_plate_ev": "Veicolo elettrico (targa verde)",
   "s_extra_km": "Prezzo del km in più",
   "s_charger": "Wallbox di casa",
   "tab_map": "Mappa",

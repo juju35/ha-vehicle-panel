@@ -324,7 +324,7 @@ const VP_HEADS = {
     return {
       status: null,
       sub: vpJoin(ctx.t("vehicles_count", { n: cars.length }), cars.map((v) => v.name).join(", ")),
-      scene: { name: (plate || cars[0])?.name || "", plate: plate?.plate, department: plate?.cfg.plate_department },
+      scene: { name: (plate || cars[0])?.name || "", plate: plate?.plate, department: plate?.cfg.plate_department, country: plate?.cfg.plate_country, ev: plate?.cfg.plate_ev },
     };
   },
 };

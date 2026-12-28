@@ -193,6 +193,8 @@
   "action_failed": "Cela n’a pas fonctionné : vérifiez l’intégration.",
   "s_plate": "Plaque",
   "s_plate_department": "Département de la plaque",
+  "s_plate_country": "Pays sur la plaque",
+  "s_plate_ev": "Véhicule électrique (plaque verte)",
   "s_extra_km": "Prix d’un km supplémentaire",
   "s_charger": "Borne de recharge",
   "tab_map": "Carte",

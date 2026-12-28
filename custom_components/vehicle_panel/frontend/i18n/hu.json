@@ -193,6 +193,8 @@
   "action_failed": "Nem sikerült: ellenőrizze az integrációt.",
   "s_plate": "Rendszám",
   "s_plate_department": "Megye a rendszámon",
+  "s_plate_country": "Ország a rendszámon",
+  "s_plate_ev": "Elektromos jármű (zöld rendszám)",
   "s_extra_km": "Egy többlet-km ára",
   "s_charger": "Otthoni töltő",
   "tab_map": "Térkép",

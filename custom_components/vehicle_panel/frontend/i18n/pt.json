@@ -193,6 +193,8 @@
   "action_failed": "Não funcionou: verifique a integração.",
   "s_plate": "Matrícula",
   "s_plate_department": "Departamento da matrícula",
+  "s_plate_country": "País na matrícula",
+  "s_plate_ev": "Veículo elétrico (matrícula verde)",
   "s_extra_km": "Preço do km extra",
   "s_charger": "Carregador doméstico",
   "tab_map": "Mapa",

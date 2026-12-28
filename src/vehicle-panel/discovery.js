@@ -173,7 +173,7 @@ export const vpVehicle = (hass, cfg) => {
     cfg,
     name: cfg.name || device.name_by_user || device.name || id,
     // The plate typed in the settings (a French one gets its dashes), else the device's name when it is a French plate
-    plate: cfg.plate ? vpPlateOption(cfg.plate) : vpPlateFormat(device.name) || vpPlateFormat(device.name_by_user),
+    plate: cfg.plate ? vpPlateOption(cfg.plate, cfg.plate_country) : vpPlateFormat(device.name) || vpPlateFormat(device.name_by_user),
     model: [device.manufacturer, device.model].filter(Boolean).join(" "),
     ent,
     tyres,

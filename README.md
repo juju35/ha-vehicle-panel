@@ -71,7 +71,7 @@ Pick your cars once: the panel finds their entities by itself, whatever the inte
 - **Fuel** (with Carburants France): the map of the stations, with the logo and the price of each, a search by town or around you, and the details of a station on a tap; the price totem of the Carburants France card with the cheapest price of every fuel followed, where to find it and the way there; the stations of a fuel with their brand, opening hours, distance, 30-day price line, shortages and directions; the best price against the month; the target price; what each car's fill-up costs and the nearest open station
 - **Maintenance**: the vehicle tasks of the Maintenance integration with **Done**, the next service of Vehicle Consumption with **Log**, and each car's tyre pressures around the car seen from above, a low one flagged
 - **Lease** (LOA), only the cars with a contract (the tab is hidden without one): the gap to the pace, kilometres left this month and per month to the end, the projection at the recent pace, the excess cost, and the mileage drawn against the contract
-- **Settings**: a name, plate and its department, lease contract and price of an extra km, tank, picture (the integration's, one of the 456 cars of the [catalogue](#catalogue) or your own) and optional devices (consumption, data plan, home charger) per car, the low range alert and whether the location and the trips are for administrators only, saved for every user (administrators only)
+- **Settings**: a name, plate with its country and department, lease contract and price of an extra km, tank, picture (the integration's, one of the 456 cars of the [catalogue](#catalogue) or your own) and optional devices (consumption, data plan, home charger) per car, the low range alert and whether the location and the trips are for administrators only, saved for every user (administrators only)
 - Several vehicles, of different brands, side by side
 - Automatic entity discovery from the device, for [18 car integrations](#supported-integrations) (whatever the entity IDs or the Home Assistant language)
 - English, French, German, Spanish, Serbian (Cyrillic and Latin), Italian, Dutch, European Portuguese, Polish, Romanian, Danish, Swedish, Bulgarian, Russian, Ukrainian, Hungarian, Slovak, Czech, Slovenian, Latvian and Greek, follows the Home Assistant language
@@ -183,8 +183,10 @@ The vehicles, the fuel stations, the maintenance entities and the low range aler
 | Setting | What it does |
 |---|---|
 | Name | The name shown in the panel (default: the device's name) |
-| Plate | The plate drawn on the car's tile like the real one (EU band, department); default: the device's name when it is a French registration (`GW782EN` → `GW-782-EN`). Any other registration is shown as typed |
-| Department on the plate | The department on the right band, e.g. `35`; those of Brittany, Occitania, Île-de-France, Provence, Corsica and Burgundy get their traditional regional emblem |
+| Plate | The plate drawn on the car's tile like the real one (EU band, department); default: the device's name when it is a French registration (`GW782EN` → `GW-782-EN`). Any other registration, or one of another country, is shown as typed |
+| Country on the plate | The band on the left: the twelve stars and the code for an EU country, else its flag (when it is stripes or a cross) or the code alone. Default: France, the only one with a department band |
+| Electric vehicle (green plate) | With Ukraine as the country: the registration in green, as on the plates of electric cars there (off by default) |
+| Department on the plate | For a French plate, the department on the right band, e.g. `35`; those of Brittany, Occitania, Île-de-France, Provence, Corsica and Burgundy get their traditional regional emblem |
 | Contract mileage, duration, start and mileage at the start | The lease contract the Lease tab follows (Vehicle Consumption's lease, when it has one, comes first) |
 | Price of an extra km | The excess cost of the projected kilometres over the contract |
 | Tank | The tank capacity in litres: the fuel level from the fuel quantity, and the cost of a full tank |

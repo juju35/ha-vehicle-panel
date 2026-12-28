@@ -6,7 +6,7 @@ import { vpEsc, vpFmt, vpKm, vpName, vpNum, vpRelative, vpState } from "./core.j
 import { vpVehiclePicture } from "./catalogue.js";
 import { vpLevel, vpLocked, vpRange, vpStatus, vpWhere } from "./model.js";
 import { vpAllTrips, vpBest, vpCanDone, vpCard, vpCarFuel, vpCheapestFor, vpChecks, vpDirections, vpDriving, vpFuelData, vpUsesEnergy, vpWeek } from "./rich.js";
-import { vpPlateSvg } from "./plate.js";
+import { vpPlateCountry, vpPlateSvg, VP_COUNTRIES, VP_COUNTRY_OPTIONS } from "./plate.js";
 import { vpTileScene } from "./scene.js";
 
 export const VP_ICON_CAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 16v-4l2-5h14l2 5v4Z"/><circle cx="7" cy="16" r="2"/><circle cx="17" cy="16" r="2"/></svg>';
@@ -112,7 +112,7 @@ export const vpVehicleTile = (ctx, v) => {
   acts.push(...vpExtras(ctx,v));
   return `<div class="c veh" data-vehicle="${vpEsc(v.id)}">
     <div class="scene ${ctx.night ? "night" : ""}">${vpTileScene(vpVehiclePicture(hass, v), `${ctx.uid}-${vpEsc(v.id)}`)}</div>
-    <div class="vrow">${vpLogo(hass,v)}<div class="n" ${vpGesture(v)}>${vpEsc(v.name)}</div>${v.plate ? vpPlateSvg(v.plate, v.cfg.plate_department) : ""}</div>
+    <div class="vrow">${vpLogo(hass,v)}<div class="n" ${vpGesture(v)}>${vpEsc(v.name)}</div>${v.plate ? vpPlateSvg(v.plate, v.cfg.plate_department, v.cfg.plate_country, v.cfg.plate_ev) : ""}</div>
     <div class="vbody">
       ${v.cfg.style === "compact" ? "" : vpChips(ctx, v)}
       ${range != null ? `<div class="r" style="justify-content:flex-start;align-items:baseline;gap:6px"><span class="big">${vpFmt(range, lang)}</span><span class="m">${vpEsc(t("range"))}</span></div>` : ""}
@@ -240,7 +240,8 @@ export const vpSettingsTab = (ctx) => {
     .map((id) => [id, hass.states[id].attributes?.friendly_name || id]);
   const field = (v, key, label, type = "number", extra = "") =>
     `<label class="f">${vpEsc(t(label))}<input type="${type}" ${type === "number" ? 'min="0" inputmode="decimal"' : ""} ${extra} data-v="${vpEsc(v.id)}" data-k="${key}" value="${vpEsc(v.cfg[key] ?? "")}"></label>`;
-  const select = (v, key, label, list) => `<label class="f">${vpEsc(t(label))}<select data-v="${vpEsc(v.id)}" data-k="${key}">${vpOptions(list, v.cfg[key], t("s_auto"))}</select></label>`;
+  const select = (v, key, label, list, none = t("s_auto")) => `<label class="f">${vpEsc(t(label))}<select data-v="${vpEsc(v.id)}" data-k="${key}">${vpOptions(list, v.cfg[key], none)}</select></label>`;
+  const check = (v, key, label) => `<label class="cb"><input type="checkbox" data-v="${vpEsc(v.id)}" data-k="${key}"${v.cfg[key] ? " checked" : ""}><span>${vpEsc(t(label))}</span></label>`;
   // A home charger: a device with an entity of an EV charger integration, or any device with a charging sensor
   const chargers = devicesOf((e) => /charg|wallbox|easee|zaptec|ocpp|go_e|tesla_wall|ohme|myenergi|alfen|peblar/.test(`${e.platform} ${e.translation_key || ""}`));
   const choices = (domain, dc) => Object.entries(hass.states)
@@ -260,15 +261,20 @@ export const vpSettingsTab = (ctx) => {
     `<details class="sgroup" name="${vpEsc(ctx.uid)}-sg"><summary><b>${vpEsc(title)}</b><span>${vpEsc(sum.filter(Boolean).join(" · "))}</span></summary><div class="form">${fields.join("")}</div></details>`;
   const card = (v) => {
     const c = v.cfg;
+    const french = vpPlateCountry(c.plate_country) === "F";
     const unit = (key, u) => (c[key] != null && c[key] !== "" ? `${vpFmt(Number(c[key]), ctx.lang, 1)} ${u}` : "");
     const nameOf = (id) => hass.states[id]?.attributes?.friendly_name || hass.devices?.[id]?.name_by_user || hass.devices?.[id]?.name || "";
     return `<div class="c" data-vehicle="${vpEsc(v.id)}">
       ${v.missing ? `<div class="h"><b>${vpEsc(v.id)}</b></div><div class="note">${vpEsc(t("vehicle_missing"))}</div>` : `<vehicle-panel-picture data-vehicle="${vpEsc(v.id)}"></vehicle-panel-picture>`}
       <div>${[
-        group(t("sg_identity"), [v.plate || c.plate, c.plate_department], [
+        group(t("sg_identity"), [v.plate || c.plate, french ? c.plate_department : c.plate_country], [
           field(v, "name", "s_name", "text"),
           field(v, "plate", "s_plate", "text", 'maxlength="12" autocapitalize="characters"'),
-          field(v, "plate_department", "s_plate_department", "text", 'maxlength="3" autocapitalize="characters"'),
+          select(v, "plate_country", "s_plate_country", VP_COUNTRY_OPTIONS, VP_COUNTRIES.F.name),
+          // Only France has a department band
+          french ? field(v, "plate_department", "s_plate_department", "text", 'maxlength="3" autocapitalize="characters"') : "",
+          // Only Ukraine writes the registration of an electric car in green
+          c.plate_country === "UA" ? check(v, "plate_ev", "s_plate_ev") : "",
         ]),
         group(t("tab_lease"), [c.lease_months ? new Intl.NumberFormat(ctx.lang, { style: "unit", unit: "month", unitDisplay: "long" }).format(c.lease_months) : "", unit("lease_km", "km")], [
           field(v, "lease_km", "s_lease_km"),

@@ -435,7 +435,7 @@ const hkSettings = (d, n) => {
       d.name ? hkR(104, 0, 60, 10, k("#dce9f8", "#152848")) + hkT(134, 8, 8.4, ink, d.name, { max: 54 }) : "",
       hkTile(300, 6, 104, 68, n) + slider(19, 0.35, "#1c7ed6") + slider(36, 0.7, "#2f9e44") + slider(53, 0.5, "#f08c00"),
       hkA("hk-spin", hkIcon("settings", 454, 28, 50, k("#4a6fa3", "#8fb2e6"))) + hkA("hk-spin hk-back", hkIcon("settings", 487, 53, 28, k("#7f9cc4", "#5f80b3"))),
-      d.plate ? vpPlateSvg(d.plate, d.department).replace('<svg class="plate"', '<svg x="414" y="60" width="78" height="16.5"') : "",
+      d.plate ? vpPlateSvg(d.plate, d.department, d.country, d.ev).replace('<svg class="plate"', '<svg x="414" y="60" width="78" height="16.5"') : "",
     ].join(""),
   };
 };

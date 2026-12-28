@@ -193,6 +193,8 @@
   "action_failed": "Neizdevās: pārbaudiet integrāciju.",
   "s_plate": "Numura zīme",
   "s_plate_department": "Departaments uz numura zīmes",
+  "s_plate_country": "Valsts uz numura zīmes",
+  "s_plate_ev": "Elektromobilis (zaļa numura zīme)",
   "s_extra_km": "Papildu km cena",
   "s_charger": "Mājas uzlādes stacija",
   "tab_map": "Karte",
