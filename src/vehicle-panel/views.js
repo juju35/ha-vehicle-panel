@@ -3,7 +3,7 @@
 // fetched for the charts, the language (lang) and its strings (t). The other tabs are in tabs.js.
 import { vpLogo, vpServices, vpGesture, vpGauges, vpExtras } from "./features.js";
 import { vpEsc, vpFmt, vpKm, vpName, vpNum, vpRelative, vpState } from "./core.js";
-import { vpPictureUrl } from "./discovery.js";
+import { vpVehiclePicture } from "./catalogue.js";
 import { vpLevel, vpLocked, vpRange, vpStatus, vpWhere } from "./model.js";
 import { vpAllTrips, vpBest, vpCanDone, vpCard, vpCarFuel, vpCheapestFor, vpChecks, vpDirections, vpDriving, vpFuelData, vpUsesEnergy, vpWeek } from "./rich.js";
 import { vpPlateSvg } from "./plate.js";
@@ -111,7 +111,7 @@ export const vpVehicleTile = (ctx, v) => {
   }
   acts.push(...vpExtras(ctx,v));
   return `<div class="c veh" data-vehicle="${vpEsc(v.id)}">
-    <div class="scene ${ctx.night ? "night" : ""}">${vpTileScene(vpPictureUrl(hass, v.picture), `${ctx.uid}-${vpEsc(v.id)}`)}</div>
+    <div class="scene ${ctx.night ? "night" : ""}">${vpTileScene(vpVehiclePicture(hass, v), `${ctx.uid}-${vpEsc(v.id)}`)}</div>
     <div class="vrow">${vpLogo(hass,v)}<div class="n" ${vpGesture(v)}>${vpEsc(v.name)}</div>${v.plate ? vpPlateSvg(v.plate, v.cfg.plate_department) : ""}</div>
     <div class="vbody">
       ${v.cfg.style === "compact" ? "" : vpChips(ctx, v)}
@@ -224,7 +224,10 @@ export const vpOverview = (ctx) => {
 const vpOptions = (list, current, autoLabel) =>
   `<option value="">${vpEsc(autoLabel)}</option>${list.map(([value, label]) => `<option value="${vpEsc(value)}" ${value === current ? "selected" : ""}>${vpEsc(label)}</option>`).join("")}`;
 
-/** The Settings tab: each vehicle's name, plate, lease, tank and optional devices, and the low range alert. */
+/**
+ * The Settings tab: the list of the vehicles, and the one chosen (or the general settings) beside it: its picture, name,
+ * plate, lease, tank and optional devices.
+ */
 export const vpSettingsTab = (ctx) => {
   const { hass, t } = ctx;
   if (!hass.user?.is_admin) return `<div class="c"><div class="note">${vpEsc(t("admin_only"))}</div></div>`;
@@ -243,36 +246,69 @@ export const vpSettingsTab = (ctx) => {
   const choices = (domain, dc) => Object.entries(hass.states)
     .filter(([id, state]) => id.startsWith(domain + ".") && (!dc || dc.includes(state.attributes?.device_class)))
     .map(([id, state]) => [id, state.attributes?.friendly_name || id]);
-  const forms = ctx.vehicles
-    .map(
-      (v) => `<div class="c"><div class="h"><b>${vpEsc(v.missing ? v.id : v.name)}</b><span>${vpEsc(v.model || "")}</span></div><div class="form">
-      ${field(v, "name", "s_name", "text")}${field(v, "plate", "s_plate", "text", 'maxlength="12" autocapitalize="characters"')}${field(v, "plate_department", "s_plate_department", "text", 'maxlength="3" autocapitalize="characters"')}
-      ${field(v, "lease_km", "s_lease_km")}${field(v, "lease_months", "s_lease_months")}
-      ${field(v, "lease_start", "s_lease_start", "date")}
-      ${field(v, "lease_start_km", "s_lease_start_km")}${field(v, "extra_km_price", "s_extra_km", "number", 'step="0.01"')}${field(v, "tank_l", "s_tank")}
-      ${select(v, "picture_entity", "s_picture", images)}
-      ${select(v, "consumption_device", "s_consumption", devicesOf((e) => e.platform === "vehicle_consumption"))}
-      ${select(v, "data_device", "s_data", devicesOf((e) => e.platform === "orange_internet_on_the_move"))}
-      ${select(v, "charger_device", "s_charger", chargers)}
-      ${field(v,"tyre_limit","s_limit","number",'step="0.1" placeholder="1.9"')}
-      ${select(v,"style","s_style",[["compact",t("compact")],["hide",t("s_hide")]])}
-      ${field(v,"actions","s_actions","text")}${field(v,"tap","s_tap","text")}${field(v,"hold","s_hold","text")}
-      </div><div class="cap">${vpEsc(t("tab_garage"))}</div><div class="form">
-      ${select(v,"bay","s_bay",choices("binary_sensor"))}${select(v,"door","s_door",[...choices("cover"),...choices("binary_sensor",["garage_door","door","opening"])])}
-      ${select(v,"light","s_light",choices("light"))}${select(v,"temp","s_temp",choices("sensor",["temperature"]))}
-      ${select(v,"motion","s_motion",choices("binary_sensor",["motion","occupancy"]))}${select(v,"co","s_co",choices("sensor",["carbon_monoxide"]))}
-      ${field(v,"co_limit","s_alert","number",'placeholder="35"')}
-    </div></div>`,
-    )
+  const chosen = ctx.vehicles.find((v) => v.id === ctx.settingsOf) || ctx.vehicles[0];
+  const general = !chosen || ctx.settingsOf === "general";
+  const save = `<div class="acts"><button class="btn accent" data-save>${vpEsc(ctx.saveState ? t(ctx.saveState) : t("save"))}</button></div>`;
+  const list = ctx.vehicles
+    .map((v) => {
+      const img = v.missing ? null : vpVehiclePicture(hass, v);
+      return `<button class="sveh" data-sveh="${vpEsc(v.id)}" aria-pressed="${!general && v === chosen}"><span class="shot">${img ? `<img src="${vpEsc(img)}" alt="">` : VP_ICON_CAR}</span><span class="txt"><b>${vpEsc(v.missing ? v.id : v.name)}</b><span>${vpEsc(v.model || "")}</span></span></button>`;
+    })
     .join("");
-  return `<div class="h"><b>${vpEsc(t("settings_vehicles"))}</b></div>${forms}
-    <div class="c"><div class="h"><b>${vpEsc(t("settings_general"))}</b></div><div class="form">
+  // Folded groups, one open at a time (name), with what is set in them on the right
+  const group = (title, sum, fields) =>
+    `<details class="sgroup" name="${vpEsc(ctx.uid)}-sg"><summary><b>${vpEsc(title)}</b><span>${vpEsc(sum.filter(Boolean).join(" · "))}</span></summary><div class="form">${fields.join("")}</div></details>`;
+  const card = (v) => {
+    const c = v.cfg;
+    const unit = (key, u) => (c[key] != null && c[key] !== "" ? `${vpFmt(Number(c[key]), ctx.lang, 1)} ${u}` : "");
+    const nameOf = (id) => hass.states[id]?.attributes?.friendly_name || hass.devices?.[id]?.name_by_user || hass.devices?.[id]?.name || "";
+    return `<div class="c" data-vehicle="${vpEsc(v.id)}">
+      ${v.missing ? `<div class="h"><b>${vpEsc(v.id)}</b></div><div class="note">${vpEsc(t("vehicle_missing"))}</div>` : `<vehicle-panel-picture data-vehicle="${vpEsc(v.id)}"></vehicle-panel-picture>`}
+      <div>${[
+        group(t("sg_identity"), [v.plate || c.plate, c.plate_department], [
+          field(v, "name", "s_name", "text"),
+          field(v, "plate", "s_plate", "text", 'maxlength="12" autocapitalize="characters"'),
+          field(v, "plate_department", "s_plate_department", "text", 'maxlength="3" autocapitalize="characters"'),
+        ]),
+        group(t("tab_lease"), [c.lease_months ? new Intl.NumberFormat(ctx.lang, { style: "unit", unit: "month", unitDisplay: "long" }).format(c.lease_months) : "", unit("lease_km", "km")], [
+          field(v, "lease_km", "s_lease_km"),
+          field(v, "lease_months", "s_lease_months"),
+          field(v, "lease_start", "s_lease_start", "date"),
+          field(v, "lease_start_km", "s_lease_start_km"),
+          field(v, "extra_km_price", "s_extra_km", "number", 'step="0.01"'),
+        ]),
+        group(t("sg_energy"), [unit("tank_l", "L"), unit("tyre_limit", "bar")], [field(v, "tank_l", "s_tank"), field(v, "tyre_limit", "s_limit", "number", 'step="0.1" placeholder="1.9"')]),
+        group(t("sg_devices"), [nameOf(c.consumption_device), nameOf(c.data_device), nameOf(c.charger_device)], [
+          select(v, "picture_entity", "s_picture", images),
+          select(v, "consumption_device", "s_consumption", devicesOf((e) => e.platform === "vehicle_consumption")),
+          select(v, "data_device", "s_data", devicesOf((e) => e.platform === "orange_internet_on_the_move")),
+          select(v, "charger_device", "s_charger", chargers),
+        ]),
+        group(t("tab_garage"), [nameOf(c.door), nameOf(c.bay)], [
+          select(v, "bay", "s_bay", choices("binary_sensor")),
+          select(v, "door", "s_door", [...choices("cover"), ...choices("binary_sensor", ["garage_door", "door", "opening"])]),
+          select(v, "light", "s_light", choices("light")),
+          select(v, "temp", "s_temp", choices("sensor", ["temperature"])),
+          select(v, "motion", "s_motion", choices("binary_sensor", ["motion", "occupancy"])),
+          select(v, "co", "s_co", choices("sensor", ["carbon_monoxide"])),
+          field(v, "co_limit", "s_alert", "number", 'placeholder="35"'),
+        ]),
+        group(t("sg_display"), [c.style ? t(c.style === "hide" ? "s_hide" : "compact") : ""], [
+          select(v, "style", "s_style", [["compact", t("compact")], ["hide", t("s_hide")]]),
+          field(v, "actions", "s_actions", "text"),
+          field(v, "tap", "s_tap", "text"),
+          field(v, "hold", "s_hold", "text"),
+        ]),
+      ].join("")}</div>${save}</div>`;
+  };
+  const common = () => `<div class="c" data-vehicle="general"><div class="h"><b>${vpEsc(t("settings_general"))}</b></div><div class="form">
       <label class="f">${vpEsc(t("s_low_range"))}<input type="number" min="0" max="2000" data-g="low_range" value="${vpEsc(ctx.settings.low_range)}"></label>
       <label class="f">${vpEsc(t("phone_header"))}<select data-g="phone_header">${["normal", "tall"].map((k) => `<option value="${k}"${k === (ctx.settings.phone_header || "normal") ? " selected" : ""}>${vpEsc(t(`phone_${k}`))}</option>`).join("")}</select></label>
       <label class="check"><input type="checkbox" data-g="location_admins_only" ${ctx.settings.location_admins_only ? "checked" : ""}><span>${vpEsc(t("s_location_admins"))}<small>${vpEsc(t("s_location_admins_hint"))}</small></span></label>
-      <label class="check"><input type="checkbox" data-g="trips_admins_only" ${ctx.settings.trips_admins_only ? "checked" : ""}><span>${vpEsc(t("s_trips_admins"))}<small>${vpEsc(t("s_trips_admins_hint"))}</small></span></label></div>
-      <div class="note">${vpEsc(t("pick_vehicles"))}</div>
-      <div class="acts"><button class="btn accent" data-save>${vpEsc(ctx.saveState ? t(ctx.saveState) : t("save"))}</button></div></div>`;
+      <label class="check"><input type="checkbox" data-g="trips_admins_only" ${ctx.settings.trips_admins_only ? "checked" : ""}><span>${vpEsc(t("s_trips_admins"))}<small>${vpEsc(t("s_trips_admins_hint"))}</small></span></label></div>${save}</div>`;
+  return `<div class="sgrid"><div class="c slist"><div class="h"><b>${vpEsc(t("settings_vehicles"))}</b></div>${list}
+      <button class="btn" data-sveh="general" aria-pressed="${general}">${vpEsc(t("settings_general"))}</button>
+      <div class="note s">${vpEsc(t("pick_vehicles"))}</div></div>${general ? common() : card(chosen)}</div>`;
 };
 
 /** The header's status: unlocked first, then low range, then all locked; the worst tone for the pill. */

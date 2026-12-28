@@ -3,7 +3,8 @@ import { vpAtlas, VpCarMap, VP_EXTRA_STYLE } from "./atlas.js";
 import { VpStationsMap } from "./stations-map.js";
 import { vpCharging, vpGarage, vpHasGarage, vpIsEV, vpRunExtra, vpCSV } from "./features.js";
 import { VEHICLE_PANEL_VERSION, VP_TABS, vpName, vpEsc, vpKm, vpLang, vpNum, vpLoadStrings, vpT } from "./core.js";
-import { vpVehicle } from "./discovery.js";
+import { vpPictureUrl, vpVehicle } from "./discovery.js";
+import { vpDrawingListeners } from "./catalogue.js";
 import { vpCard, vpFuelData, vpLeaseInfo, vpPriceSensor, vpService, vpStationsFor } from "./rich.js";
 import { vpMorph } from "./morph.js";
 import { vpHeader } from "./header.js";
@@ -130,11 +131,13 @@ export class VehiclePanel extends HTMLElement {
       this.shadowRoot.addEventListener("click", (ev) => this._onClick(ev));
       // A brand's logo in the list of stations that does not load: its initial instead (error does not bubble)
       this.shadowRoot.addEventListener("error", (ev) => {
+        if (ev.target.matches?.(".sveh img")) ev.target.style.visibility = "hidden";
         if (!ev.target.matches?.("img.logo")) return;
         vpFailedLogos.add(ev.target.getAttribute("src"));
         this._render();
       }, true);
       this.shadowRoot.addEventListener("input", (ev) => this._onInput(ev));
+      this.shadowRoot.addEventListener("picture-changed", (ev) => this._onPicture(ev.target.dataset.vehicle, ev.detail.value));
       this.shadowRoot.addEventListener("change", (ev) => this._onInput(ev));
       this.shadowRoot.addEventListener("keydown", (ev) => {
         if(ev.target.dataset?.act==="gesture" && ["Enter"," "].includes(ev.key)){ev.preventDefault();this._act(ev.target);}
@@ -261,6 +264,7 @@ export class VehiclePanel extends HTMLElement {
       uid: this._uid,
       pressed: this._pressed,
       saveState: this._saveState,
+      settingsOf: this._settingsOf,
       stats: this._stats || {},
       period: this._period || 0,
       base: this._base || "ha",
@@ -274,6 +278,13 @@ export class VehiclePanel extends HTMLElement {
   }
 
   connectedCallback() {
+    // A drawing of the catalogue is there: the tiles, the bar, the map and the list of the settings show it
+    this._onDrawing ||= () => {
+      this._settingsDirty = true;
+      this._sig = null;
+      this._render();
+    };
+    vpDrawingListeners.add(this._onDrawing);
     this._subscribe();
     if (!this._fold && this.shadowRoot?.querySelector?.(".banner")) {
       this._attachFold();
@@ -282,6 +293,7 @@ export class VehiclePanel extends HTMLElement {
   }
 
   disconnectedCallback() {
+    vpDrawingListeners.delete(this._onDrawing);
     this._unsub?.then((unsub) => unsub()).catch(() => {});
     this._unsub = null;
     clearTimeout(this._holdTimer);
@@ -372,8 +384,36 @@ export class VehiclePanel extends HTMLElement {
       const dialog = this.shadowRoot.querySelector?.(".dialog");
       if (dialog && !dialog.contains(this.shadowRoot.activeElement)) dialog.querySelector("[data-autofocus]")?.focus();
     }
+    this._setupPicture();
     if (this._map || this.shadowRoot.querySelector?.(".vp-map:not(.stations)")) (this._map ||= new VpCarMap(this)).show(ctx);
     if (this._stationsMap || this.shadowRoot.querySelector?.(".vp-map.stations")) (this._stationsMap ||= new VpStationsMap(this)).show(ctx);
+  }
+
+  /** The picture part of the vehicle shown in the Settings tab. */
+  _setupPicture() {
+    const el = this.shadowRoot.querySelector?.("vehicle-panel-picture");
+    const v = el?.setup && this._vehicle(el.dataset.vehicle);
+    if (!v || v.missing) return;
+    const { image, car, paint } = v.cfg;
+    el.hass = this._hass;
+    el.setup({
+      t: (key) => this._t(key),
+      lang: this._lang(),
+      device: this._hass.devices[v.id],
+      name: v.name,
+      auto: vpPictureUrl(this._hass, v.picture),
+      value: image ? { image } : car ? { car, ...(paint ? { paint } : {}) } : {},
+    });
+  }
+
+  /** Another picture: kept with the other changes, until they are saved. */
+  _onPicture(id, value) {
+    this._draft ||= { vehicles: {} };
+    this._draft.vehicles[id] = { ...this._draft.vehicles[id], image: "", car: "", paint: "", ...value };
+    this._saveState = null;
+    this._settingsDirty = true;
+    this._sig = null;
+    this._render();
   }
 
   _body(ctx, tab) {
@@ -408,12 +448,16 @@ export class VehiclePanel extends HTMLElement {
 
   _onClick(ev) {
     const path = ev.composedPath();
-    const el = path.find((n) => n?.dataset && (n.dataset.period || n.dataset.base || n.dataset.tab || n.dataset.act || n.dataset.save !== undefined || n.dataset.cveh || n.dataset.metric || n.dataset.fuel || n.dataset.mfuel || n.dataset.stop !== undefined));
+    const el = path.find((n) => n?.dataset && (n.dataset.period || n.dataset.base || n.dataset.tab || n.dataset.act || n.dataset.save !== undefined || n.dataset.cveh || n.dataset.metric || n.dataset.fuel || n.dataset.mfuel || n.dataset.stop !== undefined || n.dataset.sveh));
     if (!el || el.dataset.stop !== undefined) return;
     if (el.dataset.period) return this._set("_period",Number(el.dataset.period));
     if (el.dataset.base) return this._set("_base",el.dataset.base);
     if (el.dataset.tab) return this._go(el.dataset.tab);
     if (el.dataset.save !== undefined) return this._save();
+    if (el.dataset.sveh) {
+      this._settingsDirty = true;
+      return this._set("_settingsOf", el.dataset.sveh);
+    }
     if (el.dataset.cveh) return this._set("_cveh", el.dataset.cveh);
     if (el.dataset.metric) return this._set("_metric", el.dataset.metric);
     if (el.dataset.mfuel) return this._set("_mapFuel", el.dataset.mfuel);
@@ -606,6 +650,12 @@ export class VehiclePanel extends HTMLElement {
       v[el.dataset.k] = el.value;
     }
     this._saveState = null;
+    // The name and the figures beside the groups follow, once the field is left
+    if (ev.type === "change" && el.dataset.k) {
+      this._settingsDirty = true;
+      this._sig = null;
+      this._render();
+    }
   }
 
   /** The draft merged into the settings and sent; the panel follows the saved settings. */

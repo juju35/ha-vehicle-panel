@@ -8,7 +8,7 @@ import { vpGauges } from "./features.js";
 import { vpMorph } from "./morph.js";
 import { vpRange, vpWhere } from "./model.js";
 import { vpSeg } from "./tabs.js";
-import { vpPictureUrl } from "./discovery.js";
+import { vpVehiclePicture } from "./catalogue.js";
 export const VP_EXTRA_STYLE = `
 .equipment{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start;max-width:1060px;width:100%;margin:auto}
 @media(max-width:720px){.equipment .minis{grid-template-columns:repeat(2,minmax(0,1fr))}.equipment .mini b{font-size:15px}.equipment{grid-template-columns:minmax(0,1fr)}}
@@ -360,7 +360,7 @@ export class VpCarMap {
       // Cars parked at the same place: one pin above the other
       const n = stack.get(String(at)) || 0;
       stack.set(String(at), n + 1);
-      const photo = vpPictureUrl(hass, v.picture);
+      const photo = vpVehiclePicture(hass, v);
       const km = vpRange(hass, v);
       const html = `<div class="pin ${n ? "" : "tip"}" style="--up:${n * 42}px" title="${vpEsc(v.name)}">${photo ? `<img src="${vpEsc(photo)}" alt="">` : VP_ICON_CAR}<span><b>${vpEsc(v.name)}</b>${km == null ? "" : `${vpFmt(km, lang)} km`}</span></div>`;
       let m = old.get(v.id);

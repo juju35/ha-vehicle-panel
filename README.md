@@ -7,6 +7,7 @@
 [![Lint](https://github.com/juju35/ha-vehicle-panel/actions/workflows/lint.yml/badge.svg)](https://github.com/juju35/ha-vehicle-panel/actions/workflows/lint.yml)
 [![Release](https://img.shields.io/github/v/release/juju35/ha-vehicle-panel)](https://github.com/juju35/ha-vehicle-panel/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/juju35/ha-vehicle-panel/blob/main/LICENSE)
+[![jsDelivr](https://data.jsdelivr.com/v1/package/gh/juju35/vehicle-images/badge)](https://www.jsdelivr.com/package/gh/juju35/vehicle-images)
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/julienstep9)
 <!-- ha-marketplace:exclude-end -->
 
@@ -70,7 +71,7 @@ Pick your cars once: the panel finds their entities by itself, whatever the inte
 - **Fuel** (with Carburants France): the map of the stations, with the logo and the price of each, a search by town or around you, and the details of a station on a tap; the price totem of the Carburants France card with the cheapest price of every fuel followed, where to find it and the way there; the stations of a fuel with their brand, opening hours, distance, 30-day price line, shortages and directions; the best price against the month; the target price; what each car's fill-up costs and the nearest open station
 - **Maintenance**: the vehicle tasks of the Maintenance integration with **Done**, the next service of Vehicle Consumption with **Log**, and each car's tyre pressures around the car seen from above, a low one flagged
 - **Lease** (LOA), only the cars with a contract (the tab is hidden without one): the gap to the pace, kilometres left this month and per month to the end, the projection at the recent pace, the excess cost, and the mileage drawn against the contract
-- **Settings**: a name, plate and its department, lease contract and price of an extra km, tank, picture and optional devices (consumption, data plan, home charger) per car, the low range alert and whether the location and the trips are for administrators only, saved for every user (administrators only)
+- **Settings**: a name, plate and its department, lease contract and price of an extra km, tank, picture (the integration's, one of the 456 cars of the [catalogue](#catalogue) or your own) and optional devices (consumption, data plan, home charger) per car, the low range alert and whether the location and the trips are for administrators only, saved for every user (administrators only)
 - Several vehicles, of different brands, side by side
 - Automatic entity discovery from the device, for [18 car integrations](#supported-integrations) (whatever the entity IDs or the Home Assistant language)
 - English, French, German, Spanish, Serbian (Cyrillic and Latin), Italian, Dutch, European Portuguese, Polish, Romanian, Danish, Swedish, Bulgarian, Russian, Ukrainian, Hungarian, Slovak, Czech, Slovenian, Latvian and Greek, follows the Home Assistant language
@@ -94,7 +95,7 @@ The panel picks each vehicle's entities by their translation keys (and entity ID
 | [VW Group Connect (vag_connect)](https://github.com/its-me-prash/vwgroup-connect-ha), <img src="https://raw.githubusercontent.com/juju35/ha-vehicle-panel/main/images/brands/volkswagen.svg" alt="" width="16"> [Volkswagen We Connect](https://github.com/robinostlund/homeassistant-volkswagencarnet) | Volkswagen, Audi, Seat, Cupra, Škoda | ✅ (renders) |
 | <img src="https://raw.githubusercontent.com/juju35/ha-vehicle-panel/main/images/uconnect.png" alt="" width="16"> [Uconnect](https://github.com/hass-uconnect/hass-uconnect) | Fiat, Jeep, Alfa Romeo, Ram, Chrysler, Dodge | ✅ |
 | <img src="https://raw.githubusercontent.com/juju35/ha-vehicle-panel/main/images/brands/polestar.svg" alt="" width="16"> [Polestar](https://github.com/leeyuentuen/polestar_api), <img src="https://raw.githubusercontent.com/juju35/ha-vehicle-panel/main/images/fordpass.png" alt="" width="16"> [FordPass](https://github.com/itchannel/fordpass-ha) | Polestar, Ford | — |
-| Any other integration | Any car with a `device_tracker` and sensors | Your own `image` entity (Settings tab) |
+| Any other integration | Any car with a `device_tracker` and sensors | A car of the [catalogue](#catalogue) or your own picture (Settings tab) |
 
 A vehicle of these integrations (Tesla's apart) can be picked even when it gives no location (a SEAT, CUPRA or Volkswagen read by VW Group Connect through the EU Data Act portal only, say): its Map tab is then hidden.
 
@@ -158,6 +159,7 @@ At its top, a 90 px illustrated bar: your cars parked by the road, the car icon 
 | <img src="https://raw.githubusercontent.com/juju35/ha-vehicle-panel/main/screenshots/panel-maintenance.png" alt="Maintenance tab" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-vehicle-panel/main/screenshots/panel-maintenance-dark.png" alt="Maintenance tab dark" width="400"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-vehicle-panel/main/screenshots/panel-lease.png" alt="Lease tab" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-vehicle-panel/main/screenshots/panel-lease-dark.png" alt="Lease tab dark" width="400"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-vehicle-panel/main/screenshots/panel-settings.png" alt="Settings tab" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-vehicle-panel/main/screenshots/panel-settings-dark.png" alt="Settings tab dark" width="400"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-vehicle-panel/main/screenshots/panel-picture.png" alt="Catalogue in the Settings tab" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-vehicle-panel/main/screenshots/panel-picture-dark.png" alt="Catalogue in the Settings tab, dark" width="400"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-vehicle-panel/main/screenshots/phone.png" alt="On a phone" width="260"> | <img src="https://raw.githubusercontent.com/juju35/ha-vehicle-panel/main/screenshots/phone-dark.png" alt="On a phone, dark" width="260"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-vehicle-panel/main/screenshots/phone-tall.png" alt="On a phone, tall header" width="260"> | <img src="https://raw.githubusercontent.com/juju35/ha-vehicle-panel/main/screenshots/phone-tall-dark.png" alt="On a phone, tall header, dark" width="260"> |
 
@@ -176,7 +178,7 @@ All 22 supported locales include the new controls and tab labels.
 
 ### Settings
 
-The vehicles, the fuel stations, the maintenance entities and the low range alert are picked in the integration's options (**Settings → Devices & services → Vehicle Panel → Configure**). Each car's own settings are set in the panel's **Settings** tab:
+The vehicles, the fuel stations, the maintenance entities and the low range alert are picked in the integration's options (**Settings → Devices & services → Vehicle Panel → Configure**). Each car's own settings are set in the panel's **Settings** tab, which lists the vehicles on the left and shows the one you pick beside them:
 
 | Setting | What it does |
 |---|---|
@@ -186,13 +188,20 @@ The vehicles, the fuel stations, the maintenance entities and the low range aler
 | Contract mileage, duration, start and mileage at the start | The lease contract the Lease tab follows (Vehicle Consumption's lease, when it has one, comes first) |
 | Price of an extra km | The excess cost of the projected kilometres over the contract |
 | Tank | The tank capacity in litres: the fuel level from the fuel quantity, and the cost of a full tank |
-| Picture | The `image` or `sensor` entity whose picture is shown (default: found from the device, e.g. Renault Picture) |
+| Change (the car's picture) | The integration's picture (default), one of the 456 cars of the [catalogue](#catalogue) in a factory paint or any other colour, or your own file, kept by Home Assistant |
+| Picture (Linked devices) | The `image` or `sensor` entity that gives the integration's picture (default: found from the device, e.g. Renault Picture) |
 | Vehicle Consumption device, Orange Internet On the move device | The devices of the optional integrations (default: the one whose name matches the car) |
 | Home charger device | The charger whose controls the Fuel tab shows with the car |
 | Low range alert | Below this range (km), the status turns amber (default 100 km) |
 | Header on phones | Normal, or Tall: a 128 px header on phones, with the scene under the title |
 | Vehicles' location for administrators only | The other users don't see the place, the map or the directions to the cars in the panel (off by default). Their `device_tracker` entities stay readable elsewhere in Home Assistant: this is not a permission |
 | Vehicles' trips for administrators only | The other users don't see the Trips tab, the lists of trips, their number, the distance of the current trip or the figures of the last 7 days and of the current month in the panel (off by default). The last complete month, named and dashed, stands in for the current one; the totals of the past months stay shown, and the sensors stay readable elsewhere in Home Assistant: this is not a permission |
+
+#### Catalogue
+
+The model your device looks like comes first, but nothing is chosen for you: without a choice, the integration's picture is shown. [Browse the catalogue](https://juju35.github.io/vehicle-images/), or [ask for a missing model](https://github.com/juju35/vehicle-images/issues/new?template=model_request.yml).
+
+The drawings are in [juju35/vehicle-images](https://github.com/juju35/vehicle-images) and served by [jsDelivr](https://www.jsdelivr.com): the panel loads those it shows, the browser then keeps them. jsDelivr is contacted only once a car is chosen, or while the catalogue is open.
 
 ## How it works
 
@@ -210,7 +219,7 @@ npm run screenshots                              # renders the panel with mock d
 
 The panel (`vehicle-panel.js`) is a plain JavaScript module served by the integration from `custom_components/vehicle_panel/frontend/`, with its language files (`frontend/i18n/`). Its source is split into ES modules under `src/vehicle-panel/` (entry `index.js`); `npm run build` (`scripts/build-frontend.mjs`) assembles them into the file in `frontend/`, which is not committed (the release builds it into the zip). The modules share one scope, so top-level names stay unique across them, and a new module must be listed in `index.js`.
 
-The car pictures in `scripts/pictures/` are used for the screenshots only.
+The cars of the screenshots are drawings of the catalogue.
 
 ### Releasing
 

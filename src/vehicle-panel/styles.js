@@ -105,7 +105,21 @@ export const VP_STYLE = `
   th { text-align:left; font-size:11.5px; color:var(--vp-muted); font-weight:600; text-transform:uppercase; letter-spacing:.04em; padding:8px 10px; border-bottom:1px solid var(--divider-color, rgba(0,0,0,.1)); }
   td { padding:9px 10px; border-bottom:1px solid color-mix(in srgb, var(--primary-text-color) 6%, transparent); }
   tr.best td { background:color-mix(in srgb, var(--vp-ok) 9%, transparent); }
-  /* Settings */
+  /* Settings: the vehicles on the left, the one chosen beside them (below on a phone) */
+  .sgrid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,2.6fr); gap:16px; align-items:start; }
+  @media (max-width: 860px) { .sgrid { grid-template-columns:minmax(0,1fr); } }
+  .sveh { display:flex; align-items:center; gap:12px; width:100%; padding:10px; border:1.5px solid transparent; border-radius:14px; background:var(--vp-soft); color:inherit; text-align:left; cursor:pointer; }
+  .sveh[aria-pressed="true"], .slist .btn[aria-pressed="true"] { border-color:var(--vp-accent); background:color-mix(in srgb, var(--vp-accent) 9%, var(--vp-card)); }
+  .sveh .shot { width:92px; height:46px; flex:none; display:grid; place-items:center; color:var(--vp-muted); } .sveh .shot img { width:100%; height:100%; object-fit:contain; } .sveh .shot svg { width:32px; height:32px; }
+  .sveh .txt { min-width:0; display:flex; flex-direction:column; } .sveh .txt span { font-size:12.5px; color:var(--vp-muted); } .sveh b { font-size:14.5px; overflow-wrap:anywhere; }
+  .sveh:focus-visible, .sgroup summary:focus-visible { outline:2px solid var(--vp-accent); outline-offset:1px; }
+  .slist .btn { min-height:44px; border-radius:22px; }
+  .sgroup { border-top:1px solid var(--divider-color, rgba(0,0,0,.1)); }
+  .sgroup summary { display:flex; align-items:center; gap:10px; min-height:50px; cursor:pointer; list-style:none; font-size:14.5px; } .sgroup summary::-webkit-details-marker { display:none; }
+  .sgroup summary::before { content:""; width:7px; height:7px; margin:0 4px; flex:none; border:solid var(--vp-muted); border-width:2px 2px 0 0; transform:rotate(45deg); transition:transform .15s; }
+  .sgroup[open] summary::before { transform:rotate(135deg); }
+  .sgroup summary span { flex:1; min-width:0; text-align:right; font-size:13px; color:var(--vp-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .sgroup .form { padding:4px 0 16px; }
   .form { display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:12px; }
   label.f { display:flex; flex-direction:column; gap:4px; font-size:12.5px; color:var(--vp-muted); }
   label.f input, label.f select { font:inherit; font-size:14px; color:var(--primary-text-color); background:var(--vp-soft); border:1px solid var(--divider-color, rgba(0,0,0,.12));

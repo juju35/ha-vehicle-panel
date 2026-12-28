@@ -755,3 +755,65 @@ test("the maps: a trackpad pinch zooms around the pointer and leaves the plain w
   heard.gestureend(event());
   assert.deepEqual(calls, ["start", ["end", 14]]);
 });
+
+test("2.7: a vehicle's picture is its integration's until another one is chosen", () => {
+  const h = hass();
+  const of = (cfg) => lib.vpVehiclePicture(h, lib.vpVehicle(h, { device_id: "espace", ...cfg }));
+  assert.equal(of({}), h.states["sensor.espace_picture"].attributes.entity_picture);
+  assert.equal(of({ car: "renault-clio" }), `${lib.VP_CATALOGUE}cars/renault-clio.svg`);
+  assert.equal(of({ car: "renault-clio", image: "/local/a.png" }), "/local/a.png");
+  assert.equal(of({ car: "../x" }), of({}), "only a plain id");
+  assert.equal(lib.vpPaint("#1E3F6D"), "1e3f6d");
+  assert.equal(lib.vpPaint('red"'), null);
+});
+
+test("2.7: a repainted drawing is fetched once; without internet access the integration's picture comes back", async () => {
+  const h = hass();
+  const saved = [globalThis.fetch, URL.createObjectURL];
+  const asked = [];
+  const of = (cfg) => lib.vpVehiclePicture(h, lib.vpVehicle(h, { device_id: "espace", ...cfg }));
+  const settle = () => new Promise((resolve) => { setImmediate(resolve); });
+  try {
+    URL.createObjectURL = () => "blob:car";
+    globalThis.fetch = async (url) => { asked.push(url); return { ok: true, text: async () => '<svg data-paint="a1a5ab"/>' }; };
+    assert.equal(of({ car: "renault-clio", paint: "#ff0000" }), null);
+    of({ car: "renault-clio", paint: "#ff0000" });
+    await settle();
+    assert.equal(of({ car: "renault-clio", paint: "#ff0000" }), "blob:car");
+    assert.equal(asked.length, 1);
+    globalThis.fetch = async () => { throw new Error("offline"); };
+    assert.equal(of({ car: "renault-zoe", paint: "#ff0000" }), null);
+    await settle();
+    assert.equal(of({ car: "renault-zoe", paint: "#ff0000" }), of({}));
+  } finally {
+    [globalThis.fetch, URL.createObjectURL] = saved;
+    lib.vpDrawings.clear();
+  }
+});
+
+test("2.7: the drawing's tones follow the paint", () => {
+  assert.equal(lib.vpInPaint('<svg data-paint="646464" data-tones="1,0 0.5,0"><a b="#646464" c="#323232" d="#707070"/></svg>', "c80000"),
+    '<svg data-paint="646464" data-tones="1,0 0.5,0"><a b="#c80000" c="#640000" d="#707070"/></svg>');
+});
+
+test("2.7: the Settings tab shows one vehicle at a time; a picture is saved with the rest, and can be removed", async () => {
+  const sent = [];
+  const cars = { ...settings, vehicles: settings.vehicles.map((v) => ({ ...v, image: "/local/old.png" })) };
+  const p = panelFor(hass({ user: { is_admin: true }, callWS: async (m) => { sent.push(m); return { ok: true, settings: cars }; } }), cars);
+  p.attachShadow({ mode: "open" });
+  assert.match(p._body(p._ctx(), "settings"), /<vehicle-panel-picture data-vehicle="espace">/);
+  p._settingsOf = "captur";
+  const html = p._body(p._ctx(), "settings");
+  assert.match(html, /<vehicle-panel-picture data-vehicle="captur">/);
+  assert.doesNotMatch(html, /data-g="low_range"/);
+  p._settingsOf = "general";
+  assert.match(p._body(p._ctx(), "settings"), /data-g="low_range"/);
+  p._onPicture("captur", { car: "renault-captur", paint: "#be1f2c" });
+  p._onPicture("espace", {});
+  p._historyAt = Date.now();
+  await p._save();
+  const [espace, captur] = sent.find((m) => m.type === "vehicle_panel/update_settings").vehicles;
+  assert.ok(!("image" in espace) && !("car" in espace));
+  assert.deepEqual([captur.car, captur.paint, captur.image], ["renault-captur", "#be1f2c", undefined]);
+  assert.equal(captur.plate, "ft208qm");
+});

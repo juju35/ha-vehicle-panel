@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.7.0 - 2026-12-28
+
+### Features
+- **Catalogue of 456 cars** from 38 brands, in their factory paints or any other colour, for a vehicle's picture. The drawings are served by jsDelivr and loaded only when a car is chosen; without a choice nothing changes, the integration's picture is still shown. Your own picture can be sent to Home Assistant too.
+- **Settings tab reworked** for several vehicles: the list of the vehicles on the left, the one picked beside it with its picture and its settings in folded groups, the general settings apart. Same settings, nothing to set again.
+
 ## 2.6.1 - 2026-12-27
 
 ### Fixes

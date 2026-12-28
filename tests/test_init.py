@@ -184,4 +184,6 @@ def test_vehicle_v2_options() -> None:
     """Keep the original settings and optional controls across a save."""
     vehicle = {"device_id": "car", "door": "cover.garage", "tyre_limit": "2.1", "co_limit": "35", "style": "compact"}
     assert clean_vehicle(vehicle) == {**vehicle, "tyre_limit": 2.1, "co_limit": 35.0}
+    picture = {"device_id": "car", "car": "renault-espace", "paint": "#1e3f6d", "image": "/local/car.png"}
+    assert clean_vehicle(picture) == picture
     assert clean_vehicle({"device_id": "car", "tyre_limit": 0}) == {"device_id": "car", "tyre_limit": 0}

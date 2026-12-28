@@ -77,9 +77,10 @@ This builds on other Home Assistant integrations, so keep the `## Supported inte
 - The top bar is `header.js` (what each tab's bar says, from the tab's own computations), `header-scenes.js` (one scene per tab, 500 × 80, from plain values) and `header-kit.js` (what they are drawn with). A scene must be the same string for the same state (ids from `hkId`), or the page is redrawn at every update.
 - The map (`atlas.js`, `VpCarMap`) follows the one of ha-vehicle-card. Leaflet and its MapLibre adapter (`vendor/`) are assembled into the panel and kept private; MapLibre itself is served from `frontend/vendor/` and loaded only for the Home Assistant base map.
 - The stations map (`stations-map.js`, `VpStationsMap`, on top of `VpCarMap`; `stations.js` for its pins and details) follows `carburants-france-map-card` of ha-carburants-france: a change there is brought here by hand.
+- `catalogue.js` has the drawings of juju35/vehicle-images, on jsDelivr: nothing is asked to it before a car is chosen (`car`) or the catalogue opened in the Settings tab; never copy a drawing into this repository. `picture-picker.js` (`<vehicle-panel-picture>`) is its part of the Settings tab, close to the one of ha-vehicle-card: a change there is brought here by hand.
 - `morph.js` updates the page in place while its tab stays the same (only what differs changes); content filled by other code (maps, menu button, folded bar) is left alone there.
 - The panel finds each vehicle's entities itself (`discovery.js`, from `hass.devices`/`hass.entities`); the integration only registers the panel and keeps the settings (config entry options, `vehicle_panel/settings` and `vehicle_panel/update_settings` commands).
-- Panel strings: English in `src/vehicle-panel/core.js` (`VP_EN`), the other languages in `custom_components/vehicle_panel/frontend/i18n/<lang>.json` (loaded on demand). The car photos in `scripts/pictures/` are for the screenshots only.
+- Panel strings: English in `src/vehicle-panel/core.js` (`VP_EN`), the other languages in `custom_components/vehicle_panel/frontend/i18n/<lang>.json` (loaded on demand). The cars of the screenshots come from the catalogue.
 
 ## Translations
 - English is the source. Keep every language in sync when a user-facing string changes.

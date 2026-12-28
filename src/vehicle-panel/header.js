@@ -8,7 +8,7 @@ import { VP_HK_ICONS } from "./header-icons.js";
 import { hkStart } from "./header-kit.js";
 import { HK_PLACES, HK_SCENES } from "./header-scenes.js";
 import { vpDaily, vpLevel, vpLocked, vpRange, vpStations, vpStatus, vpTyres, vpUrgency, vpWeekly, vpWhere } from "./model.js";
-import { vpPictureUrl } from "./discovery.js";
+import { vpVehiclePicture } from "./catalogue.js";
 import {
   vpAllTrips,
   vpBest,
@@ -40,8 +40,8 @@ const vpCars = (ctx) => ctx.vehicles.filter((v) => !v.missing);
 /** A car as the scenes draw it: its picture, whether it is a MyRenault render, its colour when drawn. */
 const vpSceneCar = (ctx, v) =>
   v && {
-    img: vpPictureUrl(ctx.hass, v.picture),
-    renault: ctx.hass.entities?.[v.picture]?.platform === "renault_picture",
+    img: vpVehiclePicture(ctx.hass, v),
+    renault: !v.cfg?.image && !v.cfg?.car && ctx.hass.entities?.[v.picture]?.platform === "renault_picture",
     slot: Math.max(0, ctx.vehicles.indexOf(v)) % 3 + 1,
   };
 

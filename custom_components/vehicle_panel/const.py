@@ -1,7 +1,7 @@
 """Constants for the Vehicle Panel integration."""
 
 DOMAIN = "vehicle_panel"
-VERSION = "2.6.1"
+VERSION = "2.7.0"
 
 # Files served by the integration, and the sidebar panel (its own path, not /vehicle_panel,
 # so the frontend's panel route never shadows the files)
@@ -90,6 +90,10 @@ VEHICLE_KEYS = {
     "extra_km_price": float,
     "tank_l": int,
     "picture_entity": str,
+    # The picture chosen in the panel: an address, or a car of the catalogue (juju35/vehicle-images) and its paint
+    "image": str,
+    "car": str,
+    "paint": str,
     "consumption_device": str,
     "data_device": str,
     "charger_device": str,

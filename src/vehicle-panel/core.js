@@ -2,7 +2,7 @@
 // The panel's English strings (the other languages are frontend/i18n/<lang>.json, loaded on demand), its
 // colours, and the helpers every tab uses: escaping, numbers, dates, the language.
 
-export const VEHICLE_PANEL_VERSION = "2.6.1";
+export const VEHICLE_PANEL_VERSION = "2.7.0";
 
 // Languages with a file in frontend/i18n/ (English is built in)
 export const VP_LANGS = ["en", "fr", "de", "es", "it", "nl", "pt", "pl", "sr", "sr-Latn", "ro", "da", "sv", "bg", "ru", "uk", "hu", "sk", "cs", "sl", "lv", "el"];
@@ -252,6 +252,33 @@ export const VP_EN = {
   open_count: "Open: {n}",
   overdue_count: "Overdue: {n}",
   soon_count: "Due soon: {n}",
+  // The picture and the groups of a vehicle's settings
+  pic_auto: "Integration",
+  pic_catalogue: "Catalogue",
+  pic_own: "My picture",
+  pic_change: "Change",
+  pic_close: "Close",
+  pic_reset: "Default",
+  pic_from_auto: "Picture given by the integration",
+  pic_none: "The integration gives no picture",
+  pic_auto_help: "The default. When the integration gives no picture, the panel draws a generic car.",
+  pic_search: "Search a model",
+  pic_all: "All brands",
+  pic_more: "Show more",
+  pic_empty: "No model matches",
+  pic_request: "Request a model",
+  pic_error: "The catalogue could not be loaded",
+  pic_retry: "Try again",
+  pic_other_paint: "Any other colour",
+  pic_choose: "Choose a picture",
+  pic_url: "Or its address",
+  pic_own_help: "A transparent background looks best. The file is kept in Home Assistant.",
+  pic_cdn: "The drawings are loaded from {h}",
+  pic_failed: "Failed: {e}",
+  sg_identity: "Name and plate",
+  sg_energy: "Energy and tyres",
+  sg_devices: "Linked devices",
+  sg_display: "Display and actions",
   // The stations map of the Fuel tab
   sm_title: "Stations map",
   sm_all_fuels: "All fuels",

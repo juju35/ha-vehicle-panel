@@ -1,6 +1,7 @@
 // Renders the sidebar panel with mock data (scripts/mock-states.mjs) and saves the README screenshots, light and dark.
 // Usage: npm run screenshots (CHROMIUM_PATH=/path/to/chrome to use an installed browser)
-// The car pictures of scripts/pictures/ are only used here, for the mock vehicles' Renault Picture sensors.
+// The cars are drawings of the catalogue (juju35/vehicle-images), from a fixed release: a later one must not change the
+// captures by itself.
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
@@ -10,6 +11,21 @@ import { writeIfChanged } from "./screenshot-write.mjs";
 const root = fileURLToPath(new URL("..", import.meta.url));
 const ORIGIN = "http://ha.test";
 const WIDTH = 1280;
+const CATALOGUE = "https://cdn.jsdelivr.net/gh/juju35/vehicle-images@1/";
+const CHOSEN = { espace: { car: "renault-espace" }, captur: { car: "renault-captur", paint: "#335688" } };
+const withCars = (s) => ({ ...s, vehicles: s.vehicles.map((v) => ({ ...v, ...CHOSEN[v.device_id] })) });
+const drawings = new Map();
+const catalogueFile = (path) => {
+  if (!drawings.has(path))
+    drawings.set(
+      path,
+      fetch(CATALOGUE.replace("@1/", "@1.0.0/") + path).then(async (r) => {
+        if (!r.ok) throw new Error(`${path}: HTTP ${r.status}`);
+        return Buffer.from(await r.arrayBuffer());
+      }),
+    );
+  return drawings.get(path);
+};
 
 // The captures: one per tab, each in the light and the dark theme (screenshots/<file>[-dark].png). The names are
 // written out so that scripts/check_screenshots.py finds them before their first render.
@@ -24,6 +40,8 @@ const TABS = {
   maintenance: "panel-maintenance",
   lease: "panel-lease",
   settings: "panel-settings",
+  // The picture part of the Settings tab, opened on the catalogue
+  picture: "panel-picture",
 };
 export const shots = Object.entries(TABS).flatMap(([tab, file]) =>
   ["light", "dark"].map((theme) => ({ tab, theme, file: `${file}${theme === "dark" ? "-dark" : ""}` })),
@@ -106,7 +124,6 @@ for (const s of shots) {
     const path = new URL(route.request().url()).pathname;
     if (path === "/vehicle_panel/vehicle-panel.js")
       return route.fulfill({ contentType: "text/javascript", body: readFileSync(`${root}custom_components/vehicle_panel/frontend/vehicle-panel.js`, "utf8") });
-    if (path.startsWith("/pictures/")) return route.fulfill({ contentType: "image/webp", body: readFileSync(`${root}scripts${path}`) });
     // No vector map here: the panel falls back to the raster tiles, kept in scripts/tiles (© OpenStreetMap)
     if (path.startsWith("/static/map/")) return route.fulfill({ status: 404, body: "" });
     const tile = path.match(/^\/api\/map_tiles\/raster\/(\d+)\/(\d+)\/(\d+)\.png$/);
@@ -120,6 +137,17 @@ for (const s of shots) {
     // The brands' logos are those of Carburants France: the pins fall back to initials
     if (path.startsWith("/vehicle_panel/i18n/") || path.startsWith("/carburants_france_static/")) return route.fulfill({ status: 404, body: "" });
     return route.fulfill({ contentType: "text/html", body: pageHtml(s.theme, s.width || WIDTH) });
+  });
+  await page.route(`${CATALOGUE}**`, async (route) => {
+    const path = route.request().url().slice(CATALOGUE.length);
+    try {
+      const body = await catalogueFile(path);
+      await route.fulfill({ body, contentType: path.endsWith(".svg") ? "image/svg+xml" : "application/json", headers: { "Access-Control-Allow-Origin": "*" } });
+    } catch (err) {
+      console.error(`${s.file}: ${err.message}`);
+      failed = true;
+      await route.abort();
+    }
   });
   await page.goto(`${ORIGIN}/`);
   await page.addScriptTag({ url: "/vehicle_panel/vehicle-panel.js", type: "module" });
@@ -149,13 +177,20 @@ for (const s of shots) {
       };
       const el = document.createElement("vehicle-panel");
       el.panel = { url_path: "vehicles", config: { version: "test" } };
-      el.route = { path: s.tab === "overview" ? "" : `/${s.tab}` };
+      el.route = { path: s.tab === "overview" ? "" : `/${s.tab === "picture" ? "settings" : s.tab}` };
       document.getElementById("root").appendChild(el);
       el.hass = hass;
     },
-    { s, devices, entities, states, settings, ...(own ? equipment : {}), history, stats },
+    { s, devices, entities, states, ...(own ? equipment : {}), settings: withCars(own && equipment.settings ? equipment.settings : settings), history, stats },
   );
   // The pictures and the map loaded, and the history drawn
+  if (s.tab === "picture") {
+    const picker = page.locator("vehicle-panel-picture");
+    await picker.locator('[data-act="open"]').click();
+    await picker.locator(".paints").waitFor();
+    await page.evaluate(() => document.querySelector("vehicle-panel").shadowRoot.querySelector("vehicle-panel-picture").shadowRoot.activeElement?.blur());
+    await page.mouse.move(0, 0);
+  }
   await page.waitForTimeout(900);
   const box = await page.locator("#root").boundingBox();
   const png = await page.screenshot({ fullPage: true, clip: { x: 0, y: 0, width: s.width || WIDTH, height: s.height || Math.ceil(box.height) }, animations: "disabled" });
