@@ -1043,6 +1043,10 @@ test("BavarianData: fuel, ranges, battery, cable, charging and lock of a BMW plu
   // Without the level nor the litres, the counter is no level
   const rest = Object.fromEntries(Object.entries(reg).filter(([id]) => !["sensor.b_tank", "sensor.b_tankfullstand_in"].includes(id)));
   assert.equal(lib.vpVehicle({ ...h, entities: rest }, { device_id: "bmw" }).ent.fuel_quantity, undefined);
+  const electric = Object.fromEntries(Object.entries(rest).filter(([id]) => id !== "sensor.b_ev"));
+  const he = { ...h, entities: electric };
+  const ve = lib.vpVehicle(he, { device_id: "bmw" });
+  assert.equal(lib.vpRange(he, ve), 615, "without fuel, the total is the battery's");
   // Picked by hand: a helper, a lock in place of the doors; one that is gone is left out
   const helpers = {
     "sensor.my_fuel": { entity_id: "sensor.my_fuel", state: "50", attributes: { unit_of_measurement: "%" } },

@@ -6,17 +6,19 @@ import { VP_BAR } from "./discovery.js";
 
 /** The ranges in km, null when unknown: the fuel's, taken from the total when only that is given, and the battery's. */
 export const vpRanges = (hass, v) => {
-  const battery = vpKm(hass.states?.[v.ent.battery_range]);
   const total = vpKm(hass.states?.[v.ent.total_range]);
   const burns = vpNum(hass.states?.[v.ent.fuel_level]) != null || vpNum(hass.states?.[v.ent.fuel_quantity]) != null;
-  const fuel = vpKm(hass.states?.[v.ent.fuel_range]) ?? (total != null && burns ? Math.max(0, total - (battery || 0)) : null);
-  return { fuel, battery, total };
+  const own = vpKm(hass.states?.[v.ent.fuel_range]);
+  // Without fuel, the total is the battery's
+  const battery = vpKm(hass.states?.[v.ent.battery_range]) ?? (burns || own != null ? null : total);
+  const fuel = own ?? (total != null && burns ? Math.max(0, total - (battery || 0)) : null);
+  return { fuel, battery };
 };
 
 /** The range in km: the fuel range plus the battery range (a plug-in hybrid has both), null when neither. */
 export const vpRange = (hass, v) => {
-  const { fuel, battery, total } = vpRanges(hass, v);
-  return fuel == null && battery == null ? total : (fuel || 0) + (battery || 0);
+  const { fuel, battery } = vpRanges(hass, v);
+  return fuel == null && battery == null ? null : (fuel || 0) + (battery || 0);
 };
 
 /** Charging: the binary sensor, else the text of the charging state. */
