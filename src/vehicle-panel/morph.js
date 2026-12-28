@@ -2,6 +2,8 @@
 // A state of Home Assistant changes many times a minute, and a line such as "12 seconds ago" with it. Rewriting the
 // whole page each time makes it blink (pictures, map, animations, focus), so only what differs is changed.
 
+import { vpCarFailed } from "./catalogue.js";
+
 // Nodes another part of the panel fills (the map, Home Assistant's menu button): their content is left alone
 const VP_FILLED = "ha-menu-button, .vp-map";
 // What the folding bar adds to the page (see vpPanelFold): not in the panel's HTML
@@ -23,6 +25,7 @@ const vpSwapPicture = (el, name, url) => {
   };
   img.onerror = () => {
     if (el._vpNext === url) el._vpNext = null;
+    vpCarFailed(url);
   };
   img.src = url;
 };

@@ -30,34 +30,64 @@ export const vpPaint = (paint) => {
 /** The file of a car, null for anything but a plain id. */
 export const vpCarFile = (car) => (/^[a-z0-9]+(-[a-z0-9]+)*$/.test(String(car ?? "")) ? `${VP_CATALOGUE}cars/${car}.svg` : null);
 
-// Called once a repainted drawing is there, or has failed: the panels on the page draw themselves again
+// Called when a drawing is there, or has failed for the first time: the panels on the page draw themselves again
 export const vpDrawingListeners = new Set();
+// By car and paint: { url } once it is there, else { fails }, the number of times it could not be loaded
 export const vpDrawings = new Map();
 const VP_DRAWING_RETRY = [2, 5, 15, 30, 60, 300];
 
-/** The address of a car's drawing, null while it loads, undefined when there is none (unknown, no internet access). */
+const vpAskDrawing = (key, file, hex) => {
+  const load = hex
+    ? fetch(file)
+        .then((r) => (r.ok ? r.text() : Promise.reject(new Error(`HTTP ${r.status}`))))
+        .then((svg) => URL.createObjectURL(new Blob([vpInPaint(svg, hex)], { type: "image/svg+xml" })))
+    : new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(file);
+        img.onerror = reject;
+        img.src = file;
+      });
+  load
+    .then((url) => vpDrawings.set(key, { url }), () => vpDrawings.has(key) && vpDrawingFailed(key, file, hex))
+    .then(() => {
+      const { url, fails } = vpDrawings.get(key) || {};
+      if (url || fails === 1) for (const listener of vpDrawingListeners) listener();
+    });
+};
+
+// Asked again after 2 s, then less and less often
+const vpDrawingFailed = (key, file, hex) => {
+  const fails = vpDrawings.get(key)?.fails || 0;
+  vpDrawings.set(key, { fails: fails + 1 });
+  setTimeout(() => vpDrawings.has(key) && vpAskDrawing(key, file, hex), VP_DRAWING_RETRY[Math.min(fails, VP_DRAWING_RETRY.length - 1)] * 1000);
+};
+
+/**
+ * The address of a car's drawing, null while it loads for the first time, undefined when there is none (unknown, no
+ * internet access): the picture shown instead then stays until the drawing is really there.
+ */
 export const vpDrawing = (car, paint) => {
   const file = vpCarFile(car);
   const hex = vpPaint(paint);
   if (!file) return undefined;
-  // In its own paint, the browser loads the file itself
-  if (!hex) return file;
-  const key = `${car}/${hex}`;
+  const key = `${car}/${hex || ""}`;
   const hit = vpDrawings.get(key);
-  if (hit?.url) return hit.url;
-  if (hit?.loading) return null;
-  // Failed: asked again by a later drawing of the page, after 2 s, then less and less often
-  if (hit && Date.now() < hit.retryAt) return undefined;
-  const fails = hit?.fails || 0;
-  vpDrawings.set(key, { loading: true });
-  fetch(file)
-    .then((r) => (r.ok ? r.text() : Promise.reject(new Error(`HTTP ${r.status}`))))
-    .then((svg) => vpDrawings.set(key, { url: URL.createObjectURL(new Blob([vpInPaint(svg, hex)], { type: "image/svg+xml" })) }))
-    .catch(() => vpDrawings.set(key, { fails: fails + 1, retryAt: Date.now() + VP_DRAWING_RETRY[Math.min(fails, VP_DRAWING_RETRY.length - 1)] * 1000 }))
-    .then(() => {
-      for (const listener of vpDrawingListeners) listener();
-    });
+  if (hit) return hit.url || (hit.fails ? undefined : null);
+  // In its own paint, the browser loads the file itself (vpCarFailed is told when it cannot)
+  if (!hex) return file;
+  vpDrawings.set(key, { fails: 0 });
+  vpAskDrawing(key, file, hex);
   return null;
+};
+
+/** A picture of the page did not load: a drawing in its own paint is asked again here, the integration's shown meanwhile. */
+export const vpCarFailed = (url) => {
+  if (!url?.startsWith(`${VP_CATALOGUE}cars/`)) return false;
+  const key = `${url.slice(VP_CATALOGUE.length + 5, -4)}/`;
+  if (vpDrawings.get(key)?.fails) return true;
+  vpDrawingFailed(key, url, null);
+  for (const listener of vpDrawingListeners) listener();
+  return true;
 };
 
 /** The picture chosen in a vehicle's settings: an address (image), a car of the catalogue, undefined when none is. */

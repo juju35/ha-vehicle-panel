@@ -4,7 +4,8 @@
 //   { car, paint } or {} (the integration's)
 // Fires "picture-changed" with the new value: the panel keeps it with the other settings, until they are saved.
 import { vpEsc } from "./core.js";
-import { VP_CATALOGUE, VP_CATALOGUE_REQUEST, vpCarFile, vpCatalogue, vpDrawing, vpDrawingListeners, vpFold, vpPaint, vpSuggestCar } from "./catalogue.js";
+import { vpMorph } from "./morph.js";
+import { VP_CATALOGUE, VP_CATALOGUE_REQUEST, vpCarFailed, vpCarFile, vpCatalogue, vpDrawing, vpDrawingListeners, vpFold, vpPaint, vpSuggestCar } from "./catalogue.js";
 import { VP_ICON_CAR } from "./views.js";
 
 const VP_PICKER_PAGE = 24;
@@ -78,6 +79,7 @@ class VpPicturePicker extends HTMLElement {
       this._deviceId = o.device?.id;
       this._tab = null;
       this._brand = null;
+      this._first = null;
       this._query = "";
     }
     this._render();
@@ -122,20 +124,34 @@ class VpPicturePicker extends HTMLElement {
           ev.stopPropagation();
           run.call(this, ev);
         });
-      this.shadowRoot.addEventListener("error", (ev) => { if (ev.target.closest?.(".shot")) ev.target.hidden = true; }, true);
+      this.shadowRoot.addEventListener("error", (ev) => {
+        const url = ev.target.closest?.(".shot") && ev.target.getAttribute("src");
+        if (!url || vpCarFailed(url)) return;
+        this._failed = url;
+        this._render();
+      }, true);
     }
-    // The choices are drawn again as a whole: what the user was on is kept.
-    const root = this.shadowRoot, active = root.activeElement, at = active?.dataset?.focus, caret = active?.selectionStart;
-    const scroll = [".brands", ".grid", ".row"].map((s) => { const el = root.querySelector(s); return [s, el?.scrollLeft, el?.scrollTop]; });
-    root.querySelector(".head").innerHTML = this._headHtml();
-    root.querySelector(".body").innerHTML = this._open ? this._bodyHtml() : "";
-    root.querySelector(".body").hidden = !this._open;
-    scroll.forEach(([s, left, top]) => { const el = root.querySelector(s); if (el) { el.scrollLeft = left || 0; el.scrollTop = top || 0; } });
-    const back = at && [...root.querySelectorAll("[data-focus]")].find((el) => el.dataset.focus === at);
-    if (back) {
-      back.focus({ preventScroll: true });
-      if (caret != null && back.type === "search") back.setSelectionRange(caret, caret);
-    }
+    // Changed in place: a button being pressed, the scrolling of the lists and what is typed stay.
+    const root = this.shadowRoot, at = root.activeElement?.dataset?.focus, body = root.querySelector(".body");
+    this._fill(root.querySelector(".head"), this._headHtml());
+    this._fill(body, this._open ? this._bodyHtml() : "");
+    body.hidden = !this._open;
+    for (const el of root.querySelectorAll("input[value]"))
+      if (el.value !== el.getAttribute("value") && (el !== root.activeElement || el.type !== "text")) el.value = el.getAttribute("value");
+    // The focused button is at another place, or gone.
+    if (at && root.activeElement?.dataset?.focus !== at) [...root.querySelectorAll("[data-focus]")].find((el) => el.dataset.focus === at)?.focus({ preventScroll: true });
+  }
+
+  _fill(node, html) {
+    const next = document.createElement("template");
+    next.innerHTML = html;
+    vpMorph(node, next.content);
+  }
+
+  // Another list: from its start.
+  _toStart() {
+    const grid = this.shadowRoot.querySelector(".grid");
+    if (grid) grid.scrollTop = 0;
   }
 
   _headHtml() {
@@ -144,7 +160,7 @@ class VpPicturePicker extends HTMLElement {
     const paint = car && (car.colors.find((c) => c[1] === (hex || car.paint))?.[0] || `#${hex}`);
     const sub = source === "own" ? this._t("pic_own") : source === "auto" ? this._t(this._auto ? "pic_from_auto" : "pic_none")
       : car ? `${car.brand} ${car.model} · ${paint}` : this._value.car.split("-").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
-    return `<div class="shot">${url ? `<img src="${vpEsc(url)}" alt="">` : VP_ICON_CAR}</div>` +
+    return `<div class="shot">${url && url !== this._failed ? `<img src="${vpEsc(url)}" alt="">` : VP_ICON_CAR}</div>` +
       `<div class="who"><b>${vpEsc(this._name)}</b><span>${vpEsc(sub)}</span></div>` +
       `<div class="acts"><button class="btn" data-act="open" data-focus="open" aria-expanded="${this._open}">${vpEsc(this._t(this._open ? "pic_close" : "pic_change"))}</button>` +
       (source === "auto" ? "" : `<button class="btn quiet" data-act="reset" data-focus="reset">${vpEsc(this._t("pic_reset"))}</button>`) + "</div>";
@@ -180,8 +196,9 @@ class VpPicturePicker extends HTMLElement {
     if (this._brand == null) this._brand = chosen?.brand || hint.brand;
     const q = vpFold(this._query), brand = this._brand;
     let found = this._cars.filter((c) => (q ? c.key.includes(q) : !brand || c.brand === brand));
-    // The chosen car, else the one that looks like the device, comes first.
-    const first = chosen || hint.car;
+    // The car chosen before, else the one that looks like the device, comes first; one picked now stays where it is.
+    this._first ||= chosen || hint.car;
+    const first = this._first;
     if (!q && first && found.includes(first)) found = [first].concat(found.filter((c) => c !== first));
     let brands = [...new Set(this._cars.map((c) => c.brand))];
     if (hint.brand) brands = [hint.brand].concat(brands.filter((b) => b !== hint.brand));
@@ -220,7 +237,10 @@ class VpPicturePicker extends HTMLElement {
     else if (d.paint) this._paintCar(d.paint);
     else if (d.act === "reset") this._set({});
     else {
-      if (d.act === "open") this._open = !this._open;
+      if (d.act === "open") {
+        this._open = !this._open;
+        this._first = null;
+      }
       else if (d.act === "more") this._shown += VP_PICKER_PAGE;
       else if (d.tab) {
         this._tab = d.tab;
@@ -232,6 +252,7 @@ class VpPicturePicker extends HTMLElement {
         }
       } else if (d.brand !== undefined) {
         this._brand = d.brand;
+        this._first = null;
         this._query = "";
         this._shown = VP_PICKER_PAGE;
       }
@@ -239,6 +260,7 @@ class VpPicturePicker extends HTMLElement {
       this._error = false;
       if (this._open && !this._cars && this._value.car) this._load();
       this._render();
+      if (d.brand !== undefined) this._toStart();
     }
   }
 
@@ -246,7 +268,8 @@ class VpPicturePicker extends HTMLElement {
     if (ev.target.type !== "search") return;
     this._query = ev.target.value;
     this._shown = VP_PICKER_PAGE;
-    this.shadowRoot.querySelector(".results").innerHTML = this._resultsHtml();
+    this._fill(this.shadowRoot.querySelector(".results"), this._resultsHtml());
+    this._toStart();
   }
 
   _change(ev) {

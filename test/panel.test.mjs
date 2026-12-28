@@ -3,7 +3,7 @@ import { vpMonthly } from "../src/vehicle-panel/rich.js";
 // The sidebar panel: languages, what it finds of each vehicle, what the tabs compute and the HTML they draw.
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
-import { test } from "node:test";
+import { after, test } from "node:test";
 import { devices, entities, equipment, history, legacy, NOW, settings, states, stats } from "../scripts/mock-states.mjs";
 import { element, lib } from "./load.mjs";
 
@@ -11,6 +11,9 @@ const i18n = new URL("../custom_components/vehicle_panel/frontend/i18n/", import
 const placeholders = (s) => (String(s).match(/\{\w+\}/g) || []).sort();
 const hass = (extra = {}) => ({ states, devices, entities, language: "en", ...extra });
 const vehicle = (id, h = hass()) => lib.vpVehicle(h, settings.vehicles.find((v) => v.device_id === id));
+
+// The drawings that could not be loaded are not asked again once the tests are over
+after(() => lib.vpDrawings.clear());
 
 test("every language file has one string per English key, with its placeholders", () => {
   const files = readdirSync(i18n).map((f) => f.replace(/\.json$/, ""));
@@ -787,6 +790,53 @@ test("2.7: a repainted drawing is fetched once; without internet access the inte
     assert.equal(of({ car: "renault-zoe", paint: "#ff0000" }), of({}));
   } finally {
     [globalThis.fetch, URL.createObjectURL] = saved;
+    lib.vpDrawings.clear();
+  }
+});
+
+test("2.7.1: the integration's picture stays while a drawing is asked again, and a drawing in its own paint falls back too", async () => {
+  const h = hass();
+  const saved = [globalThis.fetch, URL.createObjectURL, globalThis.setTimeout, globalThis.Image];
+  const later = [];
+  let online = false;
+  let drawn = 0;
+  const listener = () => { drawn += 1; };
+  const of = (cfg) => lib.vpVehiclePicture(h, lib.vpVehicle(h, { device_id: "espace", ...cfg }));
+  const settle = () => new Promise((resolve) => { setImmediate(resolve); });
+  try {
+    lib.vpDrawingListeners.add(listener);
+    URL.createObjectURL = () => "blob:car";
+    globalThis.setTimeout = (fn, ms) => later.push({ fn, ms });
+    globalThis.fetch = async () => { if (!online) throw new Error("offline"); return { ok: true, text: async () => '<svg data-paint="a1a5ab"/>' }; };
+    globalThis.Image = class { set src(url) { (online ? Promise.resolve(url) : Promise.reject(new Error("offline"))).then(() => this.onload(), () => this.onerror()); } };
+    const own = { car: "renault-clio" };
+    const file = of(own);
+    assert.equal(lib.vpCarFailed("/local/car.png"), false);
+    assert.equal(lib.vpCarFailed(file), true);
+    assert.equal(lib.vpCarFailed(file), true, "shown at several places, asked once");
+    for (const cfg of [own, { car: "renault-clio", paint: "#ff0000" }]) {
+      of(cfg);
+      await settle();
+      const before = drawn;
+      for (const ms of [2000, 5000]) {
+        assert.equal(later.length, 1);
+        const retry = later.pop();
+        assert.equal(retry.ms, ms);
+        retry.fn();
+        assert.equal(of(cfg), of({}), "no empty place while it is asked again");
+        await settle();
+      }
+      assert.equal(drawn, before, "nothing changed: not drawn again");
+      online = true;
+      later.pop().fn();
+      await settle();
+      assert.equal(drawn, before + 1);
+      assert.equal(of(cfg), cfg.paint ? "blob:car" : file);
+      online = false;
+    }
+  } finally {
+    [globalThis.fetch, URL.createObjectURL, globalThis.setTimeout, globalThis.Image] = saved;
+    lib.vpDrawingListeners.delete(listener);
     lib.vpDrawings.clear();
   }
 });

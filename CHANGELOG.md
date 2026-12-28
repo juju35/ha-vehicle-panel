@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.7.1 - 2026-12-28
+
+### Fixes
+- **Pictures**: when jsDelivr does not answer, the integration's picture stays shown while a car of the catalogue is asked again, instead of blinking with the generic car; a car in its own paint falls back to it too.
+- **Settings**: the car picked in the catalogue stays in sight, and "Close" works at the first click after an address is typed. The catalogue is changed in place instead of drawn again.
+
 ## 2.7.0 - 2026-12-28
 
 ### Features

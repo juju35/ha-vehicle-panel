@@ -4,7 +4,7 @@ import { VpStationsMap } from "./stations-map.js";
 import { vpCharging, vpGarage, vpHasGarage, vpIsEV, vpRunExtra, vpCSV } from "./features.js";
 import { VEHICLE_PANEL_VERSION, VP_TABS, vpName, vpEsc, vpKm, vpLang, vpNum, vpLoadStrings, vpT } from "./core.js";
 import { vpPictureUrl, vpVehicle } from "./discovery.js";
-import { vpDrawingListeners } from "./catalogue.js";
+import { vpCarFailed, vpDrawingListeners } from "./catalogue.js";
 import { vpCard, vpFuelData, vpLeaseInfo, vpPriceSensor, vpService, vpStationsFor } from "./rich.js";
 import { vpMorph } from "./morph.js";
 import { vpHeader } from "./header.js";
@@ -131,6 +131,7 @@ export class VehiclePanel extends HTMLElement {
       this.shadowRoot.addEventListener("click", (ev) => this._onClick(ev));
       // A brand's logo in the list of stations that does not load: its initial instead (error does not bubble)
       this.shadowRoot.addEventListener("error", (ev) => {
+        if (vpCarFailed(ev.target.getAttribute?.("src") || ev.target.getAttribute?.("href"))) return;
         if (ev.target.matches?.(".sveh img")) ev.target.style.visibility = "hidden";
         if (!ev.target.matches?.("img.logo")) return;
         vpFailedLogos.add(ev.target.getAttribute("src"));
