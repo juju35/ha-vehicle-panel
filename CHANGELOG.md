@@ -3,7 +3,7 @@
 ## 2.8.0 - 2026-12-28
 
 ### Features
-- **Country on the plate**, a setting per vehicle: the plate is drawn with that country's band, the euroband (12 stars and the country code) for an EU country, else its flag where it is stripes or a cross, or the code alone. France stays the default and keeps its department band: existing plates are unchanged.
+- **Country on the plate**, a setting per vehicle: the plate is drawn with that country's band, the euroband (12 stars and the country code) for an EU country, else its flag where it is stripes or a cross, or the code alone. The plates of Belgium, Luxembourg, the Netherlands, Italy, Portugal, Austria, Switzerland and the United Kingdom have their own colours and bands, and a registration in the usual format of its country is written as on its plates (`AB123CD` → `AB 123 CD` in Italy), as in Vehicle Card. France stays the default and keeps its department band: existing plates are unchanged.
 - **Electric vehicle**, a setting per vehicle with a Ukrainian plate: the registration is drawn in green (off by default).
 
 ## 2.7.1 - 2026-12-28

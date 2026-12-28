@@ -183,8 +183,8 @@ The vehicles, the fuel stations, the maintenance entities and the low range aler
 | Setting | What it does |
 |---|---|
 | Name | The name shown in the panel (default: the device's name) |
-| Plate | The plate drawn on the car's tile like the real one (EU band, department); default: the device's name when it is a French registration (`GW782EN` → `GW-782-EN`). Any other registration, or one of another country, is shown as typed |
-| Country on the plate | The band on the left: the twelve stars and the code for an EU country, else its flag (when it is stripes or a cross) or the code alone. Default: France, the only one with a department band |
+| Plate | The plate drawn on the car's tile like the real one (EU band, department); default: the device's name when it is a French, Belgian, Italian, Spanish or British registration of the country picked. One in the usual format of its country is written as on its plates (`GW782EN` → `GW-782-EN` in France), any other is shown as typed |
+| Country on the plate | The plate's colours and bands (yellow in Luxembourg and the Netherlands, dark red characters in Belgium, red stripes in Austria…). On the left, the twelve stars and the code for an EU country, else its flag (when it is simple to draw) or the code alone. Default: France, the only one with a department band |
 | Electric vehicle (green plate) | With Ukraine as the country: the registration in green, as on the plates of electric cars there (off by default) |
 | Department on the plate | For a French plate, the department on the right band, e.g. `35`; those of Brittany, Occitania, Île-de-France, Provence, Corsica and Burgundy get their traditional regional emblem |
 | Contract mileage, duration, start and mileage at the start | The lease contract the Lease tab follows (Vehicle Consumption's lease, when it has one, comes first) |

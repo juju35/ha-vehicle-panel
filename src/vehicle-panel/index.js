@@ -32,7 +32,7 @@ export { VP_CATALOGUE, vpCarFailed, vpDrawingListeners, vpDrawings, vpPaint, vpI
 export { vpTyrePos, vpVehicle } from "./discovery.js";
 export { vpDaily, vpLease, vpLevel, vpLocked, vpRange, vpStations, vpStatus, vpUrgency, vpWeekly } from "./model.js";
 export { vpBest, vpCard, vpCarFuel, vpChecks, vpDirections, vpFuelData, vpLeaseCurve, vpLeaseInfo, vpMaintenanceItems, vpMonthDriven, vpOpen, vpStationsFor, vpWeek } from "./rich.js";
-export { vpPlateFormat, vpPlateOption, vpPlateSvg } from "./plate.js";
+export { vpPlateFormat, vpPlateFromName, vpPlateOption, vpPlateSvg } from "./plate.js";
 export { vpLowest, vpOnMap, vpOpeningText, vpPinFuel, vpStationLogo, vpStationPin, vpStationPopup } from "./stations.js";
 export { VpStationsMap } from "./stations-map.js";
 export { vpTotemSvg } from "./totem.js";
