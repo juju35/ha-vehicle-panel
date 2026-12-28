@@ -4,7 +4,7 @@
 // what to check on the overview.
 import { vpKm, vpNum } from "./core.js";
 import { vpFuelEntities, vpMaintenanceSources, vpStationSources } from "./discovery.js";
-import { vpLease, vpLocked, vpRange, vpTyres } from "./model.js";
+import { vpIsCharging, vpLease, vpLocked, vpRange, vpTyres } from "./model.js";
 
 const VP_DAY_MS = 86400000;
 // Labels of the tyre positions (index of VP_TYRES)
@@ -274,6 +274,51 @@ export const vpAllTrips = (hass, vehicles) => {
   return out.sort((a, b) => (b.live ? 1 : 0) - (a.live ? 1 : 0) || String(b.start).localeCompare(String(a.start)));
 };
 
+/** Whether a vehicle comes from BavarianData, which files the places of its trips. */
+export const vpFilesTrips = (hass, v) =>
+  Boolean(hass.services?.bavariandata?.get_trips) && Object.values(hass.entities || {}).some((e) => e.device_id === v.id && e.platform === "bavariandata");
+
+const VP_MIN = 60000;
+const vpPlaceLabel = (p) => (p?.label && p.label !== "Unknown" ? p.label : null);
+
+/** The zone of a tracker's history ([{s, lu}]) at a time, else the nearest one within `slack` before (or after) it. */
+const vpZoneAt = (rows, at, slack) => {
+  const zone = (r) => (r && !["not_home", "unavailable", "unknown"].includes(r.s) ? r.s : null);
+  let i = -1;
+  while (i + 1 < rows.length && rows[i + 1].lu * 1000 <= at) i++;
+  if (zone(rows[i])) return zone(rows[i]);
+  // Before the start: where the car left from. After the end: where its position came in late
+  if (slack < 0) return i > 0 && rows[i].lu * 1000 >= at + slack ? zone(rows[i - 1]) : null;
+  return rows[i + 1] && rows[i + 1].lu * 1000 <= at + slack ? zone(rows[i + 1]) : null;
+};
+
+/**
+ * Where a trip started and ended, null when neither is known: the places filed by the car's integration (streets, zones), else
+ * the Home Assistant zones its tracker was in. Nothing is asked to an address service. Its consumption too, when filed.
+ */
+export const vpTripPlaces = (ctx, trip) => {
+  const v = trip.vehicle;
+  if (!v?.ent?.location || ctx.hideTrips) return null;
+  const { hass, t } = ctx;
+  const start = Date.parse(trip.start);
+  const end = trip.end ? Date.parse(trip.end) : null;
+  const filed = (ctx.places?.[v.id] || []).filter((f) => f.start < (end ?? ctx.now) && f.end > start);
+  const rows = ctx.tracks?.[v.ent.location] || [];
+  const named = (zone) => (zone === "home" ? hass.states["zone.home"]?.attributes?.friendly_name || t("at_home") : zone);
+  const from = filed[0]?.from || named(vpZoneAt(rows, start, -10 * VP_MIN));
+  const to = end == null ? null : filed.at(-1)?.to || named(vpZoneAt(rows, end, 15 * VP_MIN));
+  return { route: from || to ? [from || t("away"), end == null ? "…" : to || t("away")] : null, energy: filed.length === 1 ? filed[0].energy : null };
+};
+
+/** The trips filed by BavarianData (its get_trips action), oldest first, in the panel's own shape. */
+export const vpFiledTrips = (trips) =>
+  (Array.isArray(trips) ? trips : [])
+    .map((f) => ({ start: Date.parse(f.start), end: Date.parse(f.end), from: vpPlaceLabel(f.start_place), to: vpPlaceLabel(f.end_place), energy: f.consumption_kwh_per_100km ?? null }))
+    .filter((f) => Number.isFinite(f.start) && Number.isFinite(f.end))
+    // One filed at its arrival, its start unknown, has no length
+    .map((f) => (f.end > f.start ? f : { ...f, start: f.end - VP_MIN }))
+    .sort((a, b) => a.start - b.start);
+
 /** The last 7 days of the trips of every vehicle: distance, cost and average consumption. */
 export const vpWeek = (hass, vehicles, now = Date.now()) => {
   const from = now - 7 * VP_DAY_MS;
@@ -337,7 +382,7 @@ export const vpChecks = (hass, vehicles, settings, now = Date.now()) => {
   for (const v of vehicles) {
     if (v.missing) continue;
     const range = vpRange(hass, v);
-    const charging = hass.states?.[v.ent.charging]?.state === "on";
+    const charging = vpIsCharging(hass, v);
     if (range != null && range < settings.low_range && !charging) out.push({ tone: "warn", kind: "range", v, range, station: vpCheapestFor(data, vpCarFuel(hass, v, data), now) });
     if (vpLocked(hass, v) === false && !vpDriving(hass, v)) out.push({ tone: "warn", kind: "unlocked", v });
     const tyre = vpLowTyre(hass, v);

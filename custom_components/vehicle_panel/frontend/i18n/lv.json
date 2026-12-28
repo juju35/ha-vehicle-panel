@@ -288,5 +288,14 @@
   "sg_identity": "Nosaukums un numurs",
   "sg_energy": "Enerģija un riepas",
   "sg_devices": "Saistītās ierīces",
-  "sg_display": "Attēlojums un darbības"
+  "sg_display": "Attēlojums un darbības",
+  "unplugged": "Atvienots",
+  "s_ent_fuel_level": "Degvielas līmenis",
+  "s_ent_fuel_range": "Sniedzamība ar degvielu",
+  "s_ent_battery_level": "Akumulatora uzlādes līmenis",
+  "s_ent_battery_range": "Sniedzamība ar akumulatoru",
+  "s_ent_total_range": "Kopējais nobraukuma attālums (degviela un akumulators)",
+  "s_ent_plugged_in": "Uzlādes kabelis",
+  "s_ent_lock": "Slēdzenes stāvoklis",
+  "sg_entities": "Entītijas"
 }

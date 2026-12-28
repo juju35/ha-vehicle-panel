@@ -29,9 +29,9 @@ import "./panel.js";
 // The assembled module's own exports (the other `export`s only join the modules)
 export { VEHICLE_PANEL_VERSION, VP_EN, VP_LANGS, vpFmt, vpLang, vpLoadStrings, vpStringCache, vpT } from "./core.js";
 export { VP_CATALOGUE, vpCarFailed, vpDrawingListeners, vpDrawings, vpPaint, vpInPaint, vpSuggestCar, vpVehiclePicture } from "./catalogue.js";
-export { vpTyrePos, vpVehicle } from "./discovery.js";
-export { vpDaily, vpLease, vpLevel, vpLocked, vpRange, vpStations, vpStatus, vpUrgency, vpWeekly } from "./model.js";
-export { vpBest, vpCard, vpCarFuel, vpChecks, vpDirections, vpFuelData, vpLeaseCurve, vpLeaseInfo, vpMaintenanceItems, vpMonthDriven, vpOpen, vpStationsFor, vpWeek } from "./rich.js";
+export { vpPickable, vpTyrePos, vpVehicle } from "./discovery.js";
+export { vpDaily, vpDaily30, vpIsCharging, vpLease, vpLevel, vpLocked, vpRange, vpStations, vpStatus, vpUrgency, vpWeekly } from "./model.js";
+export { vpBest, vpCard, vpCarFuel, vpChecks, vpDirections, vpFuelData, vpLeaseCurve, vpLeaseInfo, vpMaintenanceItems, vpMonthDriven, vpOpen, vpStationsFor, vpFiledTrips, vpTripPlaces, vpWeek } from "./rich.js";
 export { vpPlateFormat, vpPlateFromName, vpPlateOption, vpPlateSvg } from "./plate.js";
 export { vpLowest, vpOnMap, vpOpeningText, vpPinFuel, vpStationLogo, vpStationPin, vpStationPopup } from "./stations.js";
 export { VpStationsMap } from "./stations-map.js";

@@ -288,5 +288,14 @@
   "sg_identity": "Naam en kenteken",
   "sg_energy": "Energie en banden",
   "sg_devices": "Gekoppelde apparaten",
-  "sg_display": "Weergave en acties"
+  "sg_display": "Weergave en acties",
+  "unplugged": "Losgekoppeld",
+  "s_ent_fuel_level": "Brandstofniveau",
+  "s_ent_fuel_range": "Actieradius brandstof",
+  "s_ent_battery_level": "Batterijniveau",
+  "s_ent_battery_range": "Actieradius batterij",
+  "s_ent_total_range": "Totale actieradius (brandstof en accu)",
+  "s_ent_plugged_in": "Laadkabel",
+  "s_ent_lock": "Vergrendelingsstatus",
+  "sg_entities": "Entiteiten"
 }

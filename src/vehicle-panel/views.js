@@ -4,8 +4,9 @@
 import { vpLogo, vpServices, vpGesture, vpGauges, vpExtras } from "./features.js";
 import { vpEsc, vpFmt, vpKm, vpName, vpNum, vpRelative, vpState } from "./core.js";
 import { vpVehiclePicture } from "./catalogue.js";
-import { vpLevel, vpLocked, vpRange, vpStatus, vpWhere } from "./model.js";
-import { vpAllTrips, vpBest, vpCanDone, vpCard, vpCarFuel, vpCheapestFor, vpChecks, vpDirections, vpDriving, vpFuelData, vpUsesEnergy, vpWeek } from "./rich.js";
+import { VP_PICKED, vpPickable } from "./discovery.js";
+import { vpIsCharging, vpLevel, vpLocked, vpRange, vpStatus, vpWhere } from "./model.js";
+import { vpAllTrips, vpBest, vpCanDone, vpCard, vpCarFuel, vpCheapestFor, vpChecks, vpDirections, vpDriving, vpFuelData, vpTripPlaces, vpUsesEnergy, vpWeek } from "./rich.js";
 import { vpPlateCountry, vpPlateSvg, VP_COUNTRIES, VP_COUNTRY_OPTIONS } from "./plate.js";
 import { vpTileScene } from "./scene.js";
 
@@ -68,10 +69,11 @@ const vpChips = (ctx, v) => {
   if (temp != null) chips.push(`<span class="chip">${vpEsc(t("outside", { v: `${vpFmt(temp, lang)} ${hass.states[v.ent.outside_temperature].attributes?.unit_of_measurement || "°C"}` }))}</span>`);
   const doors = hass.states[v.ent.doors]?.state;
   if (doors === "on" || doors === "off") chips.push(`<span class="chip ${doors === "on" ? "warn" : ""}">${vpEsc(t(doors === "on" ? "doors_open" : "doors_closed"))}</span>`);
-  if (hass.states[v.ent.charging]?.state === "on") {
+  const plug = hass.states[v.ent.plugged_in]?.state;
+  if (vpIsCharging(hass, v)) {
     const kw = hass.states[v.ent.charge_power] ? vpState(hass, v.ent.charge_power) : "";
     chips.push(`<span class="chip ok">${vpEsc([t("charging"), kw].filter(Boolean).join(" · "))}</span>`);
-  } else if (hass.states[v.ent.plugged_in]?.state === "on") chips.push(`<span class="chip ok">${vpEsc(t("plugged"))}</span>`);
+  } else if (plug === "on" || plug === "off") chips.push(`<span class="chip ${plug === "on" ? "ok" : ""}">${vpEsc(t(plug === "on" ? "plugged" : "unplugged"))}</span>`);
   return chips.length ? `<div class="chips">${chips.join("")}</div>` : "";
 };
 
@@ -161,7 +163,7 @@ export const vpChecksCard = (ctx) => {
     ${list.length ? `<div class="list">${list.map((c) => vpCheckRow(ctx, c)).join("")}</div>` : `<div class="note good">${vpEsc(ctx.t("all_good"))}</div>`}</div>`;
 };
 
-/** A trip as a line: when, distance, then its duration, consumption and cost. */
+/** A trip as a line: when, distance, where from and to, then its duration, consumption and cost. */
 export const vpTripRow = (ctx, trip, withCar) => {
   const { t, lang } = ctx;
   const start = Date.parse(trip.start);
@@ -176,11 +178,13 @@ export const vpTripRow = (ctx, trip, withCar) => {
   const when = trip.live ? t("now") : same(day, today) ? `${t("today")} ${time}` : same(day, yesterday) ? `${t("yesterday")} ${time}` : `${new Intl.DateTimeFormat(lang, { weekday: "short", day: "numeric" }).format(day)} ${time}`;
   const card = vpCard(ctx.hass, trip.vehicle);
   const energy = vpUsesEnergy(card, trip);
-  const cons = energy ? trip.energy_consumption : trip.fuel_consumption;
-  const unit = energy ? "kWh/100 km" : "L/100 km";
+  const places = vpTripPlaces(ctx, trip);
+  const own = energy ? trip.energy_consumption : trip.fuel_consumption;
+  const cons = own ?? places?.energy;
+  const unit = energy || own == null ? "kWh/100 km" : "L/100 km";
   const sub = [trip.live ? t("driving") : "", dur, cons != null ? `${vpFmt(cons, lang, 1)} ${unit}` : ""].filter(Boolean).join(" · ");
   const currency = card?.currency;
-  return `<div class="item ${trip.live ? "info" : ""}">${withCar ? '<span class="dot"></span>' : ""}<span class="txt">${withCar ? `<b>${vpEsc(trip.vehicle.name)}</b> · ` : ""}<b>${vpEsc(when)}</b> · ${vpFmt(trip.distance, lang, trip.distance < 10 ? 1 : 0)} km<span class="sub">${vpEsc(sub)}</span></span><b>${trip.live || trip.cost == null ? "—" : vpEsc(vpMoney(ctx, trip.cost, 2, currency))}</b></div>`;
+  return `<div class="item ${trip.live ? "info" : ""}">${withCar ? '<span class="dot"></span>' : ""}<span class="txt">${withCar ? `<b>${vpEsc(trip.vehicle.name)}</b> · ` : ""}<b>${vpEsc(when)}</b> · ${vpFmt(trip.distance, lang, trip.distance < 10 ? 1 : 0)} km${places?.route ? `<span class="route">${vpEsc(places.route.join(" → "))}</span>` : ""}<span class="sub">${vpEsc(sub)}</span></span><b>${trip.live || trip.cost == null ? "—" : vpEsc(vpMoney(ctx, trip.cost, 2, currency))}</b></div>`;
 };
 
 /** The last 7 days of every car (distance, spending, average) and the last trips: nothing when the trips are hidden,
@@ -284,6 +288,9 @@ export const vpSettingsTab = (ctx) => {
           field(v, "extra_km_price", "s_extra_km", "number", 'step="0.01"'),
         ]),
         group(t("sg_energy"), [unit("tank_l", "L"), unit("tyre_limit", "bar")], [field(v, "tank_l", "s_tank"), field(v, "tyre_limit", "s_limit", "number", 'step="0.1" placeholder="1.9"')]),
+        group(t("sg_entities"), Object.keys(VP_PICKED).filter((k) => c[`ent_${k}`]).map((k) => t(VP_PICKED[k].label)), Object.entries(VP_PICKED).map(([k, p]) =>
+          select(v, `ent_${k}`, p.label, v.missing ? [] : vpPickable(hass, v, k).map((id) => [id, hass.states[id]?.attributes?.friendly_name || id])),
+        )),
         group(t("sg_devices"), [nameOf(c.consumption_device), nameOf(c.data_device), nameOf(c.charger_device)], [
           select(v, "picture_entity", "s_picture", images),
           select(v, "consumption_device", "s_consumption", devicesOf((e) => e.platform === "vehicle_consumption")),
@@ -325,7 +332,7 @@ export const vpHeadStatus = (ctx) => {
   if (unlocked) return { tone: "warn", text: vs.length > 1 ? t("unlocked_count", { n: unlocked }) : t("unlocked") };
   if (vs.some((v) => vpStatus(hass, v, ctx.settings.low_range).key === "low_range")) return { tone: "warn", text: t("low_range") };
   if (vs.some((v) => vpDriving(hass, v))) return { tone: "ok", text: t("driving") };
-  if (vs.some((v) => hass.states[v.ent.charging]?.state === "on")) return { tone: "ok", text: t("charging") };
+  if (vs.some((v) => vpIsCharging(hass, v))) return { tone: "ok", text: t("charging") };
   if (vs.length && vs.every((v) => vpLocked(hass, v))) return { tone: "ok", text: t("all_locked") };
   return null;
 };

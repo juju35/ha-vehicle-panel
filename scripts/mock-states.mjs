@@ -265,7 +265,15 @@ export const legacy = {
 // 30 days of a station's price, one reading a day
 const prices = (end, drift) => Array.from({ length: 30 }, (_, i) => ({ s: String((end + drift * (29 - i) / 29 + (i % 7 === 3 ? 0.001 : 0)).toFixed(3)), lu: (NOW - (29 - i) * 86400000) / 1000 }));
 
+// The zones a car's tracker was in, from the times it changed (minutes after `at`)
+const zones = (rows) => rows.map(([time, zone, plus = 0]) => ({ s: zone, lu: Date.parse(time) / 1000 + plus * 60 }));
+
 export const history = {
+  "device_tracker.espace_location": zones([
+    [at(6, 0, 0), "home"], [at(5, 9, 30), "not_home", 4], [at(3, 0, 0), "home"], [at(3, 12, 10), "not_home", 3], [at(2, 17, 40), "not_home", 5],
+    [at(1, 0, 0), "home"], [at(1, 8, 2), "not_home", 4], [at(1, 8, 2), "Office", 25], [at(1, 18, 12), "not_home", 3], [at(1, 18, 12), "home", 23],
+    [at(0, 8, 5), "not_home", 4], [at(0, 8, 5), "Office", 26], [at(0, 17, 0), "home"],
+  ]),
   "sensor.espace_mileage": mileage(27840, DAILY_ESPACE),
   "sensor.captur_mileage": mileage(54210, DAILY_CAPTUR),
   "sensor.espace_consumption_average": consumption,

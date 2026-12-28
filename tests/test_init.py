@@ -165,6 +165,8 @@ def test_helpers():
         "charger_device": "w",
     }
     assert clean_vehicle({"device_id": "a", "extra_km_price": "x"}) == {"device_id": "a"}
+    picked = {"device_id": "a", "ent_fuel_level": "sensor.tank", "ent_lock": "lock.car"}
+    assert clean_vehicle({**picked, "ent_other": "sensor.x"}) == picked
     assert merge_vehicles(["b", "a"], [{"device_id": "a", "tank_l": 50}]) == [
         {"device_id": "b"},
         {"device_id": "a", "tank_l": 50},

@@ -2,7 +2,7 @@
 // The tabs drawn from the integrations the panel builds on (Vehicle Consumption, Carburants France, Maintenance, a
 // home charger), each falling back to the plain entities picked in the setup when the integration is missing.
 import { vpEsc, vpFmt, vpName, vpNum, vpRelative, vpState } from "./core.js";
-import { vpDaily, vpLevel, vpRange, vpStations, vpTyres, vpUrgency, vpWeekly, vpWhere } from "./model.js";
+import { vpDaily, vpDaily30, vpIsCharging, vpLevel, vpRange, vpStations, vpTyres, vpUrgency, vpWeekly, vpWhere } from "./model.js";
 import {
   VP_TYRE_KEYS,
   vpBest,
@@ -35,6 +35,24 @@ export const vpMini = (label, value, sub, cls = "") =>
   `<div class="mini"><span class="m">${vpEsc(label)}</span><b class="${cls}">${value}</b>${sub ? `<span class="m ${cls === "good" ? "good" : ""}">${vpEsc(sub)}</span>` : ""}</div>`;
 const vpMonthName = (lang, key, style = "short") => new Intl.DateTimeFormat(lang, { month: style }).format(new Date(`${key}-15T12:00:00`));
 
+/** The bars of the period picked: the 7 days, the 30 days (the mileage's daily statistics) or the 12 months. */
+const vpPeriodBars = (ctx, v, card) => {
+  const { t, lang } = ctx;
+  if (!card || ctx.period === 7) return { title: t("last_7_days"), html: vpDailyBars(ctx, v).html };
+  const month = ctx.period === 30;
+  const title = t(month ? "s_days" : "months_12");
+  const short = new Intl.DateTimeFormat(lang, { day: "numeric" });
+  // One label out of five under the 30 days
+  const bars = month
+    ? vpDaily30(ctx.history[v.ent.mileage], ctx.days?.[v.ent.mileage], ctx.now).map((d, i) => ({ km: d.km, label: i % 5 === 4 ? short.format(d.day) : "" }))
+    : vpMonthly(card, "distance").map((m) => ({ km: m.value, label: vpMonthName(lang, m.month) }));
+  const known = bars.filter((b) => b.km != null);
+  if (!known.length) return { title, html: `<div class="note">${vpEsc(t("no_history"))}</div>` };
+  const sum = known.reduce((a, b) => a + b.km, 0);
+  const chart = vpChart(bars.map((b) => b.km), bars.map((b) => b.label));
+  return { title, html: `<div class="${month ? "dense" : ""}">${chart}</div><div class="r s"><span></span><span>${vpEsc(title)} <b>${vpFmt(sum, lang)} km</b></span></div>` };
+};
+
 /** The 7-day bars of a vehicle's mileage, with today and the week. */
 const vpDailyBars = (ctx, v) => {
   const { t, lang } = ctx;
@@ -62,10 +80,11 @@ export const vpTrips = (ctx) => {
       const card = vpCard(hass, v);
       const live = card?.driving && card.trip && !card.trip.end ? { ...card.trip, live: true, vehicle: v } : null;
       const trips = [...(live ? [live] : []), ...(card?.trips || []).filter((tr) => !live || tr.start !== live.start).map((tr) => ({ ...tr, vehicle: v }))].filter(tr => vpInPeriod(ctx,tr));
-      return `<div class="c"><div class="h"><b>${vpEsc(v.name)}</b><span>${vpEsc(t("last_7_days"))}</span></div>
+      const bars = vpPeriodBars(ctx, v, card);
+      return `<div class="c"><div class="h"><b>${vpEsc(v.name)}</b><span>${vpEsc(bars.title)}</span></div>
         ${where ? `<div class="t r"><span>${vpEsc(t("location"))}</span><b>${vpEsc(where.home ? t("at_home") : where.zone || t("away"))}</b></div>` : ""}
         ${last ? `<div class="s m">${vpEsc(t("updated", { t: vpRelative(last, lang, ctx.now) }))}</div>` : ""}
-        ${vpDailyBars(ctx, v).html}${vpHistoryTools(ctx,v,card)}
+        ${bars.html}${vpHistoryTools(ctx,v,card)}
         ${trips.length ? `<div class="cap">${vpEsc(t("recent_trips"))}</div><div class="list">${trips.map((tr) => vpTripDetails(ctx,tr)).join("")}</div>` : ""}</div>`;
     })
     .join("")}</div>`;
@@ -254,7 +273,7 @@ export const vpChargeEnd = (ctx, v) => {
 export const vpChargingCard = (ctx, v) => {
   const { hass, t, lang } = ctx;
   const battery = vpNum(hass.states[v.ent.battery_level]);
-  const charging = hass.states[v.ent.charging]?.state === "on";
+  const charging = vpIsCharging(hass, v);
   const end = charging ? vpChargeEnd(ctx, v) : null;
   const time = new Intl.DateTimeFormat(lang, { hour: "2-digit", minute: "2-digit" });
   const minis = [];

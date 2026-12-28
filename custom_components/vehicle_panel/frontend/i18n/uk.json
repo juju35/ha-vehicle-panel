@@ -288,5 +288,14 @@
   "sg_identity": "Назва й номер",
   "sg_energy": "Енергія та шини",
   "sg_devices": "Пов’язані пристрої",
-  "sg_display": "Відображення та дії"
+  "sg_display": "Відображення та дії",
+  "unplugged": "Відключено",
+  "s_ent_fuel_level": "Рівень пального",
+  "s_ent_fuel_range": "Запас ходу на пальному",
+  "s_ent_battery_level": "Рівень заряду батареї",
+  "s_ent_battery_range": "Запас ходу на батареї",
+  "s_ent_total_range": "Загальний запас ходу (пальне й батарея)",
+  "s_ent_plugged_in": "Зарядний кабель",
+  "s_ent_lock": "Стан замка",
+  "sg_entities": "Сутності"
 }

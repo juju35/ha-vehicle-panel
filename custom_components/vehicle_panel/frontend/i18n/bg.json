@@ -288,5 +288,14 @@
   "sg_identity": "Име и номер",
   "sg_energy": "Енергия и гуми",
   "sg_devices": "Свързани устройства",
-  "sg_display": "Показване и действия"
+  "sg_display": "Показване и действия",
+  "unplugged": "Изключен",
+  "s_ent_fuel_level": "Ниво на горивото",
+  "s_ent_fuel_range": "Пробег с гориво",
+  "s_ent_battery_level": "Ниво на батерията",
+  "s_ent_battery_range": "Пробег с батерията",
+  "s_ent_total_range": "Общ пробег (гориво и батерия)",
+  "s_ent_plugged_in": "Кабел за зареждане",
+  "s_ent_lock": "Състояние на заключването",
+  "sg_entities": "Обекти"
 }

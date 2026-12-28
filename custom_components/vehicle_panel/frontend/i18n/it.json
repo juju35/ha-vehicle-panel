@@ -288,5 +288,14 @@
   "sg_identity": "Nome e targa",
   "sg_energy": "Energia e pneumatici",
   "sg_devices": "Dispositivi collegati",
-  "sg_display": "Visualizzazione e azioni"
+  "sg_display": "Visualizzazione e azioni",
+  "unplugged": "Scollegato",
+  "s_ent_fuel_level": "Livello carburante",
+  "s_ent_fuel_range": "Autonomia carburante",
+  "s_ent_battery_level": "Livello della batteria",
+  "s_ent_battery_range": "Autonomia batteria",
+  "s_ent_total_range": "Autonomia totale (carburante e batteria)",
+  "s_ent_plugged_in": "Cavo di ricarica",
+  "s_ent_lock": "Stato della chiusura",
+  "sg_entities": "Entità"
 }

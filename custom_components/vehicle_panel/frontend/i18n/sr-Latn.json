@@ -288,5 +288,14 @@
   "sg_identity": "Naziv i tablica",
   "sg_energy": "Energija i gume",
   "sg_devices": "Povezani uređaji",
-  "sg_display": "Prikaz i radnje"
+  "sg_display": "Prikaz i radnje",
+  "unplugged": "Nije priključeno",
+  "s_ent_fuel_level": "Nivo goriva",
+  "s_ent_fuel_range": "Domet na gorivo",
+  "s_ent_battery_level": "Nivo baterije",
+  "s_ent_battery_range": "Domet na bateriju",
+  "s_ent_total_range": "Ukupan domet (gorivo i baterija)",
+  "s_ent_plugged_in": "Kabl za punjenje",
+  "s_ent_lock": "Stanje zaključavanja",
+  "sg_entities": "Entiteti"
 }

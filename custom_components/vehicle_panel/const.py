@@ -78,7 +78,8 @@ CONF_PHONE_HEADER = "phone_header"
 PHONE_HEADERS = ("normal", "tall")
 CONF_DEVICE_ID = "device_id"
 # Per vehicle (all optional): a name, plate and its department, the lease contract (and the price of a kilometre
-# over it), the tank, and the devices of the optional integrations (consumption, data plan, home charger)
+# over it), the tank, the devices of the optional integrations (consumption, data plan, home charger),
+# and the entities picked by hand (ent_*)
 VEHICLE_KEYS = {
     "name": str,
     "plate": str,
@@ -99,6 +100,15 @@ VEHICLE_KEYS = {
     "consumption_device": str,
     "data_device": str,
     "charger_device": str,
+    "ent_mileage": str,
+    "ent_fuel_level": str,
+    "ent_fuel_range": str,
+    "ent_battery_level": str,
+    "ent_battery_range": str,
+    "ent_total_range": str,
+    "ent_location": str,
+    "ent_plugged_in": str,
+    "ent_lock": str,
     "tyre_limit": float,
     "co_limit": float,
     "actions": str,

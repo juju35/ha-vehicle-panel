@@ -99,6 +99,7 @@ export const VP_STYLE = `
   /* The month before in place of the current one (trips for administrators only) */
   .chart > div.ghost { box-sizing:border-box; background:none; border:1.5px dashed var(--vp-accent); border-bottom:0; }
   .mini.ghost { background:none; outline:1.5px dashed color-mix(in srgb, var(--vp-accent) 45%, transparent); outline-offset:-1.5px; }
+  .dense .chart, .dense .axis { gap:2px; } .dense .axis > span { min-width:0; overflow:visible; }
   .axis { display:flex; gap:8px; font-size:11px; color:var(--vp-muted); } .axis > span { flex:1; text-align:center; }
   .tyres { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:8px; }
   table { width:100%; border-collapse:collapse; font-size:13px; }
@@ -142,6 +143,7 @@ export const VP_STYLE = `
   .list { display:flex; flex-direction:column; gap:8px; }
   .item { --c:var(--vp-accent); display:flex; align-items:center; gap:10px; padding:9px 12px; border-radius:10px; background:var(--vp-soft); font-size:13px; min-width:0; }
   .item .dot { width:9px; height:9px; border-radius:50%; flex:none; background:var(--c); }
+  .item .route { display:block; font-weight:600; overflow-wrap:anywhere; }
   .item .txt { flex:1; min-width:0; } .item .txt .sub { display:block; font-size:12px; color:var(--vp-muted); }
   .item.err { --c:var(--vp-err); background:color-mix(in srgb, var(--vp-err) 9%, var(--vp-card)); } .item.err .txt > b:first-child { color:var(--vp-err); }
   .item.warn { --c:var(--vp-warn); background:color-mix(in srgb, var(--vp-warn) 10%, var(--vp-card)); } .item.warn .txt > b:first-child { color:var(--vp-warn); }
