@@ -209,6 +209,8 @@ export const vpVehicle = (hass, cfg) => {
       ent.lock = ent.lock_status = ent.lock_text = undefined;
       ent[picked.startsWith("lock.") ? "lock" : "lock_status"] = picked;
     } else ent[role] = picked;
+    // The fuel range is then what the battery leaves of the total, unless it is picked too
+    if (role === "total_range" && !hass.states[cfg.ent_fuel_range]) ent.fuel_range = undefined;
   }
   const tyres = list
     .filter((e) => e.entity_id.startsWith("sensor.") && (VP_TYRES.includes(e.translation_key) || hass.states?.[e.entity_id]?.attributes?.device_class === "pressure"))

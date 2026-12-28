@@ -7,7 +7,8 @@ import { VP_BAR } from "./discovery.js";
 /** The ranges in km, null when unknown: the fuel's, taken from the total when only that is given, and the battery's. */
 export const vpRanges = (hass, v) => {
   const total = vpKm(hass.states?.[v.ent.total_range]);
-  const burns = vpNum(hass.states?.[v.ent.fuel_level]) != null || vpNum(hass.states?.[v.ent.fuel_quantity]) != null;
+  // Whether it burns fuel is told by the entities, not by their states: one unavailable for a while changes no range
+  const burns = Boolean(v.ent.fuel_level || v.ent.fuel_quantity);
   const own = vpKm(hass.states?.[v.ent.fuel_range]);
   // Without fuel, the total is the battery's
   const battery = vpKm(hass.states?.[v.ent.battery_range]) ?? (burns || own != null ? null : total);
@@ -114,8 +115,13 @@ export const vpLease = (hass, v, now = Date.now()) => {
 
 /** Daily distances (km) over the last `days` days, from the mileage history [{s, lu}] (oldest first). */
 export const vpDaily = (points, days, now = Date.now()) => {
-  const end = new Date(now);
-  end.setHours(24, 0, 0, 0);
+  // From midnight to midnight, not by 24 hours: a day has 23 or 25 of them when the clocks change
+  const midnight = (n) => {
+    const d = new Date(now);
+    d.setHours(0, 0, 0, 0);
+    d.setDate(d.getDate() + n);
+    return d.getTime();
+  };
   const out = [];
   const values = (points || []).map((p) => ({ v: Number(p.s), t: (p.lu ?? 0) * 1000 })).filter((p) => Number.isFinite(p.v));
   const at = (t) => {
@@ -124,8 +130,8 @@ export const vpDaily = (points, days, now = Date.now()) => {
     return last;
   };
   for (let i = days; i > 0; i--) {
-    const to = end.getTime() - (i - 1) * VP_DAY;
-    const from = to - VP_DAY;
+    const to = midnight(2 - i);
+    const from = midnight(1 - i);
     const a = at(from) ?? values.find((p) => p.t >= from && p.t < to)?.v ?? null;
     const b = at(to);
     out.push({ day: new Date(from), km: a != null && b != null ? Math.max(0, b - a) : null });

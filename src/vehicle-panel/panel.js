@@ -64,6 +64,7 @@ export class VehiclePanel extends HTMLElement {
     this._hass = hass;
     if (first) this._init();
     this._render();
+    if (!first) this._follow();
     this._menu();
   }
 
@@ -209,22 +210,9 @@ export class VehiclePanel extends HTMLElement {
     this._historyAt = Date.now();
     const vs = this._vehicles().filter((v) => !v.missing);
     const now = Date.now();
-    const ask = async (ids, days) => {
-      if (!ids.length) return {};
-      try {
-        return await this._hass.callWS({
-          type: "history/history_during_period",
-          start_time: new Date(now - days * 86400000).toISOString(),
-          end_time: new Date(now).toISOString(),
-          entity_ids: ids,
-          minimal_response: true,
-          no_attributes: true,
-          significant_changes_only: false,
-        });
-      } catch {
-        return {};
-      }
-    };
+    const ask = (ids, days) => this._ask(ids, days, now);
+    // On their own: the charts don't wait for a month of positions
+    const places = this._fetchPlaces(vs);
     const data = vpFuelData(this._hass);
     const fuel = data.fuels.find((f) => f.key === this._fuel) || data.fuels[0];
     const prices = fuel ? vpStationsFor(data, fuel.key, now).map((s) => vpPriceSensor(this._hass, s.id, fuel.name)).filter(Boolean) : [];
@@ -244,16 +232,52 @@ export class VehiclePanel extends HTMLElement {
           .callWS({ type: "recorder/statistics_during_period", start_time: new Date(now - 31 * 86400000).toISOString(), period: "day", statistic_ids: shown, types: ["change"], units: { distance: "km" } })
           .catch(() => ({}))
       : Promise.resolve({});
-    const [miles, cons, price, st, byDay] = await Promise.all([ask(this._hideTrips() ? [] : mileages, 8), ask(vs.map((v) => v.consumption?.average).filter(Boolean), 56), ask(prices, 30), stats, days, this._fetchPlaces(vs, now, ask)]);
+    const [miles, cons, price, st, byDay] = await Promise.all([ask(this._hideTrips() ? [] : mileages, 8), ask(vs.map((v) => v.consumption?.average).filter(Boolean), 56), ask(prices, 30), stats, days]);
     this._history = { ...miles, ...cons, ...price };
     this._stats = st || {};
     this._days = byDay || {};
     this._sig = null;
     this._render();
+    await places;
+  }
+
+  /** The recorder's history of entities over the last `days` days, {} when it can't be read. */
+  async _ask(ids, days, now) {
+    if (!ids.length) return {};
+    try {
+      return await this._hass.callWS({
+        type: "history/history_during_period",
+        start_time: new Date(now - days * 86400000).toISOString(),
+        end_time: new Date(now).toISOString(),
+        entity_ids: ids,
+        minimal_response: true,
+        no_attributes: true,
+        significant_changes_only: false,
+      });
+    } catch {
+      return {};
+    }
+  }
+
+  /** What tells that a trip has ended: when those listed did. */
+  _tripsKey(vehicles) {
+    return this._hideTrips() ? "" : vehicles.map((v) => (vpCard(this._hass, v)?.trips || []).map((tr) => tr.end).join()).join("|");
+  }
+
+  /** While the panel stays open: the recorder's data every 10 minutes, and the places as soon as a trip has ended. */
+  _follow() {
+    if (!this._settings || !this._historyAt) return;
+    const vs = (this._shown || []).filter((v) => !v.missing);
+    if (Date.now() - this._historyAt >= VP_HISTORY_TTL) this._fetchHistory();
+    else if (this._tripsKey(vs) !== this._placesKey) this._fetchPlaces(vs);
   }
 
   /** Where the trips listed started and ended: filed by the car's integration, else the zones of its tracker. */
-  async _fetchPlaces(vehicles, now, ask) {
+  async _fetchPlaces(vehicles) {
+    this._placesKey = this._tripsKey(vehicles);
+    const run = (this._placesRun || 0) + 1;
+    this._placesRun = run;
+    const now = Date.now();
     const places = {};
     const tracks = {};
     if (!this._hideTrips())
@@ -269,13 +293,18 @@ export class VehiclePanel extends HTMLElement {
               .then((r) => vpFiledTrips(r?.response?.trips))
               .catch(() => []);
           if (places[v.id]?.length) return;
-          const rows = (await ask([v.ent.location], (now - from) / 86400000))?.[v.ent.location] || [];
+          const rows = (await this._ask([v.ent.location], (now - from) / 86400000, now))?.[v.ent.location] || [];
           // A position sent every few seconds: only the changes of zone are kept
           tracks[v.ent.location] = rows.filter((r, i) => i === 0 || r.s !== rows[i - 1].s);
         }),
       );
+    // Asked again since: the later answer is the good one
+    if (run !== this._placesRun) return;
     this._places = places;
     this._tracks = tracks;
+    this._placesAt = now;
+    this._sig = null;
+    this._render();
   }
 
   _ctx() {
@@ -304,6 +333,7 @@ export class VehiclePanel extends HTMLElement {
       days: this._days || {},
       places: this._places || {},
       tracks: this._tracks || {},
+      placesAt: this._placesAt,
       base: this._base || "ha",
       cveh: this._cveh,
       metric: this._metric,
@@ -387,6 +417,7 @@ export class VehiclePanel extends HTMLElement {
     // A dialog with fields stays as it is while it is open, so that what is typed in it is kept
     if (this._dialog?.fields && this._sig && this.shadowRoot.querySelector?.(".dialog")) return;
     const ctx = this._ctx();
+    this._shown = ctx.vehicles;
     const tabs = this._tabs(ctx);
     const tab = tabs.includes(this._tab()) ? this._tab() : "overview";
     // The Settings tab is drawn again only when its tab, draft or vehicles change (not on every state), so that a

@@ -13,6 +13,8 @@
 ### Fixes
 - **Trips: the period picked changes the chart** (#52): the last 7 days, the last 30 days day by day, or the last 12 months, with the total. It only filtered the list of trips before, which Vehicle Consumption limits to the 20 latest. The last 7 days are picked at first, and the CSV follows the period as before.
 - **Fuel at 100 %**: a counter of the fuel used since the car was built is no longer taken for the fuel in the tank.
+- **A panel left open** (a wall tablet): the charts and the stations' prices are read again every 10 minutes; they stayed as they were when it was opened.
+- The days of the 7-day charts are the right ones in the week the clocks change.
 
 ## 2.7.1 - 2026-12-28
 
