@@ -8,6 +8,7 @@ import "./rich.js";
 import "./plate.js";
 import "./totem.js";
 import "./scene.js";
+import "./openings.js";
 import "./styles.js";
 import "./views.js";
 import "./picture-picker.js";
@@ -34,6 +35,7 @@ export { VP_CATALOGUE, vpCarFailed, vpDrawingListeners, vpDrawings, vpPaint, vpI
 export { vpPickable, vpTyrePos, vpVehicle } from "./discovery.js";
 export { vpChargeTime, vpDaily, vpDaily30, vpIsCharging, vpLease, vpLevel, vpLocked, vpRange, vpStations, vpStatus, vpUrgency, vpWeekly } from "./model.js";
 export { vpBest, vpCard, vpCarFuel, vpChecks, vpDirections, vpFuelData, vpLeaseCurve, vpLeaseInfo, vpMaintenanceItems, vpMonthDriven, vpOpen, vpStationsFor, vpFiledTrips, vpTripPlaces, vpWeek } from "./rich.js";
+export { vpOpenings, vpOpenList, vpOpenPlan } from "./openings.js";
 export { vpPlateFormat, vpPlateFromName, vpPlateOption, vpPlateSvg } from "./plate.js";
 export { vpLowest, vpOnMap, vpOpeningText, vpPinFuel, vpStationLogo, vpStationPin, vpStationPopup } from "./stations.js";
 export { VpStationsMap } from "./stations-map.js";

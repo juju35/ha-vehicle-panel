@@ -396,3 +396,18 @@ export const chargers = {
     chargers: several.map((x) => ({ device_id: x.device.id })),
   },
 };
+
+// The Espace with a door and a window open, unlocked, its alarm off
+const openEntities = [
+  ...["front_left", "front_right", "rear_left", "rear_right"].flatMap((p) => ["door", "window"].map((k) => ent(`binary_sensor.espace_${k}_${p}`, "espace", "demo", `${k}_${p}`))),
+  ent("alarm_control_panel.espace_alarm", "espace", "demo", "alarm"),
+];
+const OPEN = ["binary_sensor.espace_door_front_right", "binary_sensor.espace_window_rear_left"];
+export const openings = {
+  entities: { ...entities, ...Object.fromEntries(openEntities.map((e) => [e.entity_id, e])) },
+  states: {
+    ...states,
+    "binary_sensor.espace_lock_status": { ...states["binary_sensor.espace_lock_status"], state: "on" },
+    ...Object.fromEntries(openEntities.map(({ entity_id: id }) => [id, st(id, id.startsWith("alarm") ? "disarmed" : OPEN.includes(id) ? "on" : "off", id.startsWith("alarm") ? {} : { device_class: /_(door|window)_/.exec(id)[1] })])),
+  },
+};

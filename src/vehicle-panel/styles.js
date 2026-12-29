@@ -2,6 +2,7 @@
 // The ha-* charter: a 90 px illustrated bar, pill tabs, rounded tiles with a soft shadow, big figures, buttons
 // outlined or tinted (never filled), light and dark themes.
 import { VP_ACCENT, VP_ERR, VP_OK, VP_WARN } from "./core.js";
+import { VP_PLAN_STYLE } from "./openings.js";
 import { VP_SCENE_STYLE } from "./scene.js";
 
 export const VP_STYLE = `
@@ -16,6 +17,7 @@ export const VP_STYLE = `
   * { box-sizing:border-box; }
   button { font:inherit; }
   ${VP_SCENE_STYLE}
+  ${VP_PLAN_STYLE}
   /* The top bar: what is behind over the whole width, the scene on the right, the ground, the title on the left */
   .banner { position:relative; height:90px; overflow:hidden; color:#0d2a45; container:vp-bar / inline-size; }
   .banner.night { color:#fff; }
