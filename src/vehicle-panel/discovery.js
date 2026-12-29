@@ -65,8 +65,10 @@ export const VP_ROLES = {
   doors: { domain: "binary_sensor", keys: ["doors", "door_status", "doors_status", "door_lock_status"], id: /(doors?_status|_doors|portes)$/, test: vpDc("door") },
   charge_time: {
     domain: "sensor",
-    keys: ["charging_remaining_time", "charge_state_minutes_to_full_charge", "time_to_full_charge", "estimated_charging_finish_time", "charging_end_time", "vehicle_drivetrain_electricengine_charging_timeremaining"],
+    keys: ["charging_remaining_time", "charge_state_minutes_to_full_charge", "estimated_charging_time", "ev_time_to_full_charge", "remaining_charge_time", "ev_estimated_current_charge_duration", "time_to_full_charge", "estimated_charging_finish_time", "charging_end_time", "vehicle_drivetrain_electricengine_charging_timeremaining"],
     id: /(charging_remaining_time|time_to_full_charge|temps_de_charge_restant)$/,
+    // Another duration of the car (its last trip's, say) is no charging time
+    test: (s, e) => s?.attributes?.device_class === "duration" && /charg/.test(`${e.translation_key || ""} ${e.entity_id}`),
   },
   charge_power: { domain: "sensor", keys: ["charging_power", "charge_state_charger_power", "charging_power_kw", "vehicle_powertrain_electric_battery_charging_power"], id: /(charging_power|puissance_de_charge)$/, test: vpDc("power") },
 };

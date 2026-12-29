@@ -25,6 +25,34 @@ export const vpRange = (hass, v) => {
 /** Charging: the binary sensor, else the text of the charging state. */
 export const vpIsCharging = (hass, v) => hass.states?.[v.ent.charging]?.state === "on" || hass.states?.[v.ent.charging_text]?.state === "chargingactive";
 
+/**
+ * When a charge ends (ms), from its sensor: the time itself (Tesla), or what is left in s, min, h or d. What is left counts
+ * from the moment it was read, so the end stays put between two readings; from now once that is past. Null when unknown.
+ */
+export const vpChargeEnd = (s, now) => {
+  if (!s) return null;
+  if (s.attributes?.device_class === "timestamp") {
+    const at = Date.parse(s.state);
+    return at > now ? at : null;
+  }
+  const n = s.state === "" ? NaN : Number(s.state);
+  if (!(n > 0)) return null;
+  const u = String(s.attributes?.unit_of_measurement || "min").toLowerCase();
+  const ms = n * 60000 * ({ s: 1 / 60, h: 60, d: 1440 }[u] || 1);
+  const read = Date.parse(s.last_updated || "");
+  return read <= now && read + ms > now ? read + ms : now + ms;
+};
+
+/** How long a charge still takes and when it is done, in words; null when the car is not charging or does not tell. */
+export const vpChargeTime = (ctx, v) => {
+  const { hass, t, lang, now } = ctx;
+  const end = vpIsCharging(hass, v) ? vpChargeEnd(hass.states[v.ent.charge_time], now) : null;
+  if (end == null) return null;
+  const min = Math.max(1, Math.round((end - now) / 60000));
+  const left = min >= 60 ? `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, "0")}` : `${min} min`;
+  return { left: t("charge_left", { t: left }), end: t("charge_end", { t: new Intl.DateTimeFormat(lang, { hour: "numeric", minute: "2-digit" }).format(end) }) };
+};
+
 /** The level shown under the range, in %: the fuel level, else the battery level; its kind for the label. */
 export const vpLevel = (hass, v) => {
   const fuel = vpNum(hass.states?.[v.ent.fuel_level]);

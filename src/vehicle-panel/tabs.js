@@ -2,7 +2,7 @@
 // The tabs drawn from the integrations the panel builds on (Vehicle Consumption, Carburants France, Maintenance, a
 // home charger), each falling back to the plain entities picked in the setup when the integration is missing.
 import { vpEsc, vpFmt, vpName, vpNum, vpRelative, vpState } from "./core.js";
-import { vpDaily, vpDaily30, vpIsCharging, vpLevel, vpRange, vpStations, vpTyres, vpUrgency, vpWeekly, vpWhere } from "./model.js";
+import { vpChargeTime, vpDaily, vpDaily30, vpIsCharging, vpLevel, vpRange, vpStations, vpTyres, vpUrgency, vpWeekly, vpWhere } from "./model.js";
 import {
   VP_TYRE_KEYS,
   vpBest,
@@ -257,27 +257,15 @@ const vpTotemCard = (ctx, data) => {
   )}<div class="list">${lines}</div></div></div>`;
 };
 
-/** When a charge ends: a timestamp sensor, or minutes left. */
-export const vpChargeEnd = (ctx, v) => {
-  const s = ctx.hass.states[v.ent.charge_time];
-  if (!s) return null;
-  const at = Date.parse(s.state);
-  if (s.attributes?.device_class === "timestamp" && Number.isFinite(at)) return at;
-  const n = vpNum(s);
-  if (n == null) return null;
-  const u = String(s.attributes?.unit_of_measurement || "min");
-  return ctx.now + n * (u === "h" ? 3600000 : u === "s" ? 1000 : 60000);
-};
-
 /** Charging: each electric or plug-in car, and the home charger's controls (switches, modes, current). */
 export const vpChargingCard = (ctx, v) => {
   const { hass, t, lang } = ctx;
   const battery = vpNum(hass.states[v.ent.battery_level]);
   const charging = vpIsCharging(hass, v);
-  const end = charging ? vpChargeEnd(ctx, v) : null;
-  const time = new Intl.DateTimeFormat(lang, { hour: "2-digit", minute: "2-digit" });
+  const time = vpChargeTime(ctx, v);
   const minis = [];
-  if (battery != null) minis.push(vpMini(t("battery"), `${vpFmt(battery, lang)} %`, end ? t("full_at", { t: time.format(end) }) : ""));
+  if (battery != null) minis.push(vpMini(t("battery"), `${vpFmt(battery, lang)} %`));
+  if (time) minis.push(vpMini(t("charge_time"), vpEsc(time.left), time.end));
   if (hass.states[v.ent.charge_power]) minis.push(vpMini(t("power"), vpEsc(vpState(hass, v.ent.charge_power))));
   const ctrls = [];
   const priority = (id) => /session|cost|duration|energy|time|power|energie|cout/.test(hass.entities[id]?.translation_key || id) ? 0 : 1;

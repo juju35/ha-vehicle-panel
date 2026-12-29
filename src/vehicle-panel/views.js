@@ -5,7 +5,7 @@ import { vpLogo, vpServices, vpGesture, vpGauges, vpExtras, vpKept } from "./fea
 import { vpEsc, vpFmt, vpKm, vpName, vpNum, vpRelative, vpState } from "./core.js";
 import { vpVehiclePicture } from "./catalogue.js";
 import { VP_PICKED, vpPickable } from "./discovery.js";
-import { vpIsCharging, vpLevel, vpLocked, vpRange, vpStatus, vpWhere } from "./model.js";
+import { vpChargeTime, vpIsCharging, vpLevel, vpLocked, vpRange, vpStatus, vpWhere } from "./model.js";
 import { vpAllTrips, vpBest, vpCanDone, vpCard, vpCarFuel, vpCheapestFor, vpChecks, vpDirections, vpDriving, vpFuelData, vpTripPlaces, vpUsesEnergy, vpWeek } from "./rich.js";
 import { vpPlateCountry, vpPlateSvg, VP_COUNTRIES, VP_COUNTRY_OPTIONS } from "./plate.js";
 import { vpTileScene } from "./scene.js";
@@ -72,7 +72,8 @@ const vpChips = (ctx, v) => {
   const plug = hass.states[v.ent.plugged_in]?.state;
   if (vpIsCharging(hass, v)) {
     const kw = hass.states[v.ent.charge_power] ? vpState(hass, v.ent.charge_power) : "";
-    chips.push(`<span class="chip ok">${vpEsc([t("charging"), kw].filter(Boolean).join(" · "))}</span>`);
+    const time = vpChargeTime(ctx, v);
+    chips.push(`<span class="chip ok">${vpEsc([t("charging"), kw, time?.left, time?.end].filter(Boolean).join(" · "))}</span>`);
   } else if (plug === "on" || plug === "off") chips.push(`<span class="chip ${plug === "on" ? "ok" : ""}">${vpEsc(t(plug === "on" ? "plugged" : "unplugged"))}</span>`);
   return chips.length ? `<div class="chips">${chips.join("")}</div>` : "";
 };

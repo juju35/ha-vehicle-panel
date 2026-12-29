@@ -598,6 +598,34 @@ test("the top bar follows the garage doors, the charge and an unlocked car", () 
   assert.deepEqual(pill("charging"), ["err", "Fault"]);
 });
 
+test("charging: what is left and when it is done, from minutes, hours or the time itself (#55)", () => {
+  const h = hass(structuredClone({ states: equipment.states, entities: equipment.entities, devices: equipment.devices }));
+  const id = "sensor.city_car_charging_remaining_time";
+  const now = Date.parse("2026-01-15T12:00:00Z");
+  const p = panelFor(h, equipment.settings);
+  const ctx = () => ({ ...p._ctx(), now });
+  const at = (ms) => new Intl.DateTimeFormat("en", { hour: "numeric", minute: "2-digit" }).format(ms);
+  const time = (state, attributes, last_updated) => {
+    h.states[id] = { entity_id: id, state, attributes, last_updated };
+    const c = ctx();
+    return lib.vpChargeTime(c, c.vehicles.find((v) => v.id === "city_car"));
+  };
+  const min = { device_class: "duration", unit_of_measurement: "min" };
+  assert.deepEqual(JSON.parse(JSON.stringify(time("38", min))), { left: "38 min left", end: `done at ${at(now + 38 * 60000)}` });
+  assert.equal(time("1.5", { unit_of_measurement: "h" }).left, "1 h 30 left");
+  assert.equal(time("2700", { unit_of_measurement: "s" }).left, "45 min left");
+  assert.equal(time("2026-01-15T13:16:00Z", { device_class: "timestamp" }).left, "1 h 16 left", "Tesla gives the time itself");
+  // Read 10 minutes ago: the end does not move with the clock; once past, the reading counts from now
+  assert.equal(time("38", min, "2026-01-15T11:50:00Z").left, "28 min left");
+  assert.equal(time("38", min, "2026-01-15T11:00:00Z").left, "38 min left");
+  for (const state of ["0", "", "unknown", "unavailable"]) assert.equal(time(state, min), null, state);
+  time("38", min);
+  assert.match(p._body(ctx(), "overview"), /Charging[^<]* · 38 min left · done at \d/);
+  assert.match(p._body(ctx(), "charging"), /Charging time<\/span><b class="">38 min left<\/b><span class="m ">done at \d/);
+  h.states["binary_sensor.city_car_charging"].state = "off";
+  assert.equal(time("38", min), null);
+});
+
 test("the charging power comes from the home charger when the car gives none, never from its limit", () => {
   const h = hass(structuredClone({ states: equipment.states, entities: equipment.entities, devices: equipment.devices }));
   const id = "sensor.charger_max_power";
@@ -605,7 +633,7 @@ test("the charging power comes from the home charger when the car gives none, ne
   h.states[id] = { entity_id: id, state: "22", attributes: { device_class: "power", unit_of_measurement: "kW" } };
   const p = panelFor(h, equipment.settings);
   const sub = () => p._frame(p._ctx(), [], "charging", "").match(/class="hsub">([^<]*)/)[1];
-  assert.match(sub(), /^City car · 64 % · 7\.4 kW · full at /);
+  assert.match(sub(), /^City car · 64 % · 7\.4 kW · 1 h 20 left · done at \d/);
   h.states["sensor.charger_power"].state = "unavailable";
   assert.doesNotMatch(sub(), /kW/);
 });
