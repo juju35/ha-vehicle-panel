@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Features
+- **Charging: how long is left and when it is done** (#55), on the car's tile in **Overview** and in **Charging**, for the cars that tell: *38 min left · done at 13:16*. The end stays put between two readings of the car. "Full at" becomes "done at", since a car can be set to stop before 100 %.
+
 ### Fixes
 - **Volkswagen group**: the engine oil level, in litres, is no longer taken for the fuel in the tank, as in Vehicle Card (juju35/ha-vehicle-card#145). The AdBlue and the litres of the last fill-up are left out too.
 - A page scrolled to its end no longer moves up when it gets shorter, for example when a car no longer answers.
