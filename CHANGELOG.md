@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.9.0 - 2026-12-29
 
 ### Features
 - **Several chargers** in **Charging**: a card each, with its state, the car plugged in, its session and its controls, and the electric cars that are on none of them. Add them in **Settings → General → Chargers**; those already chosen for a car are there by themselves. With a single charger and its car, the tab does not change.
