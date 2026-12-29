@@ -12,7 +12,7 @@ const root = fileURLToPath(new URL("..", import.meta.url));
 const ORIGIN = "http://ha.test";
 const WIDTH = 1280;
 const CATALOGUE = "https://cdn.jsdelivr.net/gh/juju35/vehicle-images@1/";
-const CHOSEN = { espace: { car: "renault-espace" }, captur: { car: "renault-captur", paint: "#335688" } };
+const CHOSEN = { espace: { car: "renault-espace" }, captur: { car: "renault-captur", paint: "#335688" }, city_car: { car: "renault-5-e-tech" }, ev_captur: { car: "renault-captur", paint: "#335688" }, ev_espace: { car: "renault-espace" } };
 const withCars = (s) => ({ ...s, vehicles: s.vehicles.map((v) => ({ ...v, ...CHOSEN[v.device_id] })) });
 const drawings = new Map();
 const catalogueFile = (path) => {

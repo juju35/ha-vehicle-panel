@@ -642,6 +642,26 @@ test("charging: what is left and when it is done, from minutes, hours or the tim
   assert.equal(time("38", min), null);
 });
 
+test("charging: the car plugged in is drawn with its own picture, else the drawn one (#55)", () => {
+  const h = hass(structuredClone({ states: equipment.states, entities: equipment.entities, devices: equipment.devices }));
+  const set = structuredClone(equipment.settings);
+  const mine = set.vehicles.find((v) => v.device_id === "city_car");
+  const body = () => panelFor(h, set)._body(panelFor(h, set)._ctx(), "charging");
+  const cable = /<path id="c[^"]*" d="([^"]+)"/;
+  delete mine.car;
+  const drawn = body();
+  assert.doesNotMatch(drawn, /<image /);
+  mine.image = '/local/my "car".png';
+  const own = body();
+  assert.match(own, /<image href="\/local\/my &quot;car&quot;\.png"/);
+  assert.notEqual(cable.exec(own)[1], cable.exec(drawn)[1], "the cable goes to the picture's rear wing");
+  // Not plugged in: the charger alone
+  h.states["binary_sensor.city_car_charging"].state = "off";
+  h.states["binary_sensor.city_car_plugged_in"].state = "off";
+  h.states["sensor.charger_status"].state = "available";
+  assert.doesNotMatch(body(), /<image /);
+});
+
 test("several chargers: a card each with the car plugged in, the other cars apart", () => {
   const h = hass(structuredClone({ states: chargers.states, entities: chargers.entities, devices: chargers.devices }));
   const p = panelFor(h, structuredClone(chargers.settings));

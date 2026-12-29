@@ -2,6 +2,7 @@
 // Several chargers in the Charging tab: a card each, with the car plugged into it. They are those of the settings
 // (`chargers`), and those chosen for a car (`charger_device`), which is then the car that usually charges there.
 import { vpEsc, vpNum, vpState } from "./core.js";
+import { vpVehiclePicture } from "./catalogue.js";
 import { vpDeviceEntities } from "./discovery.js";
 import { evScene, evStateOf } from "./equipment.js";
 import { vpAnimate, vpEVLabel, vpEVState, vpExtras, vpIsEV, vpChargerButtons } from "./features.js";
@@ -101,7 +102,7 @@ const vpChargerCard = (ctx, row, i) => {
   const { hass, t, night } = ctx;
   const { c, car, state } = row;
   const label = vpChargerLabel(t, state);
-  const scene = evScene({ state: state === "paused" ? "waiting" : state, dark: night, night, uid: `${ctx.uid}ch${i}`, label, animate: vpAnimate() });
+  const scene = evScene({ state: state === "paused" ? "waiting" : state, dark: night, night, uid: `${ctx.uid}ch${i}`, label, animate: vpAnimate(), img: car && vpVehiclePicture(hass, car) });
   let who = "";
   if (car) {
     const { pct, figures, time } = vpCarCharge(ctx, car);
