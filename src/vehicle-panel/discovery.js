@@ -6,6 +6,9 @@ import { vpPlateFromName, vpPlateOption } from "./plate.js";
 
 const vpDc = (v) => (s) => s?.attributes?.device_class === v;
 
+/** Volumes of a car that are not the fuel left in its tank: the engine oil on the dipstick (VW Group), the AdBlue, the last fill-up… */
+export const VP_NOT_FUEL = /(^|[._ ])(oil|huile|olie|aceite|olio|oleo|olej|ol|oel|(motor)?(ol|oel)(stand|menge)|adblue|urea|coolant|water|washer|refuel|capacity|consumption|used)(?=[._ ]|$)/;
+
 export const VP_ROLES = {
   mode: { domain: "select", keys: ["charge_mode", "charging_mode"], id: /(charge_mode|charging_mode|mode_de_charge)$/ },
   expiry: { domain: "sensor", keys: ["subscription_expiry_at"], id: /subscription_expiry_at$/ },
@@ -32,8 +35,11 @@ export const VP_ROLES = {
   fuel_quantity: {
     domain: "sensor",
     keys: ["fuel_quantity", "fuel_amount", "fuel_level_liters", "vehicle_drivetrain_fuelsystem_remainingfuel"],
-    id: /(fuel_quantity|quantite_de_carburant)$/,
-    test: (s) => ["volume", "volume_storage"].includes(s?.attributes?.device_class) && !/^total/.test(s.attributes.state_class || ""),
+    id: /[._](fuel_quantity|quantite_de_carburant)$/,
+    test: (s, e) =>
+      ["volume", "volume_storage"].includes(s?.attributes?.device_class) &&
+      !/^total/.test(s.attributes.state_class || "") &&
+      !VP_NOT_FUEL.test(`${e.translation_key || ""} ${e.entity_id}`),
   },
   fuel_level: { domain: "sensor", keys: ["fuel_level", "fuel", "vehicle_drivetrain_fuelsystem_level"], id: /(fuel_level|tanklevelpercent)$/ },
   battery_level: {
@@ -118,7 +124,7 @@ export const vpFindRole = (hass, list, m) => {
   const inDomain = list.filter((e) => e.entity_id.split(".")[0] === m.domain);
   let hit = inDomain.find((e) => m.keys.includes(e.translation_key));
   if (!hit && m.id) hit = inDomain.find((e) => m.id.test(e.entity_id));
-  if (!hit && m.test) hit = inDomain.find((e) => hass.states?.[e.entity_id] && m.test(hass.states[e.entity_id]));
+  if (!hit && m.test) hit = inDomain.find((e) => hass.states?.[e.entity_id] && m.test(hass.states[e.entity_id], e));
   return hit?.entity_id;
 };
 
