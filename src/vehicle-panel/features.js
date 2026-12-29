@@ -3,6 +3,7 @@ import { vpIsCharging, vpLevel, vpRanges } from "./model.js";
 import { vpBar, vpTripRow } from "./views.js";
 import { vpMini, vpSeg, vpChargingCard } from "./tabs.js";
 import { vpByCharger, vpChargersView } from "./chargers.js";
+import { vpVehiclePicture } from "./catalogue.js";
 import { evScene, gaScene, gaDoor, evStateOf } from "./equipment.js";
 // Presentation shared within this panel only.
 export const vpLogo = (hass, v) => {
@@ -183,7 +184,7 @@ const vpChargingByCar = (ctx) =>
       const { hass, t, night } = ctx;
       const state = vpEVState(hass, v);
       const label = t(vpEVLabel(state));
-      const scene = evScene({ state: state === "paused" ? "waiting" : state, dark: night, night, uid: ctx.uid + "ev" + i, label, animate: vpAnimate() });
+      const scene = evScene({ state: state === "paused" ? "waiting" : state, dark: night, night, uid: ctx.uid + "ev" + i, label, animate: vpAnimate(), img: vpVehiclePicture(hass, v) });
       const actions = vpChargerButtons(ctx, v.charger, state, v.name);
       return `<div class="equipment"><div class="c"><div class="illustration ${night ? "night" : ""}">${scene}</div><div class="h"><b>${vpEsc(v.name)}</b><span class="tag">${vpEsc(label)}</span></div>${vpGauges(ctx, v)}<div class="acts">${v.cfg.style === "hide" ? "" : actions.join("") + vpExtras(ctx, v).join("")}</div></div>${vpChargingCard(ctx, v)}</div>`;
     })

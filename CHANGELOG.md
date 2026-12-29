@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Features
+- **Charging**: the car plugged in is shown with its own picture, the one of **Overview**, instead of the same drawn car for everyone, in the tab and in its header (#55). A car without a picture keeps the drawn one.
+
 ## 2.9.0 - 2026-12-29
 
 ### Features
