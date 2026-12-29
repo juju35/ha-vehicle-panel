@@ -6,6 +6,7 @@ import { VEHICLE_PANEL_VERSION, VP_TABS, vpName, vpEsc, vpKm, vpLang, vpNum, vpL
 import { vpPictureUrl, vpVehicle } from "./discovery.js";
 import { vpCarFailed, vpDrawingListeners } from "./catalogue.js";
 import { vpCard, vpFiledTrips, vpFilesTrips, vpFuelData, vpLeaseInfo, vpPriceSensor, vpService, vpStationsFor } from "./rich.js";
+import { vpHoldScroll, vpReleaseScroll } from "./hold-scroll.js";
 import { vpMorph } from "./morph.js";
 import { vpHeader } from "./header.js";
 import { VP_HEADER_STYLE } from "./header-scenes.js";
@@ -51,6 +52,7 @@ export class VehiclePanel extends HTMLElement {
   constructor() {
     super();
     this._settings = null;
+    this._kept = new Map();
     this._strings = null;
     this._history = {};
     this._historyAt = 0;
@@ -172,6 +174,7 @@ export class VehiclePanel extends HTMLElement {
   _onSettings(settings) {
     if (!settings || JSON.stringify(settings) === JSON.stringify(this._settings)) return;
     this._settings = settings;
+    this._kept = new Map();
     // What an administrator is typing in the Settings tab is kept
     if (!this._draft) this._settingsDirty = true;
     this._sig = null;
@@ -321,6 +324,7 @@ export class VehiclePanel extends HTMLElement {
       },
       hideTrips: this._hideTrips(),
       vehicles: this._vehicles(),
+      kept: this._kept,
       history: this._history,
       night: !!this._hass?.themes?.darkMode,
       now: Date.now(),
@@ -352,6 +356,8 @@ export class VehiclePanel extends HTMLElement {
       this._render();
     };
     vpDrawingListeners.add(this._onDrawing);
+    this._onScroll ||= () => vpReleaseScroll(this);
+    globalThis.addEventListener?.("scroll", this._onScroll, { passive: true });
     this._subscribe();
     if (!this._fold && this.shadowRoot?.querySelector?.(".banner")) {
       this._attachFold();
@@ -361,6 +367,7 @@ export class VehiclePanel extends HTMLElement {
 
   disconnectedCallback() {
     vpDrawingListeners.delete(this._onDrawing);
+    globalThis.removeEventListener?.("scroll", this._onScroll);
     this._unsub?.then((unsub) => unsub()).catch(() => {});
     this._unsub = null;
     clearTimeout(this._holdTimer);
@@ -438,10 +445,11 @@ export class VehiclePanel extends HTMLElement {
       if (inPlace) {
         const page = document.createElement("template");
         page.innerHTML = html;
-        vpMorph(this.shadowRoot, page.content);
+        vpHoldScroll(this, () => vpMorph(this.shadowRoot, page.content));
         if (!this._fold) this._attachFold();
       } else {
         const folded = Boolean(this.hasAttribute?.("pf-folded"));
+        if (this.style) this.style.minHeight = "";
         this.shadowRoot.innerHTML = html;
         const nav=this.shadowRoot.querySelector?.(".tabs");
         const active=nav?.querySelector(".active");
@@ -742,6 +750,7 @@ export class VehiclePanel extends HTMLElement {
       const res = await this._hass.callWS(msg);
       if (!res?.ok) throw new Error(res?.error || "failed");
       this._settings = res.settings;
+      this._kept = new Map();
       this._draft = null;
       this._saveState = "saved";
     } catch {

@@ -4,6 +4,8 @@
 
 ### Fixes
 - **Volkswagen group**: the engine oil level, in litres, is no longer taken for the fuel in the tank, as in Vehicle Card (juju35/ha-vehicle-card#145). The AdBlue and the litres of the last fill-up are left out too.
+- A page scrolled to its end no longer moves up when it gets shorter, for example when a car no longer answers.
+- **Overview**, **Fuel** and the gauges: a level or a range that becomes unavailable for a while keeps its place, with a dash and an empty bar. A value unknown since the panel was opened is still not shown.
 
 ## 2.8.0 - 2026-12-28
 

@@ -12,6 +12,15 @@ export const vpLogo = (hass, v) => {
   const key = { vw: "volkswagen", mercedesbenz: "mercedes", ds: "dsautomobiles" }[name] || name;
   return Object.hasOwn(VP_LOGOS, key) ? `<span class="make">${VP_LOGOS[key]}</span>` : "";
 };
+/**
+ * What a vehicle showed since the panel was opened: a value away for a while keeps its place, with a dash, so that the
+ * page gets no shorter and one scrolled to its end does not move up. Returns the last value known, null without any.
+ */
+export const vpKept = (ctx, v, key, value) => {
+  const id = `${v.id} ${key}`;
+  if (value != null) ctx.kept?.set(id, value);
+  return value ?? ctx.kept?.get(id) ?? null;
+};
 export const vpGauges = (ctx, v) => {
   const { hass, t, lang } = ctx;
   const level = vpLevel(hass, v);
@@ -21,9 +30,10 @@ export const vpGauges = (ctx, v) => {
     ["battery", ranges.battery, vpNum(hass.states[v.ent.battery_level])],
   ]
     .map(([key, km, value]) => {
-      if (value == null && km == null) return "";
-      const label = [value == null ? "" : vpFmt(value, lang) + " %", km == null ? "" : vpFmt(km, lang) + " km"].filter(Boolean).join(" · ");
-      return `<div class="meter"><div class="h"><span>${vpEsc(t(key))}</span><b>${vpEsc(label)}</b></div>${value == null ? "" : vpBar(value, value < 20 ? "var(--vp-warn)" : key === "battery" ? "#23ab83" : "var(--vp-accent)")}</div>`;
+      const bar = vpKept(ctx, v, `${key} %`, value) != null;
+      if (!bar && vpKept(ctx, v, `${key} km`, km) == null) return "";
+      const label = [value == null ? "" : vpFmt(value, lang) + " %", km == null ? "" : vpFmt(km, lang) + " km"].filter(Boolean).join(" · ") || "—";
+      return `<div class="meter"><div class="h"><span>${vpEsc(t(key))}</span><b>${vpEsc(label)}</b></div>${bar ? vpBar(value ?? 0, value == null ? "transparent" : value < 20 ? "var(--vp-warn)" : key === "battery" ? "#23ab83" : "var(--vp-accent)") : ""}</div>`;
     })
     .join("");
 };

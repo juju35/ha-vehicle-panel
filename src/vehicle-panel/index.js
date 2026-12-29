@@ -25,6 +25,7 @@ import "./header.js";
 import "./atlas.js";
 import "./stations-map.js";
 import "./morph.js";
+import "./hold-scroll.js";
 import "./panel.js";
 // The assembled module's own exports (the other `export`s only join the modules)
 export { VEHICLE_PANEL_VERSION, VP_EN, VP_LANGS, vpFmt, vpLang, vpLoadStrings, vpStringCache, vpT } from "./core.js";
@@ -37,4 +38,5 @@ export { vpLowest, vpOnMap, vpOpeningText, vpPinFuel, vpStationLogo, vpStationPi
 export { VpStationsMap } from "./stations-map.js";
 export { vpTotemSvg } from "./totem.js";
 export { vpPhone } from "./phone.js";
+export { vpHoldScroll, vpReleaseScroll } from "./hold-scroll.js";
 export { VehiclePanel } from "./panel.js";
