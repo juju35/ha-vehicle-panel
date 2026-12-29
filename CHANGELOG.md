@@ -4,6 +4,7 @@
 
 ### Features
 - **Charging**: the car plugged in is shown with its own picture, the one of **Overview**, instead of the same drawn car for everyone, in the tab and in its header (#55). A car without a picture keeps the drawn one.
+- **Overview**: what is open, by name (*Door open: front right*, *Window open: rear left*, boot, bonnet, sunroof), with the car seen from above while something is, and whether the alarm is armed (juju35/ha-vehicle-panel#55). For the cars that tell: BMW and MINI (BavarianData), Renault, Volvo, Kia and Hyundai, Tesla…
 
 ### Fixes
 - **Settings → Lease**: when the lease comes from Vehicle Consumption, the settings say so, show its figures and link to it, and their own fields are off. Changing them had no effect, without a word (#62).

@@ -4,7 +4,7 @@ import { vpMonthly } from "../src/vehicle-panel/rich.js";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { after, test } from "node:test";
-import { chargers, devices, entities, equipment, history, legacy, NOW, settings, states, stats } from "../scripts/mock-states.mjs";
+import { chargers, devices, entities, equipment, history, legacy, NOW, openings, settings, states, stats } from "../scripts/mock-states.mjs";
 import { element, lib } from "./load.mjs";
 
 const i18n = new URL("../custom_components/vehicle_panel/frontend/i18n/", import.meta.url);
@@ -640,6 +640,77 @@ test("charging: what is left and when it is done, from minutes, hours or the tim
   assert.match(p._body(ctx(), "charging"), /Charging time<\/span><b class="">38 min left<\/b><span class="m ">done at \d/);
   h.states["binary_sensor.city_car_charging"].state = "off";
   assert.equal(time("38", min), null);
+});
+
+test("openings: doors, windows, boot, bonnet, sunroof and alarm of each integration (#55)", () => {
+  const make = (list, country) => {
+    const h = { states: {}, entities: {}, config: { country } };
+    for (const [entity_id, translation_key, state, attributes = {}] of list) {
+      h.states[entity_id] = { entity_id, state, attributes };
+      h.entities[entity_id] = { entity_id, translation_key, device_id: "car" };
+    }
+    return lib.vpOpenings(h, Object.values(h.entities));
+  };
+  const texts = (o) => lib.vpOpenList(o, (k, v) => lib.vpT("en", k, v)).map((x) => x.text);
+  const opening = { device_class: "opening" };
+  const enumOf = { device_class: "enum", options: ["closed", "intermediate", "open", "invalid"] };
+  const bmw = (over = {}) =>
+    [
+      ["binary_sensor.b_1", "vehicle_cabin_door_row1_driver_isopen", "off", opening],
+      ["binary_sensor.b_2", "vehicle_cabin_door_row1_passenger_isopen", "on", opening],
+      ["binary_sensor.b_3", "vehicle_cabin_door_row2_passenger_isopen", "unknown", opening],
+      ["sensor.b_4", "vehicle_cabin_window_row2_driver_status", "intermediate", enumOf],
+      ["sensor.b_5", "vehicle_cabin_window_row1_driver_status", "invalid", enumOf],
+      ["sensor.b_6", "vehicle_cabin_door_status", "secured", { options: ["secured", "unlocked"] }],
+      ["sensor.b_7", "vehicle_cabin_sunroof_status", "closed", enumOf],
+      ["sensor.b_8", "vehicle_cabin_sunroof_overallstatus", "open_tilt", { options: ["open", "open_tilt", "closed"] }],
+      ["binary_sensor.b_9", "vehicle_body_trunk_isopen", "off", opening],
+      ["binary_sensor.b_10", "vehicle_body_trunk_door_isopen", "on", opening],
+      ["binary_sensor.b_11", "vehicle_body_trunk_islocked", "on", { device_class: "lock" }],
+      ["binary_sensor.b_12", "vehicle_body_trunk_window_isopen", "on", opening],
+      ["binary_sensor.b_13", "vehicle_body_hood_isopen", "off", opening],
+      ["sensor.b_14", "vehicle_vehicle_antitheftalarmsystem_alarm_armstatus", "doorstiltcabin", {}],
+      ["binary_sensor.b_15", "vehicle_vehicle_antitheftalarmsystem_alarm_ison", "off", {}],
+    ].map((e) => (over[e[0]] ? [e[0], e[1], over[e[0]], e[3]] : e));
+  const o = make(bmw(), "DE");
+  assert.deepEqual([o.door.fl.open, o.door.fr.open, o.door.rr.open, o.window.rl.open, o.window.fl.open, o.bonnet.open], [false, true, null, true, null, false]);
+  assert.deepEqual([...texts(o)], ["Door open: front right", "Window open: rear left", "Boot open", "Sunroof open"]);
+  assert.equal(o.alarm.state, "on");
+  assert.deepEqual([...texts(make(bmw(), "GB"))].slice(0, 2), ["Door open: front left", "Window open: rear right"], "the driver sits on the right");
+  assert.equal(make(bmw({ "sensor.b_14": "unarmed" })).alarm.state, "off");
+  assert.equal(make(bmw({ "binary_sensor.b_15": "on" })).alarm.state, "ringing");
+  assert.equal(make(bmw({ "sensor.b_14": "unavailable" })).alarm, undefined);
+  const door = { device_class: "door" };
+  const window = { device_class: "window" };
+  const at = (list) => {
+    const r = make(list);
+    return ["door", "window"].flatMap((k) => Object.keys(r[k]).map((p) => `${k} ${p}`)).concat(["boot", "bonnet", "sunroof"].filter((k) => r[k]));
+  };
+  const four = ["door fl", "door fr", "door rl", "door rr"];
+  // Renault, Volvo, Kia and Hyundai, Tesla: every name in its place, and nothing else
+  assert.deepEqual(at([["binary_sensor.r1", "driver_door_status", "on", door], ["binary_sensor.r2", "passenger_door_status", "off", door], ["binary_sensor.r3", "rear_left_door_status", "off", door], ["binary_sensor.r4", "rear_right_door_status", "off", door], ["binary_sensor.r5", "hatch_status", "off", door], ["binary_sensor.r6", "lock_status", "off", { device_class: "lock" }]]), [...four, "boot"]);
+  assert.deepEqual(at([["binary_sensor.v1", "door_front_left", "on", door], ["binary_sensor.v2", "window_rear_right", "on", window], ["binary_sensor.v3", "tailgate", "off", door], ["binary_sensor.v4", "hood", "off", door], ["binary_sensor.v5", "sunroof", "off", window], ["binary_sensor.v6", "tank_lid", "on", door]]), ["door fl", "window rr", "boot", "bonnet", "sunroof"]);
+  assert.deepEqual(at([["binary_sensor.k1", "back_left_door_is_open", "on", door], ["binary_sensor.k2", "front_right_window_is_open", "on", window], ["binary_sensor.k3", "ev_charge_port_door_is_open", "on", door], ["binary_sensor.k4", "back_window_heater_is_on", "on", {}], ["binary_sensor.k5", "front_left_door_is_locked", "on", { device_class: "lock" }]]), ["door rl", "window fr"]);
+  assert.deepEqual(at([["binary_sensor.t1", "vehicle_state_pf", "on", door], ["binary_sensor.t2", "vehicle_state_dr", "on", door], ["binary_sensor.t3", "vehicle_state_rp_window", "on", window], ["cover.t4", "vehicle_state_rt", "open", {}], ["cover.t5", "charge_state_charge_port_door_open", "open", {}]]), ["door fr", "door rl", "window rr", "boot"]);
+  // Without a key: the entity ID, in English or French
+  assert.deepEqual(at([["binary_sensor.clio_porte_avant_gauche", undefined, "on", door], ["binary_sensor.clio_vitre_arriere_droite", undefined, "on", window]]), ["door fl", "window rr"]);
+  assert.equal(make([["alarm_control_panel.car", undefined, "armed_away"]]).alarm.state, "on");
+});
+
+test("overview: what is open and the alarm, with the car seen from above only then (#55)", () => {
+  const h = hass(structuredClone({ states: openings.states, entities: openings.entities, devices }));
+  const body = () => {
+    const p = panelFor(h, structuredClone(settings));
+    return p._body(p._ctx(), "overview");
+  };
+  const html = body();
+  assert.ok(html.includes("Door open: front right</span>") && html.includes("Window open: rear left</span>") && html.includes("Alarm off</span>"));
+  assert.equal(html.match(/class="carplan"/g).length, 1);
+  assert.match(html, /aria-label="Door open: front right · Window open: rear left"/);
+  assert.equal(html.match(/class="door"/g).length, 1);
+  assert.equal(html.match(/class="glass open"/g).length, 1);
+  for (const id of Object.keys(openings.states)) if (/espace_(door|window)_/.test(id)) h.states[id].state = "off";
+  assert.ok(!body().includes('class="carplan"') && !body().includes("Door open"));
 });
 
 test("charging: the car plugged in is drawn with its own picture, else the drawn one (#55)", () => {
