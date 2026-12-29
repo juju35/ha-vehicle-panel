@@ -1,6 +1,7 @@
 // ── The sidebar panel ──
 import { vpAtlas, VpCarMap, VP_EXTRA_STYLE } from "./atlas.js";
 import { VpStationsMap } from "./stations-map.js";
+import { vpChargers } from "./chargers.js";
 import { vpCharging, vpGarage, vpHasGarage, vpIsEV, vpRunExtra, vpCSV } from "./features.js";
 import { VEHICLE_PANEL_VERSION, VP_TABS, vpName, vpEsc, vpKm, vpLang, vpNum, vpLoadStrings, vpT } from "./core.js";
 import { vpPictureUrl, vpVehicle } from "./discovery.js";
@@ -310,7 +311,14 @@ export class VehiclePanel extends HTMLElement {
     this._render();
   }
 
+  /** The chargers of the settings, as edited in the Settings tab. */
+  _chargerList() {
+    return this._draft?.chargers || this._settings?.chargers || [];
+  }
+
   _ctx() {
+    const vehicles = this._vehicles();
+    const listed = this._chargerList();
     return {
       hass: this._hass,
       lang: this._lang(),
@@ -323,7 +331,9 @@ export class VehiclePanel extends HTMLElement {
         ...(this._draft?.phone_header ? { phone_header: this._draft.phone_header } : {}),
       },
       hideTrips: this._hideTrips(),
-      vehicles: this._vehicles(),
+      vehicles,
+      chargers: vpChargers(this._hass, { chargers: listed }, vehicles),
+      chargerNames: Object.fromEntries(listed.map((c) => [c.device_id, c.name || ""])),
       kept: this._kept,
       history: this._history,
       night: !!this._hass?.themes?.darkMode,
@@ -415,7 +425,7 @@ export class VehiclePanel extends HTMLElement {
   /** The tabs shown: Lease only when a car has a contract, Trips unless they are for administrators only… */
   _tabs(ctx) {
     const lease = ctx.vehicles.some((v) => vpLeaseInfo(this._hass, v, ctx.now));
-    const visible = { lease, trips: !ctx.hideTrips, map: ctx.vehicles.some(v=>v.ent?.location), garage: ctx.vehicles.some(vpHasGarage), charging: ctx.vehicles.some(vpIsEV) };
+    const visible = { lease, trips: !ctx.hideTrips, map: ctx.vehicles.some(v=>v.ent?.location), garage: ctx.vehicles.some(vpHasGarage), charging: ctx.chargers.length > 0 || ctx.vehicles.some(vpIsEV) };
     return VP_TABS.filter(k=>visible[k]!==false);
   }
 
@@ -592,9 +602,10 @@ export class VehiclePanel extends HTMLElement {
       const card=vpCard(this._hass,v);
       return this._open({text:t("s_history")+" · "+v.name+" ?",run:call("vehicle_consumption","import_history",{config_entry_id:card.entry_id,days:365})});
     }
+    if (act === "charger-remove") return this._editChargers(this._chargerList().filter((c) => c.device_id !== id));
     if (act === "cancel") return this._close();
     if (act === "ok") return this._confirm();
-    if (act === "press") return this._open({ text: t("ask_press", { name: label, car: v?.name || "" }), run: () => this._press(id) });
+    if (act === "press") return this._open({ text: t("ask_press", { name: label, car: v?.name || el.dataset.of || "" }), run: () => this._press(id) });
     if (act === "lock") return this._open({ text: t("ask_lock", { car: v?.name || "" }), ok: "lock", run: call("lock", "lock", { entity_id: id }) });
     if (act === "unlock") return this._open({ text: t("ask_unlock", { car: v?.name || "" }), ok: "unlock", danger: true, run: call("lock", "unlock", { entity_id: id }) });
     if (act === "done") return this._open({ text: t("ask_done", { name: label }), ok: "done", run: call("maintenance", "done", { item: id }) });
@@ -698,6 +709,23 @@ export class VehiclePanel extends HTMLElement {
     this._render();
   }
 
+  /** The chargers edited in the Settings tab, kept with the rest of the draft until it is saved. */
+  _editChargers(list, draw = true) {
+    this._draft ||= { vehicles: {} };
+    this._draft.chargers = list;
+    this._saveState = null;
+    if (!draw) return;
+    this._settingsDirty = true;
+    this._set("_sig", null);
+  }
+
+  /** A charger's name, kept in the list; one only chosen for a car joins the list with its name. */
+  _nameCharger(id, name, draw) {
+    const list = this._chargerList();
+    const next = list.some((c) => c.device_id === id) ? list.map((c) => (c.device_id === id ? { ...c, name } : c)) : [...list, { device_id: id, name }];
+    this._editChargers(next, draw);
+  }
+
   async _press(id) {
     await this._hass.callService("button", "press", { entity_id: id });
     this._pressed = id;
@@ -716,6 +744,11 @@ export class VehiclePanel extends HTMLElement {
       if (ev.type === "change") this._set("_fuelBase", el.value);
       return;
     }
+    if (el.dataset.chargerAdd !== undefined) {
+      if (ev.type === "change" && el.value) this._editChargers([...this._chargerList(), { device_id: el.value }]);
+      return;
+    }
+    if (el.dataset.chargerName) return this._nameCharger(el.dataset.chargerName, el.value, ev.type === "change");
     this._draft ||= { vehicles: {} };
     if (el.dataset.g === "low_range") this._draft.low_range = el.value === "" ? null : Number(el.value);
     else if (el.dataset.g === "location_admins_only") this._draft.location_admins_only = el.checked === true;
@@ -745,6 +778,7 @@ export class VehiclePanel extends HTMLElement {
     if (this._draft?.low_range != null && Number.isFinite(this._draft.low_range)) msg.low_range = Math.round(this._draft.low_range);
     if (typeof this._draft?.location_admins_only === "boolean") msg.location_admins_only = this._draft.location_admins_only;
     if (typeof this._draft?.trips_admins_only === "boolean") msg.trips_admins_only = this._draft.trips_admins_only;
+    if (this._draft?.chargers) msg.chargers = this._draft.chargers;
     if (this._draft?.phone_header) msg.phone_header = this._draft.phone_header;
     try {
       const res = await this._hass.callWS(msg);

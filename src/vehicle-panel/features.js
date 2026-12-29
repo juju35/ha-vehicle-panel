@@ -2,6 +2,7 @@ import { vpEsc, vpFmt, vpNum, vpName, vpState, vpRelative } from "./core.js";
 import { vpIsCharging, vpLevel, vpRanges } from "./model.js";
 import { vpBar, vpTripRow } from "./views.js";
 import { vpMini, vpSeg, vpChargingCard } from "./tabs.js";
+import { vpByCharger, vpChargersView } from "./chargers.js";
 import { evScene, gaScene, gaDoor, evStateOf } from "./equipment.js";
 // Presentation shared within this panel only.
 export const vpLogo = (hass, v) => {
@@ -161,7 +162,21 @@ export const vpEVState = (hass, v) => {
 /** The string of a charging state. */
 export const vpEVLabel = (state) => ({ error: "s_fault", charging: "charging", waiting: "s_wait", paused: "s_pause", done: "s_done", idle: "s_off" })[state] || "s_unknown";
 export const vpAnimate = () => !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-export const vpCharging = (ctx) =>
+/** The buttons of a charger that make sense in its state: stop, start again, release the cable. */
+export const vpChargerButtons = ({ hass }, ents, state, of, device) =>
+  ents
+    .filter((id) => id.startsWith("button.") && hass.states[id].state !== "unavailable")
+    .filter((id) => {
+      const key = hass.entities[id]?.translation_key || id;
+      return state === "charging"
+        ? /stop|pause/.test(key)
+        : state === "done"
+          ? /unlock|release/.test(key)
+          : ["waiting", "paused"].includes(state) && /start|resume/.test(key);
+    })
+    .map((id) => `<button class="btn" data-act="press" data-id="${vpEsc(id)}" data-label="${vpEsc(vpName(hass, id, device))}" data-of="${vpEsc(of)}">${vpEsc(vpName(hass, id, device))}</button>`);
+export const vpCharging = (ctx) => (vpByCharger(ctx.chargers, ctx.vehicles) ? vpChargersView(ctx) : vpChargingByCar(ctx));
+const vpChargingByCar = (ctx) =>
   `<div class="col">${ctx.vehicles
     .filter(vpIsEV)
     .map((v, i) => {
@@ -169,17 +184,7 @@ export const vpCharging = (ctx) =>
       const state = vpEVState(hass, v);
       const label = t(vpEVLabel(state));
       const scene = evScene({ state: state === "paused" ? "waiting" : state, dark: night, night, uid: ctx.uid + "ev" + i, label, animate: vpAnimate() });
-      const actions = v.charger
-        .filter((id) => id.startsWith("button.") && hass.states[id].state !== "unavailable")
-        .filter((id) => {
-          const key = hass.entities[id]?.translation_key || id;
-          return state === "charging"
-            ? /stop|pause/.test(key)
-            : state === "done"
-              ? /unlock|release/.test(key)
-              : ["waiting", "paused"].includes(state) && /start|resume/.test(key);
-        })
-        .map((id) => vpAction(v, id, vpName(hass, id)));
+      const actions = vpChargerButtons(ctx, v.charger, state, v.name);
       return `<div class="equipment"><div class="c"><div class="illustration ${night ? "night" : ""}">${scene}</div><div class="h"><b>${vpEsc(v.name)}</b><span class="tag">${vpEsc(label)}</span></div>${vpGauges(ctx, v)}<div class="acts">${v.cfg.style === "hide" ? "" : actions.join("") + vpExtras(ctx, v).join("")}</div></div>${vpChargingCard(ctx, v)}</div>`;
     })
     .join("")}</div>`;

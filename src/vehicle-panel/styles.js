@@ -55,6 +55,9 @@ export const VP_STYLE = `
   main { max-width:1200px; margin:0 auto; padding:18px 16px 32px; display:flex; flex-direction:column; gap:16px; }
   .grid2 { display:grid; grid-template-columns:minmax(0,1.55fr) minmax(0,1fr); gap:16px; align-items:start; }
   .col { display:flex; flex-direction:column; gap:16px; min-width:0; }
+  .chargers { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap:16px; align-items:start; }
+  .plugged { display:flex; flex-direction:column; gap:6px; font-size:13px; } .plugged .r > span { min-width:0; } .plugged .r > b { white-space:nowrap; }
+  .item.charger { flex-wrap:wrap; } .item.charger label.f { flex:1; min-width:180px; }
   .cards { display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:16px; }
   @media (max-width: 860px) { .grid2 { grid-template-columns:minmax(0,1fr); } }
   .c { background:var(--vp-card); border-radius:20px; padding:16px; box-shadow:var(--vp-shadow); min-width:0; display:flex; flex-direction:column; gap:12px; }

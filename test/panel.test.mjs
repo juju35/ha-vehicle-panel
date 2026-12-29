@@ -4,7 +4,7 @@ import { vpMonthly } from "../src/vehicle-panel/rich.js";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { after, test } from "node:test";
-import { devices, entities, equipment, history, legacy, NOW, settings, states, stats } from "../scripts/mock-states.mjs";
+import { chargers, devices, entities, equipment, history, legacy, NOW, settings, states, stats } from "../scripts/mock-states.mjs";
 import { element, lib } from "./load.mjs";
 
 const i18n = new URL("../custom_components/vehicle_panel/frontend/i18n/", import.meta.url);
@@ -624,6 +624,83 @@ test("charging: what is left and when it is done, from minutes, hours or the tim
   assert.match(p._body(ctx(), "charging"), /Charging time<\/span><b class="">38 min left<\/b><span class="m ">done at \d/);
   h.states["binary_sensor.city_car_charging"].state = "off";
   assert.equal(time("38", min), null);
+});
+
+test("several chargers: a card each with the car plugged in, the other cars apart", () => {
+  const h = hass(structuredClone({ states: chargers.states, entities: chargers.entities, devices: chargers.devices }));
+  const p = panelFor(h, structuredClone(chargers.settings));
+  const plugs = () => {
+    const c = p._ctx();
+    return lib.vpPlugs(h, c.chargers, c.vehicles).map((r) => [r.c.name, r.state, r.unknown ? "?" : r.car?.name || null]);
+  };
+  assert.deepEqual(plugs(), [["Garage", "charging", "City car"], ["Carport", "done", "Captur E-Tech"], ["Driveway", "idle", null]]);
+  const html = p._body(p._ctx(), "charging");
+  assert.equal(html.match(/data-charger="/g).length, 3);
+  assert.match(html, /<b>City car<\/b> <span class="m">· 1 h \d\d left · done at/);
+  assert.match(html, /data-act="press" data-id="button.garage_box_pause" data-label="Pause" data-of="Garage">Pause</);
+  assert.match(html, /data-act="press" data-id="button.carport_box_unlock"/);
+  assert.match(html, /No car plugged in/);
+  assert.match(html, /Other cars[\s\S]*Espace E-Tech<\/b> · 41 % · 168 km · Unplugged/);
+  assert.match(p._frame(p._ctx(), [], "charging", ""), /Charging · 1\/3[\s\S]*Garage · City car · 64 %/);
+  // Two cars plugged in for one charger that has no usual car: nobody knows
+  h.states["binary_sensor.ev_espace_plugged_in"].state = "on";
+  assert.deepEqual(plugs()[1], ["Carport", "done", "?"]);
+  assert.match(p._body(p._ctx(), "charging"), /Unknown car/);
+  // The usual one settles it; unplugged, it leaves its place
+  p._settings.vehicles[2].charger_device = "carport_box";
+  assert.deepEqual(plugs()[1], ["Carport", "done", "Espace E-Tech"]);
+  h.states["binary_sensor.ev_espace_plugged_in"].state = "off";
+  assert.deepEqual(plugs()[1], ["Carport", "done", "Captur E-Tech"]);
+  // A free charger has no car, even its usual one plugged in somewhere else
+  h.states["sensor.garage_box_status"].state = "available";
+  assert.deepEqual(plugs()[0], ["Garage", "idle", null]);
+  // A car plugged in away from home is not on a charger of the house: the other one plugged in is
+  h.entities["device_tracker.ev_captur"] = { entity_id: "device_tracker.ev_captur", device_id: "ev_captur", translation_key: "location", platform: "renault" };
+  h.states["device_tracker.ev_captur"] = { entity_id: "device_tracker.ev_captur", state: "not_home", attributes: {} };
+  assert.deepEqual(plugs()[1], ["Carport", "done", "City car"]);
+});
+
+test("chargers: by car with a single one, by charger when it has none or two; a charger that tells nothing", () => {
+  const h = hass(structuredClone({ states: chargers.states, entities: chargers.entities, devices: chargers.devices }));
+  const by = (vehicles, listed = []) => {
+    const c = panelFor(h, { ...chargers.settings, vehicles, chargers: listed })._ctx();
+    return [c.chargers.map((x) => x.id), lib.vpByCharger(c.chargers, c.vehicles)];
+  };
+  const city = { device_id: "city_car", charger_device: "garage_box" };
+  assert.deepEqual(by([city]), [["garage_box"], false]);
+  assert.deepEqual(by([city, { device_id: "ev_captur", charger_device: "garage_box" }]), [["garage_box"], true]);
+  assert.deepEqual(by([{ device_id: "city_car" }], [{ device_id: "garage_box" }]), [["garage_box"], true]);
+  assert.deepEqual(by([{ device_id: "city_car" }]), [[], false]);
+  for (const id of ["status", "power"]) delete h.states[`sensor.garage_box_${id}`];
+  const c = panelFor(h, { ...chargers.settings, vehicles: [city] })._ctx();
+  assert.deepEqual(lib.vpPlugs(h, c.chargers, c.vehicles).map((r) => [r.state, r.car?.name]).slice(0, 1), [["charging", "City car"]], "as its car says");
+  // A device that is gone stays in the settings, and says so
+  const gone = panelFor(h, { ...chargers.settings, chargers: [{ device_id: "gone", name: "<b>Old" }, { device_id: "drive_box" }] });
+  assert.match(gone._body(gone._ctx(), "charging"), /&lt;b&gt;Old<\/b><span class="tag ">Unavailable/);
+});
+
+test("chargers in the settings: added, named, removed, saved", async () => {
+  const h = hass(structuredClone({ states: chargers.states, entities: chargers.entities, devices: chargers.devices }));
+  h.user = { is_admin: true };
+  const sent = [];
+  h.callWS = async (msg) => (sent.push(structuredClone(JSON.parse(JSON.stringify(msg)))), { ok: true, settings: p._settings });
+  const p = panelFor(h, { ...structuredClone(chargers.settings), chargers: [{ device_id: "drive_box" }] });
+  p._render = () => {};
+  p._fetchHistory = () => {};
+  p._settingsOf = "general";
+  const form = () => p._body(p._ctx(), "settings");
+  assert.match(form(), /data-charger-name="drive_box"/);
+  assert.match(form(), /Usual charger of City car/, "the one of a car is there by itself, and is removed from the car");
+  assert.doesNotMatch(form(), /charger-remove" data-id="garage_box"/);
+  assert.match(form(), /<option value="carport_box">/);
+  assert.doesNotMatch(form(), /<option value="(city_car|drive_box)">/, "neither a car nor one already there");
+  p._onInput({ type: "change", composedPath: () => [{ dataset: { chargerAdd: "" }, value: "carport_box" }] });
+  p._onInput({ type: "change", composedPath: () => [{ dataset: { chargerName: "carport_box" }, value: "Under the carport" }] });
+  p._onInput({ type: "change", composedPath: () => [{ dataset: { chargerName: "garage_box" }, value: "Garage left" }] });
+  p._act({ dataset: { act: "charger-remove", id: "drive_box" } });
+  assert.match(form(), /value="Under the carport"/);
+  await p._save();
+  assert.deepEqual(sent.at(-1).chargers, [{ device_id: "carport_box", name: "Under the carport" }, { device_id: "garage_box", name: "Garage left" }]);
 });
 
 test("the charging power comes from the home charger when the car gives none, never from its limit", () => {

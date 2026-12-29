@@ -5,7 +5,7 @@
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
-import { devices, entities, equipment, history, NOW, settings, states, stats } from "./mock-states.mjs";
+import { chargers, devices, entities, equipment, history, NOW, settings, states, stats } from "./mock-states.mjs";
 import { writeIfChanged } from "./screenshot-write.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -46,6 +46,8 @@ const TABS = {
 export const shots = Object.entries(TABS).flatMap(([tab, file]) =>
   ["light", "dark"].map((theme) => ({ tab, theme, file: `${file}${theme === "dark" ? "-dark" : ""}` })),
 ).concat(
+  // The Charging tab with several chargers
+  ["panel-chargers", "panel-chargers-dark"].map((file) => ({ tab: "charging", several: true, theme: file.endsWith("-dark") ? "dark" : "light", file })),
   // On a phone, with the normal header and the tall one (Settings › Header on phones)
   ["phone", "phone-tall"].flatMap((file) => ["", "-dark"].map((dark) => ({ tab: "consumption", theme: dark ? "dark" : "light", file: file + dark, width: 390, height: 520, phone: file === "phone-tall" ? "tall" : "normal" }))),
 );
@@ -181,7 +183,7 @@ for (const s of shots) {
       document.getElementById("root").appendChild(el);
       el.hass = hass;
     },
-    { s, devices, entities, states, ...(own ? equipment : {}), settings: withCars(own && equipment.settings ? equipment.settings : settings), history, stats },
+    { s, devices, entities, states, ...(s.several ? chargers : own ? equipment : {}), settings: withCars(s.several ? chargers.settings : own && equipment.settings ? equipment.settings : settings), history, stats },
   );
   // The pictures and the map loaded, and the history drawn
   if (s.tab === "picture") {

@@ -23,6 +23,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
 from .const import (
+    CONF_CHARGERS,
     CONF_DEVICE_ID,
     CONF_FUEL_ENTITIES,
     CONF_LOCATION_ADMINS_ONLY,
@@ -75,6 +76,20 @@ def clean_vehicle(raw: Any) -> dict[str, Any] | None:
     return out
 
 
+def clean_chargers(raw: Any) -> list[dict[str, str]]:
+    """The chargers, each device once, with their name when they have one."""
+    out: dict[str, dict[str, str]] = {}
+    for item in raw if isinstance(raw, list) else []:
+        device_id = item.get(CONF_DEVICE_ID) if isinstance(item, dict) else None
+        if not isinstance(device_id, str) or not device_id or device_id in out:
+            continue
+        name = item.get("name")
+        out[device_id] = {CONF_DEVICE_ID: device_id}
+        if isinstance(name, str) and name.strip():
+            out[device_id]["name"] = name.strip()[:60]
+    return list(out.values())
+
+
 def settings(entry: ConfigEntry | None) -> dict[str, Any]:
     """The settings, cleaned and with their defaults."""
     options = entry.options if entry else {}
@@ -82,6 +97,7 @@ def settings(entry: ConfigEntry | None) -> dict[str, Any]:
     low = options.get(CONF_LOW_RANGE, DEFAULT_LOW_RANGE)
     return {
         CONF_VEHICLES: vehicles,
+        CONF_CHARGERS: clean_chargers(options.get(CONF_CHARGERS)),
         CONF_FUEL_ENTITIES: [e for e in options.get(CONF_FUEL_ENTITIES, []) if isinstance(e, str)],
         CONF_MAINTENANCE_ENTITIES: [e for e in options.get(CONF_MAINTENANCE_ENTITIES, []) if isinstance(e, str)],
         CONF_LOW_RANGE: low if isinstance(low, int) and low >= 0 else DEFAULT_LOW_RANGE,
@@ -146,6 +162,7 @@ def _ws_subscribe_settings(hass: HomeAssistant, connection: websocket_api.Active
     {
         vol.Required("type"): f"{DOMAIN}/update_settings",
         vol.Optional(CONF_VEHICLES): [dict],
+        vol.Optional(CONF_CHARGERS): [dict],
         vol.Optional(CONF_FUEL_ENTITIES): [str],
         vol.Optional(CONF_MAINTENANCE_ENTITIES): [str],
         vol.Optional(CONF_LOW_RANGE): vol.All(int, vol.Range(min=0, max=2000)),
@@ -164,6 +181,8 @@ def _ws_update_settings(hass: HomeAssistant, connection: websocket_api.ActiveCon
     updated = {**current}
     if CONF_VEHICLES in msg:
         updated[CONF_VEHICLES] = [v for v in (clean_vehicle(x) for x in msg[CONF_VEHICLES]) if v]
+    if CONF_CHARGERS in msg:
+        updated[CONF_CHARGERS] = clean_chargers(msg[CONF_CHARGERS])
     for key in (
         CONF_FUEL_ENTITIES,
         CONF_MAINTENANCE_ENTITIES,

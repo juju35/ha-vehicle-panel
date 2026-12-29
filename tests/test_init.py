@@ -96,6 +96,7 @@ async def test_settings_command_for_every_user(hass: HomeAssistant, hass_ws_clie
     assert res["success"]
     assert res["result"]["settings"] == {
         **OPTIONS,
+        "chargers": [],
         "location_admins_only": False,
         "trips_admins_only": False,
         "phone_header": "normal",
@@ -126,6 +127,12 @@ async def test_update_settings(hass: HomeAssistant, hass_ws_client):
     assert entry.options["low_range"] == 120
     assert entry.options["location_admins_only"] is True
     assert entry.options["trips_admins_only"] is True
+    # The chargers: each device once, a name when there is one; kept by a save that says nothing of them
+    chargers = [{"device_id": "a", "name": " Garage ", "x": 1}, {"device_id": "a"}, {"name": "no device"}]
+    chargers += [{"device_id": "b", "name": ""}, {"device_id": 3}]
+    await client.send_json_auto_id({"type": f"{DOMAIN}/update_settings", "chargers": chargers})
+    kept = [{"device_id": "a", "name": "Garage"}, {"device_id": "b"}]
+    assert (await client.receive_json())["result"]["settings"]["chargers"] == kept
     await client.send_json_auto_id({"type": f"{DOMAIN}/update_settings", "phone_header": "tall"})
     assert (await client.receive_json())["result"]["settings"]["phone_header"] == "tall"
     await client.send_json_auto_id({"type": f"{DOMAIN}/update_settings", "phone_header": "huge"})
@@ -133,6 +140,7 @@ async def test_update_settings(hass: HomeAssistant, hass_ws_client):
     await client.send_json_auto_id({"type": f"{DOMAIN}/update_settings", "low_range": 5000})
     res = await client.receive_json()
     assert not res["success"]
+    assert entry.options["chargers"] == kept
 
 
 async def test_open_panels_follow_the_settings(hass: HomeAssistant, hass_ws_client):
@@ -173,6 +181,7 @@ def test_helpers():
     ]
     assert settings(None) == {
         "vehicles": [],
+        "chargers": [],
         "fuel_entities": [],
         "maintenance_entities": [],
         "low_range": 100,

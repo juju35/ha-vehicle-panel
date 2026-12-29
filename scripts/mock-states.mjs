@@ -347,3 +347,52 @@ export const equipment = {
     ],
   },
 };
+
+// For the capture of several chargers: the City car charging in the garage, an electric Captur just charged under the
+// carport, a third charger free, and the electric Espace of the drive, unplugged
+const chargerOf = (id, name, status, kw, session, cost, current, more = []) => ({
+  device: { id, name },
+  entities: [
+    ent(`sensor.${id}_status`, id, "wallbox", "status"),
+    ent(`sensor.${id}_power`, id, "wallbox", "power"),
+    ent(`sensor.${id}_session_energy`, id, "wallbox", "session_energy"),
+    ent(`sensor.${id}_session_cost`, id, "wallbox", "session_cost"),
+    ent(`number.${id}_current`, id, "wallbox", "current"),
+    ...more.map(([key]) => ent(`button.${id}_${key}`, id, "wallbox", key)),
+  ],
+  states: [
+    st(`sensor.${id}_status`, status, { friendly_name: `${name} Status` }),
+    st(`sensor.${id}_power`, kw, { friendly_name: `${name} Power`, unit_of_measurement: "kW", device_class: "power" }),
+    st(`sensor.${id}_session_energy`, session, { friendly_name: `${name} Session energy`, unit_of_measurement: "kWh", device_class: "energy" }),
+    st(`sensor.${id}_session_cost`, cost, { friendly_name: `${name} Session cost`, unit_of_measurement: "€", device_class: "monetary" }),
+    st(`number.${id}_current`, current, { friendly_name: `${name} Current`, unit_of_measurement: "A", min: 6, max: 32, step: 1 }),
+    ...more.map(([key, label]) => st(`button.${id}_${key}`, "unknown", { friendly_name: `${name} ${label}` })),
+  ],
+});
+const several = [
+  chargerOf("garage_box", "Garage", "charging", 7.4, 11.2, 2.24, 32, [["pause", "Pause"]]),
+  chargerOf("carport_box", "Carport", "charged", 0, 9.1, 1.82, 16, [["unlock", "Unlock the cable"]]),
+  chargerOf("drive_box", "Driveway", "available", 0, 0, 0, 16),
+];
+const evs = [
+  ["ev_captur", "Captur E-Tech", 100, 386, "on"],
+  ["ev_espace", "Espace E-Tech", 41, 168, "off"],
+].map(([id, name, level, range, plug]) => ({
+  device: { id, name, manufacturer: "Renault", model: name },
+  entities: [ent(`sensor.${id}_battery_level`, id, "renault", "battery_level"), ent(`sensor.${id}_battery_autonomy`, id, "renault", "battery_autonomy"), ent(`binary_sensor.${id}_plugged_in`, id, "renault", "plugged_in")],
+  states: [
+    st(`sensor.${id}_battery_level`, level, { friendly_name: `${name} Battery level`, unit_of_measurement: "%", device_class: "battery" }),
+    st(`sensor.${id}_battery_autonomy`, range, { friendly_name: `${name} Battery autonomy`, unit_of_measurement: "km", device_class: "distance" }),
+    st(`binary_sensor.${id}_plugged_in`, plug, { friendly_name: `${name} Plugged in`, device_class: "plug" }),
+  ],
+}));
+export const chargers = {
+  devices: { ...equipment.devices, ...Object.fromEntries([...several, ...evs].map((x) => [x.device.id, x.device])) },
+  entities: { ...equipment.entities, ...Object.fromEntries([...several, ...evs].flatMap((x) => x.entities).map((e) => [e.entity_id, e])) },
+  states: { ...equipment.states, ...Object.fromEntries([...several, ...evs].flatMap((x) => x.states).map((s) => [s.entity_id, s])) },
+  settings: {
+    ...settings,
+    vehicles: [{ device_id: "city_car", charger_device: "garage_box" }, { device_id: "ev_captur" }, { device_id: "ev_espace" }],
+    chargers: several.map((x) => ({ device_id: x.device.id })),
+  },
+};

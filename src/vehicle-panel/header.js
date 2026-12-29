@@ -2,6 +2,7 @@
 // Each tab has its own: its name, a status pill, a line of figures and its scene (header-scenes.js), all from the same
 // computations as the tab itself. A car left unlocked or low on range is told on every tab, beside the line.
 import { vpEsc, vpFmt, vpKm, vpNum, vpRelative, vpState } from "./core.js";
+import { vpByCharger, vpChargerLabel, vpChargerPower, vpPlugs } from "./chargers.js";
 import { gaDoor } from "./equipment.js";
 import { vpAnimate, vpEVLabel, vpEVState, vpHasGarage, vpIsEV, vpPowerSensor } from "./features.js";
 import { VP_HK_ICONS } from "./header-icons.js";
@@ -190,19 +191,22 @@ const VP_HEADS = {
   charging: (ctx) => {
     const { hass, t, lang } = ctx;
     const rank = ["error", "charging", "paused", "waiting", "done", "idle", "offline"];
-    const cars = ctx.vehicles.filter(vpIsEV);
-    const [first] = cars.map((v) => ({ v, state: vpEVState(hass, v) })).sort((a, b) => rank.indexOf(a.state) - rank.indexOf(b.state));
+    const plugs = vpByCharger(ctx.chargers, ctx.vehicles) ? vpPlugs(hass, ctx.chargers, ctx.vehicles) : null;
+    const all = plugs ? plugs.map((r) => ({ v: r.car, state: r.state, c: r.c })) : ctx.vehicles.filter(vpIsEV).map((v) => ({ v, state: vpEVState(hass, v) }));
+    const [first] = all.sort((a, b) => rank.indexOf(a.state) - rank.indexOf(b.state));
     if (!first) return { status: null, sub: "", scene: { state: "offline", animate: false } };
-    const { v, state } = first;
-    const pct = vpNum(hass.states[v.ent.battery_level]);
-    const sensor = vpPowerSensor(hass, v);
+    const { v, state, c } = first;
+    const pct = v ? vpNum(hass.states[v.ent.battery_level]) : null;
+    const sensor = c ? vpChargerPower(hass, c.ents) : vpPowerSensor(hass, v);
     const power = sensor ? vpState(hass, sensor) : "";
-    const time = state === "charging" ? vpChargeTime(ctx, v) : null;
-    const range = vpRanges(hass, v).battery;
-    const text = t(vpEVLabel(state));
+    const time = v && state === "charging" ? vpChargeTime(ctx, v) : null;
+    const range = v ? vpRanges(hass, v).battery : null;
+    const text = c ? vpChargerLabel(t, state) : t(vpEVLabel(state));
+    // Several chargers: how many are charging
+    const busy = plugs?.length > 1 && state === "charging" ? ` · ${plugs.filter((r) => r.state === "charging").length}/${plugs.length}` : "";
     return {
-      status: { tone: { error: "err", charging: "info", done: "ok", waiting: "warn", paused: "warn" }[state] || "idle", text },
-      sub: vpJoin(v.name, pct != null ? `${vpFmt(pct, lang)} %` : "", state === "charging" ? power : range != null ? vpKmText(range, lang) : "", time?.left, time?.end),
+      status: { tone: { error: "err", charging: "info", done: "ok", waiting: "warn", paused: "warn" }[state] || "idle", text: text + busy },
+      sub: vpJoin(c?.name, v?.name, pct != null ? `${vpFmt(pct, lang)} %` : "", state === "charging" ? power : range != null ? vpKmText(range, lang) : "", time?.left, time?.end),
       scene: { state: state === "paused" ? "waiting" : state, pct, note: state === "charging" && power ? power : text, animate: vpAnimate() },
     };
   },
