@@ -159,15 +159,21 @@ export const vpService = (hass, v) => {
 
 const vpMonthsBetween = (from, to) => (to - from) / (VP_DAY_MS * 30.4375);
 
+/** The lease Vehicle Consumption has for a vehicle, used instead of the panel's settings; null without one. */
+export const vpFiledLease = (hass, v) => {
+  const vc = vpCard(hass, v)?.lease;
+  return vc && vc.allowance > 0 && vc.driven != null ? vc : null;
+};
+
 /**
  * The lease of a vehicle: the status of Vehicle Consumption when it has the lease, else computed from the panel's
  * settings. Null without a contract (such a car is not on the Lease tab).
  */
 export const vpLeaseInfo = (hass, v, now = Date.now()) => {
   if (!v || v.missing) return null;
-  const vc = vpCard(hass, v)?.lease;
+  const vc = vpFiledLease(hass, v);
   const price = Number(v.cfg?.extra_km_price);
-  if (vc && vc.allowance > 0 && vc.driven != null) {
+  if (vc) {
     const start = Date.parse(`${vc.start}T00:00:00`);
     const end = Date.parse(`${vc.end}T00:00:00`);
     const overage = vc.overage ?? (vc.projected != null ? Math.max(0, vc.projected - vc.allowance) : null);

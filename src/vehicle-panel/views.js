@@ -6,7 +6,7 @@ import { vpEsc, vpFmt, vpKm, vpName, vpNum, vpRelative, vpState } from "./core.j
 import { vpVehiclePicture } from "./catalogue.js";
 import { VP_PICKED, vpPickable } from "./discovery.js";
 import { vpChargeTime, vpIsCharging, vpLevel, vpLocked, vpRange, vpStatus, vpWhere } from "./model.js";
-import { vpAllTrips, vpBest, vpCanDone, vpCard, vpCarFuel, vpCheapestFor, vpChecks, vpDirections, vpDriving, vpFuelData, vpTripPlaces, vpUsesEnergy, vpWeek } from "./rich.js";
+import { vpAllTrips, vpBest, vpCanDone, vpCard, vpCarFuel, vpCheapestFor, vpChecks, vpDirections, vpDriving, vpFiledLease, vpFuelData, vpTripPlaces, vpUsesEnergy, vpWeek } from "./rich.js";
 import { vpChargersForm } from "./chargers.js";
 import { vpPlateCountry, vpPlateSvg, VP_COUNTRIES, VP_COUNTRY_OPTIONS } from "./plate.js";
 import { vpTileScene } from "./scene.js";
@@ -271,6 +271,10 @@ export const vpSettingsTab = (ctx) => {
     const c = v.cfg;
     const french = vpPlateCountry(c.plate_country) === "F";
     const unit = (key, u) => (c[key] != null && c[key] !== "" ? `${vpFmt(Number(c[key]), ctx.lang, 1)} ${u}` : "");
+    const filed = vpFiledLease(hass, v);
+    const off = filed ? "disabled" : "";
+    const months = filed ? filed.months : c.lease_months;
+    const leased = [months ? new Intl.NumberFormat(ctx.lang, { style: "unit", unit: "month", unitDisplay: "long" }).format(months) : "", filed ? `${vpFmt(filed.allowance, ctx.lang)} km` : unit("lease_km", "km")];
     const nameOf = (id) => hass.states[id]?.attributes?.friendly_name || hass.devices?.[id]?.name_by_user || hass.devices?.[id]?.name || "";
     return `<div class="c" data-vehicle="${vpEsc(v.id)}">
       ${v.missing ? `<div class="h"><b>${vpEsc(v.id)}</b></div><div class="note">${vpEsc(t("vehicle_missing"))}</div>` : `<vehicle-panel-picture data-vehicle="${vpEsc(v.id)}"></vehicle-panel-picture>`}
@@ -284,11 +288,13 @@ export const vpSettingsTab = (ctx) => {
           // Only Ukraine writes the registration of an electric car in green
           c.plate_country === "UA" ? check(v, "plate_ev", "s_plate_ev") : "",
         ]),
-        group(t("tab_lease"), [c.lease_months ? new Intl.NumberFormat(ctx.lang, { style: "unit", unit: "month", unitDisplay: "long" }).format(c.lease_months) : "", unit("lease_km", "km")], [
-          field(v, "lease_km", "s_lease_km"),
-          field(v, "lease_months", "s_lease_months"),
-          field(v, "lease_start", "s_lease_start", "date"),
-          field(v, "lease_start_km", "s_lease_start_km"),
+        group(t("tab_lease"), leased, [
+          // The contract of Vehicle Consumption comes first: the panel's own fields then change nothing (#62)
+          filed ? `<div class="note filed">${vpEsc(t("s_lease_vc", { v: leased.filter(Boolean).join(" · ") }))} <a class="btn" href="/config/integrations/integration/vehicle_consumption">${vpEsc(t("s_lease_vc_open"))}</a></div>` : "",
+          field(v, "lease_km", "s_lease_km", "number", off),
+          field(v, "lease_months", "s_lease_months", "number", off),
+          field(v, "lease_start", "s_lease_start", "date", off),
+          field(v, "lease_start_km", "s_lease_start_km", "number", off),
           field(v, "extra_km_price", "s_extra_km", "number", 'step="0.01"'),
         ]),
         group(t("sg_energy"), [unit("tank_l", "L"), unit("tyre_limit", "bar")], [field(v, "tank_l", "s_tank"), field(v, "tyre_limit", "s_limit", "number", 'step="0.1" placeholder="1.9"')]),

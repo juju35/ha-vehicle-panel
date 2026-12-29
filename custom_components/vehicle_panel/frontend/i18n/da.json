@@ -59,6 +59,8 @@
   "s_lease_months": "Kontraktens varighed (måneder)",
   "s_lease_start": "Kontraktstart",
   "s_lease_start_km": "Kilometerstand ved start (km)",
+  "s_lease_vc": "Leasingaftalen kommer fra Vehicle Consumption ({v}) og bruges i stedet for felterne nedenfor. Den ændres i integrationens indstillinger.",
+  "s_lease_vc_open": "Åbn Vehicle Consumption",
   "s_tank": "Tank (L)",
   "s_picture": "Billede",
   "s_consumption": "Enhed Vehicle Consumption",

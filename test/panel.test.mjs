@@ -224,6 +224,22 @@ test("Vehicle Consumption: the lease status, this month, the week, the curve aga
   assert.ok(week.distance > 200 && week.average > 5 && week.average < 8, JSON.stringify(week));
 });
 
+test("settings: the lease of Vehicle Consumption is told, and the panel's own fields are off (#62)", () => {
+  const p = panelFor(hass({ user: { is_admin: true } }), structuredClone(settings));
+  const html = (id) => {
+    p._settingsOf = id;
+    return p._body({ ...p._ctx(), settingsOf: id }, "settings");
+  };
+  const field = (h, k) => new RegExp(`<input [^>]*data-k="${k}"[^>]*>`).exec(h)[0];
+  const espace = html("espace");
+  const filed = lib.vpCard(hass(), vehicle("espace")).lease;
+  assert.ok(espace.includes(`${lib.vpFmt(filed.allowance, "en")} km`) && espace.includes('href="/config/integrations/integration/vehicle_consumption"'));
+  for (const k of ["lease_km", "lease_months", "lease_start", "lease_start_km"]) assert.ok(field(espace, k).includes("disabled"), k);
+  assert.ok(!field(espace, "extra_km_price").includes("disabled"), "still used for the cost");
+  const captur = html("captur");
+  assert.ok(!captur.includes('class="note filed"') && !field(captur, "lease_km").includes("disabled"));
+});
+
 test("what to check: overdue maintenance of the vehicles first, low range, low tyre, lease, service", () => {
   const h = hass();
   const items = lib.vpMaintenanceItems(h);

@@ -111,6 +111,8 @@ export const VP_EN = {
   s_lease_months: "Lease length (months)",
   s_lease_start: "Lease start",
   s_lease_start_km: "Mileage at the start (km)",
+  s_lease_vc: "The lease comes from Vehicle Consumption ({v}), which is used instead of the fields below. Change it in the options of that integration.",
+  s_lease_vc_open: "Open Vehicle Consumption",
   s_tank: "Tank (L)",
   s_picture: "Picture",
   s_consumption: "Vehicle Consumption device",

@@ -59,6 +59,8 @@
   "s_lease_months": "Durata contractului (luni)",
   "s_lease_start": "Începutul contractului",
   "s_lease_start_km": "Kilometraj la început (km)",
+  "s_lease_vc": "Contractul vine din Vehicle Consumption ({v}), folosit în locul câmpurilor de mai jos. Modificați-l în opțiunile acelei integrări.",
+  "s_lease_vc_open": "Deschide Vehicle Consumption",
   "s_tank": "Rezervor (L)",
   "s_picture": "Imagine",
   "s_consumption": "Dispozitiv Vehicle Consumption",

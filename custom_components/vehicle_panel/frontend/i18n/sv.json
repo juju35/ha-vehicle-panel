@@ -59,6 +59,8 @@
   "s_lease_months": "Avtalets löptid (månader)",
   "s_lease_start": "Avtalets start",
   "s_lease_start_km": "Mätarställning vid start (km)",
+  "s_lease_vc": "Leasingavtalet kommer från Vehicle Consumption ({v}) och används i stället för fälten nedan. Ändra det i den integrationens alternativ.",
+  "s_lease_vc_open": "Öppna Vehicle Consumption",
   "s_tank": "Tank (L)",
   "s_picture": "Bild",
   "s_consumption": "Enhet Vehicle Consumption",
