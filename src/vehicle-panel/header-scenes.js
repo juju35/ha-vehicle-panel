@@ -265,7 +265,7 @@ const hkCharging = (d, n) => {
   const u = hkId();
   const steel = k("#8b97a5", "#7d8a9b");
   // The charger's own drawing (equipment.js), its energy already on the way when it appears
-  const charger = evScene({ state: d.state, dark: n, night: n, backdrop: false, uid: hkId(), label: "", animate: d.animate })
+  const charger = evScene({ state: d.state, dark: n, night: n, backdrop: false, uid: hkId(), label: "", animate: d.animate, img: d.img })
     .replace('<svg class="scene" viewBox="0 0 200 80" role="img" aria-label=""', '<svg x="150" y="3.2" width="226" height="90" overflow="visible" viewBox="0 0 200 80"')
     .replace(/begin="([\d.]+)s"/g, (_, s) => `begin="${(s - 1.8).toFixed(2)}s"`);
   const fill = (76 * Math.min(100, Math.max(0, d.pct ?? 0))) / 100;

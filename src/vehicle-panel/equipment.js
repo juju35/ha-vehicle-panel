@@ -173,6 +173,8 @@ export const EV_VEHICLES = {
 // A number per card on the page: the ids of its illustration's gradients, masks and paths stay its own.
 export const EV_CABLE = "M78 133 C78 180, 150 186, 184 162 S 207 128 213 121";
 export const EV_CABLE_NOSE = "M78 133 C78 180, 150 190, 176 162 S 184 132 198 130";
+// To the rear wing of a picture, which looks to the right as those of the catalogue do
+export const EV_CABLE_PICTURE = "M78 133 C78 184, 178 188, 207 111";
 export const EV_CABLE_HANGING = "M78 133 C78 172, 118 174, 120 150 C121 138, 112 132, 104 132";
 
 export const evN = (n) => +n.toFixed(1);
@@ -376,14 +378,14 @@ export const evWall = (uid, night) => {
 // The illustration: the wall and the floor, the wallbox and its LED ring, the cable (with energy flowing along it while
 // charging) and the car (`vehicle`, painted `color`) with its charging port, on the house wall. Drawn at the right of
 // the card's header in a 200 × 80 frame (the card's 430 × 190 drawing cropped into it). No car when none is plugged in: the cable hangs.
-export const evScene = ({ state, dark, night, backdrop = true, uid, label, animate, vehicle, color }) => {
+export const evScene = ({ state, dark, night, backdrop = true, uid, label, animate, vehicle, color, img }) => {
   const acc = EV_ACCENTS[state];
   const car = state !== "idle" && state !== "offline";
 
   const paint = dark ? ["#4a515b", "#30353c", "#666e79"] : ["#fbfcfe", "#dfe4ea", "#b9c1cb"];
   const glass = dark ? ["#232a33", "#0d1116"] : ["#6d7a8b", "#28313d"];
   const model = EV_VEHICLES[vehicle];
-  const plugged = model ? EV_CABLE : EV_CABLE_NOSE;
+  const plugged = img ? EV_CABLE_PICTURE : model ? EV_CABLE : EV_CABLE_NOSE;
   const cable = car ? plugged : EV_CABLE_HANGING;
   const flowing = animate && state === "charging";
   // Still (no animation): the particles stay along the cable, each frozen at a quarter of the way.
@@ -398,8 +400,11 @@ export const evScene = ({ state, dark, night, backdrop = true, uid, label, anima
         .join("")
     : "";
   const look = { uid, dark, acc, color };
-  const drawn = model ? evCar(model, look) : evCityCar(look);
-  const carSvg = car ? drawn : "";
+  // The car's own picture, with its socket over the end of the cable; without one, the car drawn
+  const socket = `<circle cx="208" cy="110" r="5.5" fill="#20262e"/><circle cx="208" cy="110" r="2.6" fill="${acc}"/>`;
+  const drawn = img ? "" : model ? evCar(model, look) : evCityCar(look);
+  const carSvg = car ? (img ? socket : drawn) : "";
+  const picture = car && img ? `<ellipse cx="304" cy="160" rx="112" ry="4" fill="url(#sh${uid})"/><image href="${vpEsc(img)}" x="186" y="42" width="236" height="120" preserveAspectRatio="xMidYMax meet"/>` : "";
   return `
   <svg class="scene" viewBox="0 0 200 80" role="img" aria-label="${vpEsc(label)}" preserveAspectRatio="xMaxYMax meet">
     ${backdrop ? evWall(uid, night) : ""}
@@ -423,7 +428,7 @@ export const evScene = ({ state, dark, night, backdrop = true, uid, label, anima
       <path d="M80.5 64.5l-7 10.5h5.2l-2 8 7.3-11.2h-5.3z" fill="${acc}"/>
       <rect x="70" y="114" width="16" height="4" rx="2" fill="${paint[2]}"/>
     </g>
-    <path id="c${uid}" d="${cable}" fill="none" stroke="${dark ? "#0f1216" : "#2f3540"}" stroke-width="6.5" stroke-linecap="round"/>
+    ${picture}<path id="c${uid}" d="${cable}" fill="none" stroke="${dark ? "#0f1216" : "#2f3540"}" stroke-width="6.5" stroke-linecap="round"/>
     <path d="${cable}" fill="none" stroke="#fff" stroke-opacity="${dark ? 0.08 : 0.22}" stroke-width="1.6" stroke-linecap="round" transform="translate(-1 -1.5)"/>
     ${backdrop ? "" : `<rect x="150" y="158.5" width="280" height="1" fill="${dark ? "#fff" : "#000"}" opacity="${dark ? 0.1 : 0.08}"/>`}
     ${particles}${carSvg}

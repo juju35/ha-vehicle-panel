@@ -207,7 +207,7 @@ const VP_HEADS = {
     return {
       status: { tone: { error: "err", charging: "info", done: "ok", waiting: "warn", paused: "warn" }[state] || "idle", text: text + busy },
       sub: vpJoin(c?.name, v?.name, pct != null ? `${vpFmt(pct, lang)} %` : "", state === "charging" ? power : range != null ? vpKmText(range, lang) : "", time?.left, time?.end),
-      scene: { state: state === "paused" ? "waiting" : state, pct, note: state === "charging" && power ? power : text, animate: vpAnimate() },
+      scene: { state: state === "paused" ? "waiting" : state, pct, img: v && vpVehiclePicture(hass, v), note: state === "charging" && power ? power : text, animate: vpAnimate() },
     };
   },
 

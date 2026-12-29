@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Features
+- **Charging**: the car plugged in is shown with its own picture, the one of **Overview**, instead of the same drawn car for everyone, in the tab and in its header (#55). A car without a picture keeps the drawn one.
+
 ### Fixes
 - **Settings → Lease**: when the lease comes from Vehicle Consumption, the settings say so, show its figures and link to it, and their own fields are off. Changing them had no effect, without a word (#62).
 
