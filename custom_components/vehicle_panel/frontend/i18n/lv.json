@@ -59,6 +59,8 @@
   "s_lease_months": "Līguma ilgums (mēneši)",
   "s_lease_start": "Līguma sākums",
   "s_lease_start_km": "Odometrs sākumā (km)",
+  "s_lease_vc": "Līgums nāk no Vehicle Consumption ({v}) un tiek izmantots tālāk esošo lauku vietā. Mainiet to šīs integrācijas opcijās.",
+  "s_lease_vc_open": "Atvērt Vehicle Consumption",
   "s_tank": "Tvertne (L)",
   "s_picture": "Attēls",
   "s_consumption": "Vehicle Consumption ierīce",

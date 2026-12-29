@@ -59,6 +59,8 @@
   "s_lease_months": "Trajanje ugovora (meseci)",
   "s_lease_start": "Početak ugovora",
   "s_lease_start_km": "Kilometraža na početku (km)",
+  "s_lease_vc": "Ugovor dolazi iz integracije Vehicle Consumption ({v}) i koristi se umesto polja ispod. Izmenite ga u opcijama te integracije.",
+  "s_lease_vc_open": "Otvori Vehicle Consumption",
   "s_tank": "Rezervoar (L)",
   "s_picture": "Slika",
   "s_consumption": "Uređaj Vehicle Consumption",

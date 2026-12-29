@@ -59,6 +59,8 @@
   "s_lease_months": "Duração do contrato (meses)",
   "s_lease_start": "Início do contrato",
   "s_lease_start_km": "Quilometragem no início (km)",
+  "s_lease_vc": "O contrato vem de Vehicle Consumption ({v}), usado em vez dos campos abaixo. Altere-o nas opções dessa integração.",
+  "s_lease_vc_open": "Abrir Vehicle Consumption",
   "s_tank": "Depósito (L)",
   "s_picture": "Imagem",
   "s_consumption": "Dispositivo Vehicle Consumption",

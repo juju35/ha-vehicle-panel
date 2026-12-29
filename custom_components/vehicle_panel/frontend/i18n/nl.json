@@ -59,6 +59,8 @@
   "s_lease_months": "Looptijd (maanden)",
   "s_lease_start": "Start van het contract",
   "s_lease_start_km": "Kilometerstand bij de start (km)",
+  "s_lease_vc": "Het leasecontract komt uit Vehicle Consumption ({v}) en wordt gebruikt in plaats van de velden hieronder. Wijzig het in de opties van die integratie.",
+  "s_lease_vc_open": "Vehicle Consumption openen",
   "s_tank": "Tank (L)",
   "s_picture": "Afbeelding",
   "s_consumption": "Apparaat Vehicle Consumption",

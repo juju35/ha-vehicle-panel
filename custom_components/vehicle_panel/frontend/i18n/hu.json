@@ -59,6 +59,8 @@
   "s_lease_months": "Szerződés időtartama (hónap)",
   "s_lease_start": "Szerződés kezdete",
   "s_lease_start_km": "Kilométeróra a kezdetkor (km)",
+  "s_lease_vc": "A szerződés a Vehicle Consumption integrációból származik ({v}), és az alábbi mezők helyett ezt használja a panel. Az integráció beállításaiban módosítható.",
+  "s_lease_vc_open": "Vehicle Consumption megnyitása",
   "s_tank": "Tank (L)",
   "s_picture": "Kép",
   "s_consumption": "Vehicle Consumption eszköz",

@@ -59,6 +59,8 @@
   "s_lease_months": "Trvanie zmluvy (mesiace)",
   "s_lease_start": "Začiatok zmluvy",
   "s_lease_start_km": "Stav tachometra na začiatku (km)",
+  "s_lease_vc": "Zmluva pochádza z Vehicle Consumption ({v}) a používa sa namiesto polí nižšie. Zmeňte ju v možnostiach tejto integrácie.",
+  "s_lease_vc_open": "Otvoriť Vehicle Consumption",
   "s_tank": "Nádrž (L)",
   "s_picture": "Obrázok",
   "s_consumption": "Zariadenie Vehicle Consumption",

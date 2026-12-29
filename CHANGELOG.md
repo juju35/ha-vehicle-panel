@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+- **Settings → Lease**: when the lease comes from Vehicle Consumption, the settings say so, show its figures and link to it, and their own fields are off. Changing them had no effect, without a word (#62).
+
 ## 2.9.0 - 2026-12-29
 
 ### Features

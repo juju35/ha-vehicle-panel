@@ -59,6 +59,8 @@
   "s_lease_months": "Строк договору (міс.)",
   "s_lease_start": "Початок договору",
   "s_lease_start_km": "Пробіг на початку (км)",
+  "s_lease_vc": "Договір береться з Vehicle Consumption ({v}) і використовується замість полів нижче. Змініть його в параметрах цієї інтеграції.",
+  "s_lease_vc_open": "Відкрити Vehicle Consumption",
   "s_tank": "Бак (л)",
   "s_picture": "Зображення",
   "s_consumption": "Пристрій Vehicle Consumption",

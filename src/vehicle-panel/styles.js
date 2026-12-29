@@ -125,6 +125,8 @@ export const VP_STYLE = `
   .sgroup summary span { flex:1; min-width:0; text-align:right; font-size:13px; color:var(--vp-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .sgroup .form { padding:4px 0 16px; }
   .form { display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:12px; }
+  .form .filed { grid-column:1/-1; display:flex; flex-wrap:wrap; align-items:center; gap:10px; padding:10px 12px; border-radius:12px; color:var(--primary-text-color); background:color-mix(in srgb, var(--vp-accent) 8%, transparent); }
+  label.f input:disabled { opacity:.5; }
   label.f { display:flex; flex-direction:column; gap:4px; font-size:12.5px; color:var(--vp-muted); }
   label.f input, label.f select { font:inherit; font-size:14px; color:var(--primary-text-color); background:var(--vp-soft); border:1px solid var(--divider-color, rgba(0,0,0,.12));
            border-radius:10px; padding:8px 10px; min-height:38px; }

@@ -59,6 +59,8 @@
   "s_lease_months": "Срок на договора (месеци)",
   "s_lease_start": "Начало на договора",
   "s_lease_start_km": "Километраж в началото (km)",
+  "s_lease_vc": "Договорът идва от Vehicle Consumption ({v}) и се използва вместо полетата по-долу. Променете го в опциите на тази интеграция.",
+  "s_lease_vc_open": "Отваряне на Vehicle Consumption",
   "s_tank": "Резервоар (L)",
   "s_picture": "Изображение",
   "s_consumption": "Устройство Vehicle Consumption",

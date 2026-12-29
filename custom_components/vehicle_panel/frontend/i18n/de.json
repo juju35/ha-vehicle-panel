@@ -59,6 +59,8 @@
   "s_lease_months": "Laufzeit (Monate)",
   "s_lease_start": "Vertragsbeginn",
   "s_lease_start_km": "Kilometerstand zu Beginn (km)",
+  "s_lease_vc": "Der Leasingvertrag kommt aus Vehicle Consumption ({v}) und wird anstelle der Felder unten verwendet. Er wird in den Optionen dieser Integration geändert.",
+  "s_lease_vc_open": "Vehicle Consumption öffnen",
   "s_tank": "Tank (L)",
   "s_picture": "Bild",
   "s_consumption": "Gerät Vehicle Consumption",
