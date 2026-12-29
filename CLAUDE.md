@@ -82,6 +82,8 @@ This builds on other Home Assistant integrations, so keep the `## Supported inte
 - `morph.js` updates the page in place while its tab stays the same (only what differs changes); content filled by other code (maps, menu button, folded bar) is left alone there.
 - The panel finds each vehicle's entities itself (`discovery.js`, from `hass.devices`/`hass.entities`); the integration only registers the panel and keeps the settings (config entry options, `vehicle_panel/settings` and `vehicle_panel/update_settings` commands).
 - Panel strings: English in `src/vehicle-panel/core.js` (`VP_EN`), the other languages in `custom_components/vehicle_panel/frontend/i18n/<lang>.json` (loaded on demand). The cars of the screenshots come from the catalogue.
+- The release adds a `.gz` next to each JavaScript file: Home Assistant serves it in the file's place. Replacing a file of an
+  installed release by hand means removing its `.gz` too.
 
 ## Translations
 - English is the source. Keep every language in sync when a user-facing string changes.
