@@ -1,7 +1,7 @@
 // ── The overview and the settings ──
 // Each view returns the HTML of its tab from a context: hass, the resolved vehicles, the settings, the history
 // fetched for the charts, the language (lang) and its strings (t). The other tabs are in tabs.js.
-import { vpLogo, vpServices, vpGesture, vpGauges, vpExtras } from "./features.js";
+import { vpLogo, vpServices, vpGesture, vpGauges, vpExtras, vpKept } from "./features.js";
 import { vpEsc, vpFmt, vpKm, vpName, vpNum, vpRelative, vpState } from "./core.js";
 import { vpVehiclePicture } from "./catalogue.js";
 import { VP_PICKED, vpPickable } from "./discovery.js";
@@ -93,9 +93,11 @@ export const vpVehicleTile = (ctx, v) => {
   const tank = Number(v.cfg.tank_l);
   const full = level?.kind === "fuel" && tank > 0 && best != null ? (tank * (100 - level.pct) * best) / 100 : null;
   const minis = [`<div class="mini"><span class="m">${vpEsc(t("mileage"))}</span><b>${mileage != null ? `${vpFmt(mileage, lang)} km` : "—"}</b></div>`];
-  if (level)
+  const kind = vpKept(ctx, v, "level", level?.kind);
+  const costed = vpKept(ctx, v, "full", full) != null;
+  if (kind)
     minis.push(
-      `<div class="mini"><span class="m">${vpEsc(t(level.kind === "fuel" ? "fuel_level" : "battery"))}</span><b class="${level.pct < 20 ? "warn" : ""}">${vpFmt(level.pct, lang)} %</b>${full != null ? `<span class="m">${vpEsc(t("full_cost", { v: vpMoney(ctx, full, 0) }))}</span>` : ""}</div>`,
+      `<div class="mini"><span class="m">${vpEsc(t(kind === "fuel" ? "fuel_level" : "battery"))}</span><b class="${level?.pct < 20 ? "warn" : ""}">${level ? `${vpFmt(level.pct, lang)} %` : "—"}</b>${costed ? `<span class="m">${full != null ? vpEsc(t("full_cost", { v: vpMoney(ctx, full, 0) })) : "—"}</span>` : ""}</div>`,
     );
   if (v.data?.left) {
     const pct = v.data.percent ? `${vpFmt(vpNum(hass.states[v.data.percent]), lang)} %` : "";
@@ -117,7 +119,7 @@ export const vpVehicleTile = (ctx, v) => {
     <div class="vrow">${vpLogo(hass,v)}<div class="n" ${vpGesture(v)}>${vpEsc(v.name)}</div>${v.plate ? vpPlateSvg(v.plate, v.cfg.plate_department, v.cfg.plate_country, v.cfg.plate_ev) : ""}</div>
     <div class="vbody">
       ${v.cfg.style === "compact" ? "" : vpChips(ctx, v)}
-      ${range != null ? `<div class="r" style="justify-content:flex-start;align-items:baseline;gap:6px"><span class="big">${vpFmt(range, lang)}</span><span class="m">${vpEsc(t("range"))}</span></div>` : ""}
+      ${vpKept(ctx, v, "range", range) != null ? `<div class="r" style="justify-content:flex-start;align-items:baseline;gap:6px"><span class="big">${range != null ? vpFmt(range, lang) : "—"}</span><span class="m">${vpEsc(t("range"))}</span></div>` : ""}
       ${vpGauges(ctx,v)}
       ${low ? `<div class="s warn">${vpEsc([t("low_range"), cheapest ? t("cheapest_at", { v: `${vpFmt(cheapest.price, lang, 3)} €/L`, d: cheapest.distance != null ? `${vpFmt(cheapest.distance, lang, 1)} km` : cheapest.name }) : ""].filter(Boolean).join(" · "))}</div>` : ""}
       <div class="minis two">${minis.join("")}</div>

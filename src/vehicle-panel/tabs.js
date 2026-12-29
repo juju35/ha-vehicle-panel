@@ -26,7 +26,7 @@ import { VP_STATION_LAYERS } from "./atlas.js";
 import { vpFailedLogos, vpOnMap, vpOpeningText, vpStationLogo } from "./stations.js";
 import { VP_FUEL_COLORS, vpTotemSvg } from "./totem.js";
 import { vpBar, vpChart, vpDirLink, vpMoney, vpPct } from "./views.js";
-import { vpGauges, vpInPeriod, vpHistoryTools, vpTripDetails } from "./features.js";
+import { vpGauges, vpKept, vpInPeriod, vpHistoryTools, vpTripDetails } from "./features.js";
 
 const vpNote = (text) => `<div class="c"><div class="note">${vpEsc(text)}</div></div>`;
 export const vpSeg = (attr, list, current) =>
@@ -332,8 +332,8 @@ export const vpFuelTab = (ctx) => {
       const cheapest = sells[0]?.price ?? legacy[0]?.price ?? null;
       const nearest = sells.filter((s) => s.open?.open !== false && s.distance != null).sort((a, b) => a.distance - b.distance)[0];
       return `<div class="c"><div class="h"><b>${vpEsc(v.name)}</b><span class="${low ? "warn" : ""}">${range != null ? `${vpFmt(range, lang)} km` : ""}</span></div>
-        ${level ? vpBar(level.pct, level.pct < 20 ? "var(--vp-warn)" : "var(--vp-accent)", "thick") : ""}
-        ${litres != null ? `<div class="t r"><span>${vpEsc(t("fill_up", { v: `${vpFmt(litres, lang)} L` }))}</span><b>${cheapest != null ? `≈ ${vpEsc(vpMoney(ctx, litres * cheapest, 0))}` : "—"}</b></div>` : ""}
+        ${vpKept(ctx, v, "level", level?.kind) ? vpBar(level?.pct ?? 0, !level ? "transparent" : level.pct < 20 ? "var(--vp-warn)" : "var(--vp-accent)", "thick") : ""}
+        ${vpKept(ctx, v, "litres", litres) != null ? `<div class="t r"><span>${vpEsc(t("fill_up", { v: litres != null ? `${vpFmt(litres, lang)} L` : "—" }))}</span><b>${litres != null && cheapest != null ? `≈ ${vpEsc(vpMoney(ctx, litres * cheapest, 0))}` : "—"}</b></div>` : ""}
         ${low && nearest ? `<div class="t r"><span>${vpEsc(t("nearest_open"))}</span><b>${vpEsc(nearest.name)} · ${vpFmt(nearest.distance, lang, 1)} km</b></div>` : ""}</div>`;
     })
     .join("");
