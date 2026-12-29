@@ -257,6 +257,26 @@ const vpTotemCard = (ctx, data) => {
   )}<div class="list">${lines}</div></div></div>`;
 };
 
+/** A charger's figures (six at most with those given) and its controls: switches, modes, current. */
+export const vpChargerParts = (ctx, ents, device, minis = []) => {
+  const { hass, t } = ctx;
+  const ctrls = [];
+  const priority = (id) => /session|cost|duration|energy|time|power|energie|cout/.test(hass.entities[id]?.translation_key || id) ? 0 : 1;
+  for (const id of [...ents].sort((a,b)=>priority(a)-priority(b))) {
+    const s = hass.states[id];
+    const domain = id.split(".")[0];
+    const name = vpName(hass, id, device);
+    if (domain === "sensor" && minis.length < 6 && vpNum(s) != null) minis.push(vpMini(name, vpEsc(vpState(hass, id))));
+    else if (domain === "switch" && ["on", "off"].includes(s.state))
+      ctrls.push(`<button class="btn ${s.state === "on" ? "accent" : ""}" data-act="toggle" data-id="${vpEsc(id)}" data-label="${vpEsc(name)}">${vpEsc(name)} · ${vpEsc(t(s.state === "on" ? "on" : "off"))}</button>`);
+    else if (domain === "select" && Array.isArray(s.attributes?.options))
+      ctrls.push(`<span class="opts">${s.attributes.options.map((o) => `<button class="${o === s.state ? "on" : ""}" data-act="select" data-id="${vpEsc(id)}" data-o="${vpEsc(o)}">${vpEsc(o)}</button>`).join("")}</span>`);
+    else if (domain === "number" && vpNum(s) != null)
+      ctrls.push(`<span class="opts"><button data-act="number" data-id="${vpEsc(id)}" data-o="-1" aria-label="−">−</button><b>${vpEsc(vpState(hass, id))}</b><button data-act="number" data-id="${vpEsc(id)}" data-o="1" aria-label="+">+</button></span>`);
+  }
+  return { minis, ctrls };
+};
+
 /** Charging: each electric or plug-in car, and the home charger's controls (switches, modes, current). */
 export const vpChargingCard = (ctx, v) => {
   const { hass, t, lang } = ctx;
@@ -267,20 +287,8 @@ export const vpChargingCard = (ctx, v) => {
   if (battery != null) minis.push(vpMini(t("battery"), `${vpFmt(battery, lang)} %`));
   if (time) minis.push(vpMini(t("charge_time"), vpEsc(time.left), time.end));
   if (hass.states[v.ent.charge_power]) minis.push(vpMini(t("power"), vpEsc(vpState(hass, v.ent.charge_power))));
-  const ctrls = [];
-  const priority = (id) => /session|cost|duration|energy|time|power|energie|cout/.test(hass.entities[id]?.translation_key || id) ? 0 : 1;
-  for (const id of [...v.charger].sort((a,b)=>priority(a)-priority(b))) {
-    const s = hass.states[id];
-    const domain = id.split(".")[0];
-    const name = vpName(hass, id, hass.devices?.[v.cfg.charger_device]?.name_by_user || hass.devices?.[v.cfg.charger_device]?.name);
-    if (domain === "sensor" && minis.length < 6 && vpNum(s) != null) minis.push(vpMini(name, vpEsc(vpState(hass, id))));
-    else if (domain === "switch" && ["on", "off"].includes(s.state))
-      ctrls.push(`<button class="btn ${s.state === "on" ? "accent" : ""}" data-act="toggle" data-id="${vpEsc(id)}" data-label="${vpEsc(name)}">${vpEsc(name)} · ${vpEsc(t(s.state === "on" ? "on" : "off"))}</button>`);
-    else if (domain === "select" && Array.isArray(s.attributes?.options))
-      ctrls.push(`<span class="opts">${s.attributes.options.map((o) => `<button class="${o === s.state ? "on" : ""}" data-act="select" data-id="${vpEsc(id)}" data-o="${vpEsc(o)}">${vpEsc(o)}</button>`).join("")}</span>`);
-    else if (domain === "number" && vpNum(s) != null)
-      ctrls.push(`<span class="opts"><button data-act="number" data-id="${vpEsc(id)}" data-o="-1" aria-label="−">−</button><b>${vpEsc(vpState(hass, id))}</b><button data-act="number" data-id="${vpEsc(id)}" data-o="1" aria-label="+">+</button></span>`);
-  }
+  const charger = hass.devices?.[v.cfg.charger_device];
+  const { ctrls } = vpChargerParts(ctx, v.charger, charger?.name_by_user || charger?.name, minis);
   const pill = charging ? `<span class="tag ok">${vpEsc([t("charging"), hass.states[v.ent.charge_power] ? vpState(hass, v.ent.charge_power) : ""].filter(Boolean).join(" · "))}</span>` : hass.states[v.ent.plugged_in]?.state === "on" ? `<span class="tag">${vpEsc(t("plugged"))}</span>` : "";
   return `<div class="c"><div class="h"><b>${vpEsc(t("charging_title", { name: v.name }))}</b>${pill}</div>${minis.length ? `<div class="minis">${minis.join("")}</div>` : ""}${v.cfg.style !== "hide" && ctrls.length ? `<div class="acts">${ctrls.join("")}</div>` : ""}</div>`;
 };

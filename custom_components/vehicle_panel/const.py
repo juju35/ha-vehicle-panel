@@ -71,6 +71,8 @@ CONF_LOW_RANGE = "low_range"
 CONF_LOCATION_ADMINS_ONLY = "location_admins_only"
 # The vehicles' trips (tab, lists, kilometres day by day) shown to administrators only
 CONF_TRIPS_ADMINS_ONLY = "trips_admins_only"
+# The chargers of the Charging tab (one dict each: its device, a name), beside those chosen for a vehicle
+CONF_CHARGERS = "chargers"
 # Sent when the options change, for the panels already open
 SIGNAL_SETTINGS = f"{DOMAIN}_settings"
 # The header on phones: "normal" (90 px) or "tall" (118 px, the scene under the title)

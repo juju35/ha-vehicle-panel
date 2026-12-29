@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Features
+- **Several chargers** in **Charging**: a card each, with its state, the car plugged in, its session and its controls, and the electric cars that are on none of them. Add them in **Settings → General → Chargers**; those already chosen for a car are there by themselves. With a single charger and its car, the tab does not change.
 - **Charging: how long is left and when it is done** (#55), on the car's tile in **Overview** and in **Charging**, for the cars that tell: *38 min left · done at 13:16*. The end stays put between two readings of the car. "Full at" becomes "done at", since a car can be set to stop before 100 %.
 
 ### Fixes

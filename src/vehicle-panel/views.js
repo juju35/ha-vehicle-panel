@@ -7,6 +7,7 @@ import { vpVehiclePicture } from "./catalogue.js";
 import { VP_PICKED, vpPickable } from "./discovery.js";
 import { vpChargeTime, vpIsCharging, vpLevel, vpLocked, vpRange, vpStatus, vpWhere } from "./model.js";
 import { vpAllTrips, vpBest, vpCanDone, vpCard, vpCarFuel, vpCheapestFor, vpChecks, vpDirections, vpDriving, vpFuelData, vpTripPlaces, vpUsesEnergy, vpWeek } from "./rich.js";
+import { vpChargersForm } from "./chargers.js";
 import { vpPlateCountry, vpPlateSvg, VP_COUNTRIES, VP_COUNTRY_OPTIONS } from "./plate.js";
 import { vpTileScene } from "./scene.js";
 
@@ -250,7 +251,7 @@ export const vpSettingsTab = (ctx) => {
   const select = (v, key, label, list, none = t("s_auto")) => `<label class="f">${vpEsc(t(label))}<select data-v="${vpEsc(v.id)}" data-k="${key}">${vpOptions(list, v.cfg[key], none)}</select></label>`;
   const check = (v, key, label) => `<label class="cb"><input type="checkbox" data-v="${vpEsc(v.id)}" data-k="${key}"${v.cfg[key] ? " checked" : ""}><span>${vpEsc(t(label))}</span></label>`;
   // A home charger: a device with an entity of an EV charger integration, or any device with a charging sensor
-  const chargers = devicesOf((e) => /charg|wallbox|easee|zaptec|ocpp|go_e|tesla_wall|ohme|myenergi|alfen|peblar/.test(`${e.platform} ${e.translation_key || ""}`));
+  const chargers = devicesOf((e) => /charg|wallbox|easee|zaptec|ocpp|\bgo_?e(?:charger|_|\b)|tesla_wall|ohme|myenergi|alfen|peblar|evse|evbox|keba|v2c|webasto|hypervolt/.test(`${e.platform} ${e.translation_key || ""}`));
   const choices = (domain, dc) => Object.entries(hass.states)
     .filter(([id, state]) => id.startsWith(domain + ".") && (!dc || dc.includes(state.attributes?.device_class)))
     .map(([id, state]) => [id, state.attributes?.friendly_name || id]);
@@ -321,7 +322,7 @@ export const vpSettingsTab = (ctx) => {
       <label class="f">${vpEsc(t("s_low_range"))}<input type="number" min="0" max="2000" data-g="low_range" value="${vpEsc(ctx.settings.low_range)}"></label>
       <label class="f">${vpEsc(t("phone_header"))}<select data-g="phone_header">${["normal", "tall"].map((k) => `<option value="${k}"${k === (ctx.settings.phone_header || "normal") ? " selected" : ""}>${vpEsc(t(`phone_${k}`))}</option>`).join("")}</select></label>
       <label class="check"><input type="checkbox" data-g="location_admins_only" ${ctx.settings.location_admins_only ? "checked" : ""}><span>${vpEsc(t("s_location_admins"))}<small>${vpEsc(t("s_location_admins_hint"))}</small></span></label>
-      <label class="check"><input type="checkbox" data-g="trips_admins_only" ${ctx.settings.trips_admins_only ? "checked" : ""}><span>${vpEsc(t("s_trips_admins"))}<small>${vpEsc(t("s_trips_admins_hint"))}</small></span></label></div>${save}</div>`;
+      <label class="check"><input type="checkbox" data-g="trips_admins_only" ${ctx.settings.trips_admins_only ? "checked" : ""}><span>${vpEsc(t("s_trips_admins"))}<small>${vpEsc(t("s_trips_admins_hint"))}</small></span></label></div>${vpChargersForm(ctx, chargers)}${save}</div>`;
   return `<div class="sgrid"><div class="c slist"><div class="h"><b>${vpEsc(t("settings_vehicles"))}</b></div>${list}
       <button class="btn" data-sveh="general" aria-pressed="${general}">${vpEsc(t("settings_general"))}</button>
       <div class="note s">${vpEsc(t("pick_vehicles"))}</div></div>${general ? common() : card(chosen)}</div>`;
