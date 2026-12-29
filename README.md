@@ -56,6 +56,7 @@ Home Assistant integration that adds a **Vehicles** panel to the sidebar for you
 Pick your cars once: the panel finds their entities by itself, whatever the integration.
 
 <p align="center"><img src="https://raw.githubusercontent.com/juju35/ha-vehicle-panel/main/screenshots/panel-overview.png" alt="Overview tab" width="600"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/juju35/ha-vehicle-panel/main/screenshots/panel-openings.png" alt="Overview with a door and a window open" width="600"></p>
 
 [![Open your Home Assistant instance and open a repository inside the Marketplace.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=juju35&repository=ha-vehicle-panel&category=integration)
 
@@ -64,7 +65,7 @@ Pick your cars once: the panel finds their entities by itself, whatever the inte
 - A **Vehicles** entry in the sidebar, for every user, with one tab each: Overview, Map, Trips, Consumption, Fuel, Charging, Garage, Maintenance, Lease and Settings
 - An illustrated header for each tab, with your cars (their own photo when the integration gives one), the tab's status and its main figures: in front of the house, on the map, on the road, at the dashboard, the fuel station, the charger, the garage, the workshop, the showroom. The scenes follow the state (driving, door open, charging, low tyre, task overdue, price under your target)
 - A car left unlocked or low on range is told in the header of every tab
-- **Overview**: a tile per car with its picture and its plate drawn like the real one (EU band, department and regional emblem), chips (lock, place and last update, driving, outside temperature, doors, charging with the time left and when it is done), range and gauge with the cost of a full tank, mileage, data plan and its renewal, and every button of the car; where the cars are, on Home Assistant's own map, with directions; one list of what to check, each with its action (Done, Directions, Lock, Log); the last 7 days and the last trips
+- **Overview**: a tile per car with its picture and its plate drawn like the real one (EU band, department and regional emblem), chips (lock, place and last update, driving, outside temperature, what is open (doors, windows, boot, bonnet, sunroof) and the alarm when the car tells them, charging with the time left and when it is done), range and gauge with the cost of a full tank, and the car seen from above while something is open, mileage, data plan and its renewal, and every button of the car; where the cars are, on Home Assistant's own map, with directions; one list of what to check, each with its action (Done, Directions, Lock, Log); the last 7 days and the last trips
 - **Every action is asked first** in the panel (a button of the car, lock, unlock, Done, a refuel, a service)
 - **Trips**: kilometres driven today and this week, day by day over the last 7 or 30 days or month by month over 12 months, and each car's recent trips with the zones they started and ended in (streets too with BavarianData)
 - **Consumption** (with Vehicle Consumption): the month's consumption against the average, distance, cost and cost per km, CO₂, trips and next service; a 12-month chart of the consumption, distance, cost or CO₂; the recent trips; the refuels (or charges), with **Log a refuel**

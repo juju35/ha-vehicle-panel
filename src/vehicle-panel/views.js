@@ -4,9 +4,10 @@
 import { vpLogo, vpServices, vpGesture, vpGauges, vpExtras, vpKept } from "./features.js";
 import { vpEsc, vpFmt, vpKm, vpName, vpNum, vpRelative, vpState } from "./core.js";
 import { vpVehiclePicture } from "./catalogue.js";
-import { VP_PICKED, vpPickable } from "./discovery.js";
+import { VP_PICKED, vpDeviceEntities, vpPickable } from "./discovery.js";
 import { vpChargeTime, vpIsCharging, vpLevel, vpLocked, vpRange, vpStatus, vpWhere } from "./model.js";
 import { vpAllTrips, vpBest, vpCanDone, vpCard, vpCarFuel, vpCheapestFor, vpChecks, vpDirections, vpDriving, vpFuelData, vpTripPlaces, vpUsesEnergy, vpWeek } from "./rich.js";
+import { vpOpenings, vpOpenList, vpOpenPlan } from "./openings.js";
 import { vpChargersForm } from "./chargers.js";
 import { vpPlateCountry, vpPlateSvg, VP_COUNTRIES, VP_COUNTRY_OPTIONS } from "./plate.js";
 import { vpTileScene } from "./scene.js";
@@ -68,15 +69,21 @@ const vpChips = (ctx, v) => {
   if (where) chips.push(`<span class="chip">${vpEsc([where.home ? t("at_home") : where.zone || t("away"), last ? vpRelative(last, lang, ctx.now) : ""].filter(Boolean).join(" · "))}</span>`);
   const temp = vpNum(hass.states[v.ent.outside_temperature]);
   if (temp != null) chips.push(`<span class="chip">${vpEsc(t("outside", { v: `${vpFmt(temp, lang)} ${hass.states[v.ent.outside_temperature].attributes?.unit_of_measurement || "°C"}` }))}</span>`);
-  const doors = hass.states[v.ent.doors]?.state;
+  // What is open, by name; else the car's single door sensor
+  const openings = vpOpenings(hass, vpDeviceEntities(hass, v.id));
+  const open = vpOpenList(openings, t);
+  for (const o of open) chips.push(`<span class="chip warn">${vpEsc(o.text)}</span>`);
+  const doors = open.some((o) => o.kind === "door" || o.kind === "boot") ? null : hass.states[v.ent.doors]?.state;
   if (doors === "on" || doors === "off") chips.push(`<span class="chip ${doors === "on" ? "warn" : ""}">${vpEsc(t(doors === "on" ? "doors_open" : "doors_closed"))}</span>`);
+  if (openings.alarm) chips.push(`<span class="chip ${{ on: "ok", ringing: "err" }[openings.alarm.state] || ""}">${vpEsc(t(`alarm_${openings.alarm.state}`))}</span>`);
   const plug = hass.states[v.ent.plugged_in]?.state;
   if (vpIsCharging(hass, v)) {
     const kw = hass.states[v.ent.charge_power] ? vpState(hass, v.ent.charge_power) : "";
     const time = vpChargeTime(ctx, v);
     chips.push(`<span class="chip ok">${vpEsc([t("charging"), kw, time?.left, time?.end].filter(Boolean).join(" · "))}</span>`);
   } else if (plug === "on" || plug === "off") chips.push(`<span class="chip ${plug === "on" ? "ok" : ""}">${vpEsc(t(plug === "on" ? "plugged" : "unplugged"))}</span>`);
-  return chips.length ? `<div class="chips">${chips.join("")}</div>` : "";
+  const plan = open.length ? `<div class="carplan-box">${vpOpenPlan(openings, locked, open.map((o) => o.text).join(" · "))}</div>` : "";
+  return chips.length ? `<div class="chips">${chips.join("")}</div>${plan}` : "";
 };
 
 /** A vehicle tile of the overview: its scene, name and plate, chips, range and gauge, figures and buttons. */
