@@ -1185,3 +1185,30 @@ test("the days of the charts are the right ones when the clocks change", () => {
     else process.env.TZ = zone;
   }
 });
+
+test("a level away for a while keeps its place, with a dash; one never known is not shown", () => {
+  const pct = { unit_of_measurement: "%" };
+  const km = { unit_of_measurement: "km", device_class: "distance" };
+  const list = [["sensor.leon_fuel_level", "fuel_level", "62", pct], ["sensor.leon_range", "combustion_range_km", "340", km]];
+  const entities = Object.fromEntries(list.map(([entity_id, translation_key]) => [entity_id, { entity_id, translation_key, device_id: "seat", platform: "vag_connect" }]));
+  const panel = () => {
+    const el = new lib.VehiclePanel();
+    el._settings = { vehicles: [{ device_id: "seat" }], fuel_entities: [], maintenance_entities: [], low_range: 100 };
+    return (away) => {
+      const states = Object.fromEntries(list.map(([entity_id, , state, attributes]) => [entity_id, { entity_id, state: away ? "unavailable" : state, attributes }]));
+      el._hass = { states, entities, devices: { seat: { id: "seat", name: "Leon", manufacturer: "SEAT" } }, language: "en", locale: { language: "en" }, user: { is_admin: true }, themes: {} };
+      return el._body(el._ctx(), "overview");
+    };
+  };
+  const bars = (html) => (html.match(/class="bar /g) || []).length;
+  const draw = panel();
+  const before = draw(false);
+  assert.match(before, /62 %/);
+  const after = draw(true);
+  assert.equal(bars(after), bars(before));
+  assert.equal((after.match(/class="big"/g) || []).length, (before.match(/class="big"/g) || []).length);
+  assert.match(after, /<b class="">—<\/b>/);
+  assert.doesNotMatch(after, /NaN|undefined|null/);
+  assert.equal(draw(false), before);
+  assert.equal(bars(panel()(true)), 0);
+});
