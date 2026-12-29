@@ -1002,6 +1002,31 @@ test("the places are asked to BavarianData for its cars, to the recorder for the
   assert.ok(!JSON.stringify(asked).includes("device_tracker.") && !asked.some((m) => m.type === "call_service"), "nothing asked when the location is hidden");
 });
 
+test("VW Group: the engine oil, the AdBlue and the last fill-up are not the fuel in the tank (juju35/ha-vehicle-card#145)", () => {
+  const litres = { unit_of_measurement: "L", device_class: "volume_storage", state_class: "measurement" };
+  const make = (list) => {
+    const hass = {
+      states: Object.fromEntries(list.map(([entity_id, , state, attributes]) => [entity_id, { entity_id, state: String(state), attributes }])),
+      entities: Object.fromEntries(list.map(([entity_id, translation_key]) => [entity_id, { entity_id, translation_key, device_id: "seat", platform: "vag_connect" }])),
+      devices: { seat: { id: "seat", name: "Leon", manufacturer: "SEAT" } }, language: "en",
+    };
+    return [hass, lib.vpVehicle(hass, { device_id: "seat", tank_l: 50 })];
+  };
+  const others = [
+    ["sensor.leon_niveau_d_huile", "oil_level_liters", 1, litres],
+    ["sensor.leon_adblue", undefined, 9, litres],
+    ["sensor.leon_olstand", undefined, 1, litres],
+    ["sensor.leon_last_refuel_quantity", "last_refuel_quantity", 38, { unit_of_measurement: "L" }],
+  ];
+  // The fuel level away for a while: the oil does not take its place
+  const [hass, car] = make([...others, ["sensor.leon_fuel_level", "fuel_level", "unavailable", { unit_of_measurement: "%" }]]);
+  assert.equal(car.ent.fuel_quantity, undefined);
+  assert.equal(lib.vpLevel(hass, car), null);
+  // Any other volume is still found, whatever its name
+  const [h2, v2] = make([...others, ["sensor.leon_reservoir", undefined, 25, litres]]);
+  assert.deepEqual(lib.vpLevel(h2, v2), { kind: "fuel", pct: 50 });
+});
+
 test("BavarianData: fuel, ranges, battery, cable, charging and lock of a BMW plug-in hybrid; entities picked by hand (#48)", () => {
   const list = [
     ["sensor.b_obfcm_fuel", "vehicle_drivetrain_fuelsystem_consumptionoverlifetime_overall_fuel", 640, { device_class: "volume", state_class: "total_increasing", unit_of_measurement: "L" }],
