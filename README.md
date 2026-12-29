@@ -56,7 +56,6 @@ Home Assistant integration that adds a **Vehicles** panel to the sidebar for you
 Pick your cars once: the panel finds their entities by itself, whatever the integration.
 
 <p align="center"><img src="https://raw.githubusercontent.com/juju35/ha-vehicle-panel/main/screenshots/panel-overview.png" alt="Overview tab" width="600"></p>
-<p align="center"><img src="https://raw.githubusercontent.com/juju35/ha-vehicle-panel/main/screenshots/panel-openings.png" alt="Overview with a door and a window open" width="600"></p>
 
 [![Open your Home Assistant instance and open a repository inside the Marketplace.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=juju35&repository=ha-vehicle-panel&category=integration)
 
@@ -152,6 +151,7 @@ At its top, a 90 px illustrated bar: your cars parked by the road, the car icon 
 | Light | Dark |
 |---|---|
 | <img src="https://raw.githubusercontent.com/juju35/ha-vehicle-panel/main/screenshots/panel-overview.png" alt="Overview tab" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-vehicle-panel/main/screenshots/panel-overview-dark.png" alt="Overview tab dark" width="400"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-vehicle-panel/main/screenshots/panel-openings.png" alt="Overview with a door and a window open" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-vehicle-panel/main/screenshots/panel-openings-dark.png" alt="Overview with a door and a window open dark" width="400"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-vehicle-panel/main/screenshots/panel-map.png" alt="Map tab" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-vehicle-panel/main/screenshots/panel-map-dark.png" alt="Map tab dark" width="400"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-vehicle-panel/main/screenshots/panel-trips.png" alt="Trips tab" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-vehicle-panel/main/screenshots/panel-trips-dark.png" alt="Trips tab dark" width="400"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-vehicle-panel/main/screenshots/panel-consumption.png" alt="Consumption tab" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-vehicle-panel/main/screenshots/panel-consumption-dark.png" alt="Consumption tab dark" width="400"> |
