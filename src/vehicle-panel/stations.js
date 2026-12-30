@@ -7,7 +7,8 @@ import { VP_FUEL_COLORS } from "./totem.js";
 import { vpDirLink } from "./views.js";
 
 // The logos of the brands: file, then the names it stands for when they differ, in lower case without accents nor
-// punctuation. A name of 4 letters or more also matches the start of a longer one.
+// punctuation. A name of 4 letters or more also matches the start of a longer one: any for a brand ("Carrefour Market"),
+// whole words for the name of a station (Fina is not the brand of "Final Stop Garage").
 // Served by the panel (frontend/brands): the stations outside France, where Carburants France is not installed.
 const VP_OWN_BRANDS =
   "agip aral aramco arco avia bp caltex chevron circle_k:circlek elf eni:eni,enilive esso fina gulf hem hoyer jet mobil oil omv pemex q1 " +
@@ -23,8 +24,11 @@ const VP_BRANDS = [[VP_OWN_BRANDS, true], [VP_BRAND_FILES, false]]
   .flatMap(([files, own]) => files.split(" ").map((b) => ({ file: b.split(":")[0], names: b.split(":").pop(), own })))
   .flatMap(({ file, names, own }) => names.split(",").map((name) => ({ name, file, own })))
   .sort((a, b) => b.name.length - a.name.length);
-// "Star" also begins the names of towns (Starnberg)
-const vpIsBrand = (key, name) => key === name || (name.length >= 4 && name !== "star" && key.startsWith(name));
+const vpPlain = (text) => String(text || "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+/** What a brand can be the start of: its text, and that text up to each of its words, all without spaces. */
+const vpStarts = (text) => vpPlain(text).split(/[^a-z0-9]+/).filter(Boolean).reduce((all, word) => [...all, (all.at(-1) || "") + word], []);
+// "Star" is also a word like any other, and begins the names of towns (Starnberg)
+const vpLong = (name) => name.length >= 4 && name !== "star";
 // The logos that are a tile of their own, and the one in white
 const VP_LOGO_CLASS = { total_access: "own", hoyer: "own", omv: "own", roady: "dark" };
 // Logos that failed to load: their initials straight away the next time
@@ -34,8 +38,9 @@ export const vpFailedLogos = new Set();
  *  (logos: false), only those of the panel. */
 export const vpStationLogo = (s) => {
   for (const text of [s.brand, s.station_name]) {
-    const key = String(text || "").normalize("NFD").toLowerCase().replace(/[^a-z0-9]/g, "");
-    const hit = key && VP_BRANDS.find((b) => vpIsBrand(key, b.name));
+    const starts = vpStarts(text);
+    const key = starts.at(-1);
+    const hit = key && VP_BRANDS.find((b) => key === b.name || (vpLong(b.name) && (text === s.brand ? key.startsWith(b.name) : starts.includes(b.name))));
     if (hit && (hit.own || s.logos !== false)) return { src: `${hit.own ? "/vehicle_panel" : "/carburants_france_static"}/brands/${hit.file}.png`, cls: VP_LOGO_CLASS[hit.file] || "" };
   }
   return s.logos !== false && /^https:\/\//.test(String(s.logo || "")) ? { src: s.logo, cls: "" } : null;

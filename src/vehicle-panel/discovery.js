@@ -284,8 +284,18 @@ export const vpTankerkoenigSources = (hass) =>
     .filter((e) => hass.states?.[e.entity_id])
     .map((e) => e.entity_id);
 
-/** The entities of Fuel Compare (fuelcompare_ie, many countries): prices, brand, address, position and opening of a station. */
-export const vpFuelCompareSources = (hass) => vpOfPlatform(hass, "fuelcompare_ie").filter((e) => e.device_id && hass.states?.[e.entity_id]);
+// What the panel reads of Fuel Compare, by translation key: the road fuels, then what is said of the station. The others
+// (last reading, problems, services…) change on their own, and reading them would have the page drawn again for nothing.
+const VP_FUEL_COMPARE_KEYS = new Set([
+  "e10", "unleaded", "petrol", "premium_unleaded", "premium_unleaded_98", "diesel", "premium_diesel", "lpg", "e85", "cng",
+  "station_name", "brand", "address", "latitude", "longitude", "station_tracker", "is_open",
+]);
+
+/** The entities of Fuel Compare (fuelcompare_ie, many countries) that the panel shows. */
+export const vpFuelCompareSources = (hass) =>
+  vpOfPlatform(hass, "fuelcompare_ie")
+    .filter((e) => e.device_id && VP_FUEL_COMPARE_KEYS.has(e.translation_key) && hass.states?.[e.entity_id])
+    .map((e) => e.entity_id);
 
 /**
  * The Carburants France entities of a fuel ({key, name}), by translation key (best price, target price, low price):

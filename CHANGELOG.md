@@ -8,7 +8,8 @@
 
 ### Fixes
 - **Fuel**: the head of the price totem ("PRIX") is in your language, on the tab and in the top bar (#71)
-- **Fuel**: a car whose fuel is SP95-E10, SP95 or SP98 in Vehicle Consumption 1.15 is given the price of that fuel again, not the one of the first fuel followed
+- **Fuel**: a car whose fuel is SP95-E10, SP95 or SP98 in Vehicle Consumption 1.15 is given the price of that fuel again, not the one of the first fuel followed; without any station selling the car's fuel, no price is given rather than that of another
+- **Fuel**: a station is no longer given the logo of a brand its name only begins like
 
 ## 2.11.0 - 2026-12-30
 

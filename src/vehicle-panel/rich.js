@@ -142,12 +142,16 @@ const VP_FUEL_COMPARE = {
 const vpAddFuelCompare = (hass, data) => {
   const devices = new Map();
   const fuels = new Map();
-  for (const e of vpFuelCompareSources(hass)) {
+  for (const entity of vpFuelCompareSources(hass)) {
+    const e = hass.entities[entity];
     if (!devices.has(e.device_id)) devices.set(e.device_id, { said: {}, fuels: {} });
     const d = devices.get(e.device_id);
-    const st = hass.states[e.entity_id];
+    const st = hass.states[entity];
     const key = e.translation_key;
-    if (e.entity_id.startsWith("device_tracker.")) Object.assign(d.said, { latitude: st.attributes?.latitude, longitude: st.attributes?.longitude });
+    if (key === "station_tracker") {
+      // Without a position (unavailable), the one of its sensors stays
+      if (Number.isFinite(st.attributes?.latitude) && Number.isFinite(st.attributes?.longitude)) Object.assign(d.said, { latitude: st.attributes.latitude, longitude: st.attributes.longitude });
+    }
     else if (key === "is_open") d.open = { on: true, off: false }[st.state];
     else if (["brand", "address", "station_name"].includes(key)) d.said[key] = ["unknown", "unavailable"].includes(st.state) ? "" : st.state;
     else if (["latitude", "longitude"].includes(key)) d.said[key] ??= vpNum(st);
@@ -157,8 +161,8 @@ const vpAddFuelCompare = (hass, data) => {
       const currency = String(st.attributes?.unit_of_measurement || "€").split("/")[0];
       const id = `fc_${key}_${[...currency].map((c) => c.codePointAt(0).toString(36)).join("")}`;
       const device = hass.devices?.[e.device_id];
-      if (!fuels.has(id)) fuels.set(id, { key: id, base: `fc_${key}`, name: vpName(hass, e.entity_id, device?.name_by_user || device?.name), short, color });
-      d.fuels[id] = { price: vpNum(st), available: true, updated: st.last_changed, sensor: e.entity_id, currency, per };
+      if (!fuels.has(id)) fuels.set(id, { key: id, base: `fc_${key}`, name: vpName(hass, entity, device?.name_by_user || device?.name), short, color });
+      d.fuels[id] = { price: vpNum(st), available: true, updated: st.last_changed, sensor: entity, currency, per };
     }
   }
   const stations = [];
@@ -238,10 +242,12 @@ const VP_FUEL_KEYS = {
   e85: ["e85", "e10", "fc_e85"],
 };
 
-/** The fuel a car takes among those followed: from its Vehicle Consumption fuel type, else the first followed. */
+/** The fuel a car takes among those followed: from its Vehicle Consumption fuel type (null when none is that fuel: the
+ *  price of another one would be wrong), else the first followed. */
 export const vpCarFuel = (hass, v, data) => {
-  const keys = VP_FUEL_KEYS[vpCard(hass, v)?.fuel_type] || [];
-  return keys.map((k) => data.fuels.find((f) => (f.base || f.key) === k)).find(Boolean) || data.fuels[0] || null;
+  const keys = VP_FUEL_KEYS[vpCard(hass, v)?.fuel_type];
+  if (!keys) return data.fuels[0] || null;
+  return keys.map((k) => data.fuels.find((f) => (f.base || f.key) === k)).find(Boolean) || null;
 };
 
 /** The cheapest station selling a fuel, in stock and open now when its hours tell. */

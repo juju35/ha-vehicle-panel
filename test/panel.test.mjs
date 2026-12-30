@@ -875,6 +875,12 @@ test("the logos of the stations outside France come with the panel, without Carb
   }
   assert.deepEqual(readdirSync(folder).sort(), [...new Set(Object.values(names))].map((f) => `${f}.png`).sort());
   assert.equal(src("", "Aral Tankstelle"), "/vehicle_panel/brands/aral.png");
+  // Whole words only: these are not stations of Fina, Mobil, Arco nor Shell
+  for (const name of ["Final Stop Garage", "Mobile Home Park", "Arcola Village", "Shellharbour Fuel"]) assert.equal(src("", name), undefined, name);
+  assert.equal(src("Independent", "Texaco Mill Road"), "/vehicle_panel/brands/texaco.png");
+  assert.equal(src("", "Circle K Dublin"), "/vehicle_panel/brands/circle_k.png");
+  assert.equal(src("", "E.Leclerc Rennes"), undefined);
+  assert.equal(lib.vpStationLogo({ station_name: "E.Leclerc Rennes" }).src, "/carburants_france_static/brands/leclerc.png");
   // A town is not a brand, and nothing is asked to Carburants France nor to the web
   assert.equal(src("", "Starnberger Tankstelle"), undefined);
   assert.equal(src("Leclerc"), undefined);
@@ -1528,6 +1534,27 @@ test("Fuel Compare: two currencies are never compared, small units have no thous
   assert.doesNotMatch(tab, /<img src=x>|<b>x|<\$>/);
 });
 
+test("Fuel Compare: what the panel does not show is not read, a tracker without a position leaves the one of the sensors", () => {
+  const add = (h, id, translation_key, state) => ({ ...h, entities: { ...h.entities, [id]: { entity_id: id, device_id: "fc_texaco", platform: "fuelcompare_ie", translation_key } }, states: { ...h.states, [id]: { entity_id: id, state, attributes: {} } } });
+  let h = add({ ...hass(), ...fuelCompare }, "sensor.texaco_last_successful_fetch", "last_successful_fetch", "2026-12-30T10:00:00Z");
+  h = add(add(h, "sensor.texaco_latitude", "latitude", "48.2"), "sensor.texaco_longitude", "longitude", "-1.6");
+  h.states = { ...h.states, "device_tracker.texaco_location": { entity_id: "device_tracker.texaco_location", state: "unavailable", attributes: {} } };
+  const read = [];
+  const states = new Proxy(h.states, { get: (o, id) => (read.push(id), o[id]) });
+  const [texaco] = lib.vpFuelData({ ...h, states }).stations;
+  assert.deepEqual([texaco.latitude, texaco.longitude], [48.2, -1.6]);
+  assert.ok(read.includes("sensor.texaco_unleaded") && !read.includes("sensor.texaco_last_successful_fetch"));
+});
+
+test("a fill-up is told in the currency of the station, on the Overview too", () => {
+  const p = panelFor({ ...hass(), ...fuelCompare }, fuelCompare.settings);
+  assert.match(p._body(p._ctx(), "overview"), /\d+ £/);
+  const france = panelFor(hass());
+  const html = france._body(france._ctx(), "overview");
+  assert.match(html, /€\d+/);
+  assert.doesNotMatch(html, /£/);
+});
+
 test("a car's fuel among those followed: the grades of Vehicle Consumption, in each integration", () => {
   const of = (fuel_type, keys) => {
     const h = { states: { "sensor.car": { attributes: { fuel_type } } } };
@@ -1537,6 +1564,9 @@ test("a car's fuel among those followed: the grades of Vehicle Consumption, in e
   assert.deepEqual(["e10", "sp95", "sp98", "diesel", "petrol"].map((f) => of(f, france)), ["e10", "sp95", "sp98", "gazole", "e10"]);
   assert.deepEqual(["e10", "sp95", "diesel"].map((f) => of(f, ["super_e5", "diesel", "super_e10"])), ["super_e10", "super_e5", "diesel"]);
   assert.deepEqual(["e10", "sp95", "sp98", "lpg"].map((f) => of(f, ["fc_diesel", "fc_unleaded", "fc_premium_unleaded", "fc_lpg"])), ["fc_unleaded_x", "fc_unleaded_x", "fc_premium_unleaded_x", "fc_lpg_x"]);
+  // The price of another fuel would be wrong; without a fuel type, the first one followed
+  assert.equal(of("lpg", ["super_e10", "diesel"]), undefined);
+  assert.equal(of(undefined, ["super_e10", "diesel"]), "super_e10");
 });
 
 test("a state the page does not read is not drawn again; one it reads, the registry or the time are", (t) => {

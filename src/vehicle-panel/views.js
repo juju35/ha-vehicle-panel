@@ -52,6 +52,9 @@ export const vpMoney = (ctx, n, digits = 2, currency = "EUR") => {
   }
 };
 
+/** What a fill-up costs, in the currency of the station (its symbol) or in euros. */
+export const vpFillCost = (ctx, n, currency = "€") => (currency === "€" ? vpMoney(ctx, n, 0) : `${vpFmt(n, ctx.lang)} ${currency}`);
+
 /** The label of a vehicle's button: its friendly name without the device's name in front. */
 const vpButtonLabel = (ctx, v, id) => {
   const d = ctx.hass.devices?.[v.id];
@@ -101,7 +104,9 @@ export const vpVehicleTile = (ctx, v) => {
   const data = vpFuelData(hass);
   const fuel = vpCarFuel(hass, v, data);
   const cheapest = vpCheapestFor(data, fuel, ctx.now);
-  const best = fuel ? (vpBest(hass, fuel).price ?? cheapest?.price ?? null) : null;
+  // The best price sensors are those of Carburants France, in euros
+  const lowest = fuel ? vpBest(hass, fuel).price : null;
+  const best = lowest ?? cheapest?.price ?? null;
   const tank = Number(v.cfg.tank_l);
   const full = level?.kind === "fuel" && tank > 0 && best != null ? (tank * (100 - level.pct) * best) / 100 : null;
   const minis = [`<div class="mini"><span class="m">${vpEsc(t("mileage"))}</span><b>${mileage != null ? `${vpFmt(mileage, lang)} km` : "—"}</b></div>`];
@@ -109,7 +114,7 @@ export const vpVehicleTile = (ctx, v) => {
   const costed = vpKept(ctx, v, "full", full) != null;
   if (kind)
     minis.push(
-      `<div class="mini"><span class="m">${vpEsc(t(kind === "fuel" ? "fuel_level" : "battery"))}</span><b class="${level?.pct < 20 ? "warn" : ""}">${level ? `${vpFmt(level.pct, lang)} %` : "—"}</b>${costed ? `<span class="m">${full != null ? vpEsc(t("full_cost", { v: vpMoney(ctx, full, 0) })) : "—"}</span>` : ""}</div>`,
+      `<div class="mini"><span class="m">${vpEsc(t(kind === "fuel" ? "fuel_level" : "battery"))}</span><b class="${level?.pct < 20 ? "warn" : ""}">${level ? `${vpFmt(level.pct, lang)} %` : "—"}</b>${costed ? `<span class="m">${full != null ? vpEsc(t("full_cost", { v: vpFillCost(ctx, full, lowest != null ? "€" : cheapest?.currency) })) : "—"}</span>` : ""}</div>`,
     );
   if (v.data?.left) {
     const pct = v.data.percent ? `${vpFmt(vpNum(hass.states[v.data.percent]), lang)} %` : "";

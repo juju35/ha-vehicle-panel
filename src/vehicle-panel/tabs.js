@@ -26,7 +26,7 @@ import {
 import { VP_STATION_LAYERS } from "./atlas.js";
 import { vpFailedLogos, vpOnMap, vpOpeningText, vpStationLogo } from "./stations.js";
 import { VP_FUEL_COLORS, vpTotemSvg } from "./totem.js";
-import { vpBar, vpChart, vpDirLink, vpMoney, vpPct, vpUnitPrice } from "./views.js";
+import { vpBar, vpChart, vpDirLink, vpFillCost, vpMoney, vpPct, vpUnitPrice } from "./views.js";
 import { vpGauges, vpKept, vpInPeriod, vpHistoryTools, vpTripDetails } from "./features.js";
 
 const vpNote = (text) => `<div class="c"><div class="note">${vpEsc(text)}</div></div>`;
@@ -327,9 +327,8 @@ export const vpFuelTab = (ctx) => {
       // The car's own fuel (from Vehicle Consumption), not the one picked above
       const carFuel = vpCarFuel(hass, v, data);
       const sells = carFuel ? vpStationsFor(data, carFuel.key, ctx.now).filter((s) => s.available && s.price != null) : [];
-      const cheapest = sells[0]?.price ?? legacy[0]?.price ?? null;
-      const { currency } = sells[0] || {};
-      const cost = litres != null && cheapest != null ? (currency && currency !== "€" ? `${vpFmt(litres * cheapest, lang)} ${currency}` : vpMoney(ctx, litres * cheapest, 0)) : null;
+      const cheapest = sells[0]?.price ?? (data.fuels.length ? null : legacy[0]?.price) ?? null;
+      const cost = litres != null && cheapest != null ? vpFillCost(ctx, litres * cheapest, sells[0]?.currency) : null;
       const nearest = sells.filter((s) => s.open?.open !== false && s.distance != null).sort((a, b) => a.distance - b.distance)[0];
       return `<div class="c"><div class="h"><b>${vpEsc(v.name)}</b><span class="${low ? "warn" : ""}">${range != null ? `${vpFmt(range, lang)} km` : ""}</span></div>
         ${vpKept(ctx, v, "level", level?.kind) ? vpBar(level?.pct ?? 0, !level ? "transparent" : level.pct < 20 ? "var(--vp-warn)" : "var(--vp-accent)", "thick") : ""}
