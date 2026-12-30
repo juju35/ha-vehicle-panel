@@ -224,7 +224,7 @@ const hkFuel = (d, n) => {
   };
   const h = 16 + d.rows.length * 11.6;
   const totem = d.rows.length
-    ? hkShade(44, 80, 26) + hkR(39, h, 10, 80 - h, k("#6b7684", "#8b95a3")) + hkR(8, 2, 72, h, "#1a222d", 5, 'stroke="#fff" stroke-width="1.2"') + hkF("M8 14V7q0 -5 5 -5H75q5 0 5 5v7Z", "#d6262b") + hkT(44, 11.4, 8.5, "#fff", "PRIX") + d.rows.map(row).join("")
+    ? hkShade(44, 80, 26) + hkR(39, h, 10, 80 - h, k("#6b7684", "#8b95a3")) + hkR(8, 2, 72, h, "#1a222d", 5, 'stroke="#fff" stroke-width="1.2"') + hkF("M8 14V7q0 -5 5 -5H75q5 0 5 5v7Z", "#d6262b") + hkT(44, 11.4, 8.5, "#fff", d.head, { max: 62 }) + d.rows.map(row).join("")
     : hkTree(44, 80, 1.5, n);
   const shop =
     hkR(398, 34, 92, 46, k("#eef2f6", "#39465a")) +

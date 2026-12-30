@@ -6,33 +6,39 @@ import { vpOpen } from "./rich.js";
 import { VP_FUEL_COLORS } from "./totem.js";
 import { vpDirLink } from "./views.js";
 
-// The logos served by Carburants France (frontend/brands): file, then the names it stands for when they differ, in
-// lower case without accents nor punctuation. A name of 4 letters or more also matches the start of a longer one.
+// The logos of the brands: file, then the names it stands for when they differ, in lower case without accents nor
+// punctuation. A name of 4 letters or more also matches the start of a longer one.
+// Served by the panel (frontend/brands): the stations of Germany, where Carburants France is not installed.
+const VP_OWN_BRANDS =
+  "agip aral avia bp circle_k:circlek elf eni:eni,enilive esso gulf hem hoyer jet oil omv q1 shell star:star,orlen,orlenstar,starorlen " +
+  "tamoil totalenergies:totalenergies,total westfalen";
+// Served by Carburants France (frontend/brands)
 const VP_BRAND_FILES =
-  "total_access:totalaccess,totalenergiesaccess 8_a_huit:8ahuit,8a8,huitahuit avia agip aldi_nord:aldi atac auchan bp bricomarche carrefour " +
-  "casino:casino,petitcasino colruyt cora costco dyneff elan elf eni esso fulli g20 geant_casino:geantcasino,geant gulf " +
+  "total_access:totalaccess,totalenergiesaccess 8_a_huit:8ahuit,8a8,huitahuit aldi_nord:aldi atac auchan bricomarche carrefour " +
+  "casino:casino,petitcasino colruyt cora costco dyneff elan fulli g20 geant_casino:geantcasino,geant " +
   "hyper_u:hyperu,superu,uexpress,systemeu,marcheu,utile,u intermarche leader_price:leaderprice leclerc:eleclerc,leclerc lidl " +
-  "match:match,supermarchematch maximarche migrol monoprix netto proxi renault roady rompetrol shell spar totalenergies:totalenergies,total vito weldom";
+  "match:match,supermarchematch maximarche migrol monoprix netto proxi renault roady rompetrol spar vito weldom";
 // The longest name first: "totalaccess" before "total"
-const VP_BRANDS = VP_BRAND_FILES.split(" ")
-  .flatMap((b) => {
-    const [file, names] = b.split(":");
-    return (names || file).split(",").map((name) => ({ name, file }));
-  })
+const VP_BRANDS = [[VP_OWN_BRANDS, true], [VP_BRAND_FILES, false]]
+  .flatMap(([files, own]) => files.split(" ").map((b) => ({ file: b.split(":")[0], names: b.split(":").pop(), own })))
+  .flatMap(({ file, names, own }) => names.split(",").map((name) => ({ name, file, own })))
   .sort((a, b) => b.name.length - a.name.length);
+// "Star" also begins the names of towns (Starnberg)
+const vpIsBrand = (key, name) => key === name || (name.length >= 4 && name !== "star" && key.startsWith(name));
+// The logos that are a tile of their own, and the one in white
+const VP_LOGO_CLASS = { total_access: "own", hoyer: "own", omv: "own", roady: "dark" };
 // Logos that failed to load: their initials straight away the next time
 export const vpFailedLogos = new Set();
 
-/** A station's logo: the one Carburants France ships for its brand or its name, else the one found on the web. */
+/** A station's logo: the one shipped for its brand or its name, else the one found on the web. Without Carburants France
+ *  (logos: false), only those of the panel. */
 export const vpStationLogo = (s) => {
-  if (s.logos === false) return null;
   for (const text of [s.brand, s.station_name]) {
     const key = String(text || "").normalize("NFD").toLowerCase().replace(/[^a-z0-9]/g, "");
-    const hit = key && VP_BRANDS.find((b) => key === b.name || (b.name.length >= 4 && key.startsWith(b.name)));
-    // Total Access's logo is a tile of its own, Roady's is white
-    if (hit) return { src: `/carburants_france_static/brands/${hit.file}.png`, cls: { total_access: "own", roady: "dark" }[hit.file] || "" };
+    const hit = key && VP_BRANDS.find((b) => vpIsBrand(key, b.name));
+    if (hit && (hit.own || s.logos !== false)) return { src: `${hit.own ? "/vehicle_panel" : "/carburants_france_static"}/brands/${hit.file}.png`, cls: VP_LOGO_CLASS[hit.file] || "" };
   }
-  return /^https:\/\//.test(String(s.logo || "")) ? { src: s.logo, cls: "" } : null;
+  return s.logos !== false && /^https:\/\//.test(String(s.logo || "")) ? { src: s.logo, cls: "" } : null;
 };
 
 const vpInitials = (name) => {

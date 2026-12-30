@@ -2,7 +2,7 @@ import { vpSettingsTab, vpTripRow } from "../src/vehicle-panel/views.js";
 import { vpMonthly } from "../src/vehicle-panel/rich.js";
 // The sidebar panel: languages, what it finds of each vehicle, what the tabs compute and the HTML they draw.
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { after, test } from "node:test";
 import { chargers, devices, entities, equipment, history, legacy, NOW, openings, settings, states, stats, tankerkoenig } from "../scripts/mock-states.mjs";
 import { element, lib } from "./load.mjs";
@@ -427,12 +427,15 @@ test("a language file is fetched with the version, so an update never shows a ca
 });
 
 test("the price totem: the cheapest price of every fuel followed, dashes when out of stock everywhere", () => {
-  const svg = lib.vpTotemSvg([{ key: "e10", name: "E10", price: 1.739 }, { key: "gplc", name: "GPLc", price: null }, { key: "x", name: "<b>Bio", price: 2 }], "fr");
+  const svg = lib.vpTotemSvg([{ key: "e10", name: "E10", price: 1.739 }, { key: "gplc", name: "GPLc", price: null }, { key: "x", name: "<b>Bio", price: 2 }], "fr", "<i>PRIX");
   assert.ok(svg.includes(">SP95-E10<") && svg.includes(">1,739<") && svg.includes(">----<"));
-  assert.ok(!svg.includes("<b>") && svg.includes("#C62828"));
+  assert.ok(!svg.includes("<b>") && !svg.includes("<i>") && svg.includes("PRIX<") && svg.includes("#C62828"));
   const p = panelFor(hass());
   const html = p._body(p._ctx(), "fuel");
   assert.ok(html.includes(lib.VP_EN.cheapest_now) && html.includes('class="totem"'));
+  // Its head is in the user's language, on the tab and in the top bar
+  assert.ok(html.includes(">PRICES</text>") && !html.includes("PRIX"));
+  assert.equal(p._ctx().t("totem_head"), "PRICES");
 });
 
 test("the version is the same in the bundle and in package.json", () => {
@@ -856,6 +859,25 @@ test("the stations map: logos from the brand, then the name, then the web over h
   assert.equal(file({ brand: "Super U" }), "hyper_u.png");
   assert.equal(lib.vpStationLogo({ brand: "Unknown", logo: "https://x.test/a.png" }).src, "https://x.test/a.png");
   assert.equal(lib.vpStationLogo({ brand: "Unknown", logo: "javascript:alert(1)" }), null);
+});
+
+test("the logos of the stations of Germany come with the panel, without Carburants France", () => {
+  const folder = new URL("../custom_components/vehicle_panel/frontend/brands/", import.meta.url);
+  const src = (brand, station_name) => lib.vpStationLogo({ brand, station_name, logos: false })?.src;
+  const names = {
+    Agip: "agip", ARAL: "aral", AVIA: "avia", BP: "bp", "Circle K": "circle_k", ELF: "elf", ENI: "eni", Enilive: "eni", ESSO: "esso", Gulf: "gulf", HEM: "hem", Hoyer: "hoyer",
+    JET: "jet", "OIL!": "oil", OMV: "omv", Q1: "q1", Shell: "shell", star: "star", ORLEN: "star", Tamoil: "tamoil", TotalEnergies: "totalenergies", TOTAL: "totalenergies", Westfalen: "westfalen",
+  };
+  for (const [brand, file] of Object.entries(names)) {
+    assert.equal(src(brand), `/vehicle_panel/brands/${file}.png`, brand);
+    assert.ok(existsSync(new URL(`${file}.png`, folder)), file);
+  }
+  assert.deepEqual(readdirSync(folder).sort(), [...new Set(Object.values(names))].map((f) => `${f}.png`).sort());
+  assert.equal(src("", "Aral Tankstelle"), "/vehicle_panel/brands/aral.png");
+  // A town is not a brand, and nothing is asked to Carburants France nor to the web
+  assert.equal(src("", "Starnberger Tankstelle"), undefined);
+  assert.equal(src("Leclerc"), undefined);
+  assert.equal(lib.vpStationLogo({ brand: "Unknown", logo: "https://x.test/a.png", logos: false }), null);
 });
 
 test("the stations map: opening at the station's time, past midnight, pay at pump, another day", () => {
@@ -1438,6 +1460,7 @@ test("Tankerkönig: its stations by price, a closed one without a price is no sh
   assert.match(tab, /JET Bergstraße<\/b><span class="sub ">Open · Bergstraße 48, Köln/);
   assert.match(tab, /Shell Bahnhof<\/b><span class="sub m">Closed · Bahnhofstraße 3, Köln[\s\S]*?—</);
   assert.doesNotMatch(tab, /vp-map|Shortage|carburants_france_static/);
+  assert.match(tab, /<img class="logo " src="\/vehicle_panel\/brands\/jet\.png"/);
   assert.match(tab, /1\.569/);
 });
 
@@ -1450,7 +1473,7 @@ test("Tankerkönig: the position gives the distance and the map; a closed statio
   assert.deepEqual([lib.vpOnMap(data).shown.length, lib.vpOnMap(data).hidden], [2, 0]);
   const shell = data.stations.find((s) => s.brand === "Shell");
   const said = { fuels: data.fuels, best: {}, count: 2 };
-  assert.match(lib.vpStationPin(mapCtx(), shell, said), /class="ini"[\s\S]*No price/);
+  assert.match(lib.vpStationPin(mapCtx(), shell, said), /<img class="" src="\/vehicle_panel\/brands\/shell\.png"[\s\S]*No price/);
   assert.match(lib.vpStationPopup(mapCtx(), shell, said), /Bahnhofstraße 3, Köln[\s\S]*opening closed">Closed/);
   const p = panelFor(h, tankerkoenig.settings);
   const tab = p._body(p._ctx(), "fuel");

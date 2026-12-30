@@ -180,6 +180,7 @@ const VP_HEADS = {
       sub: vpJoin(fuel?.name, price != null ? `${euros(price)} €/L` : "", station?.distance != null ? `${vpFmt(station.distance, lang, 1)} km` : ""),
       scene: {
         good: under,
+        head: t("totem_head"),
         rows: rows.map((f) => ({ key: f.key, name: f.name, price: cheapest(f) ? euros(cheapest(f).price) : "----", shown: f === fuel })),
         pump: price != null ? euros(price) : "----",
         car: vpSceneCar(ctx, low || burns[0]),

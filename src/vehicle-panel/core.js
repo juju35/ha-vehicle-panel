@@ -214,6 +214,8 @@ export const VP_EN = {
   avg_30: "30-day average {v}",
   lowest_30: "lowest {v}",
   target_price: "Target price",
+  // The red head of the price totem, in capitals like on the real ones
+  totem_head: "PRICES",
   cheapest_now: "Cheapest now",
   below: "Below {v}",
   above: "Above {v}",

@@ -9,6 +9,7 @@ URL_BASE = f"/{DOMAIN}"
 PANEL_URL = f"{URL_BASE}/vehicle-panel.js"
 I18N_URL = f"{URL_BASE}/i18n"
 VENDOR_URL = f"{URL_BASE}/vendor"
+BRANDS_URL = f"{URL_BASE}/brands"
 PANEL_PATH = "vehicles"
 PANEL_ICON = "mdi:car"
 # The sidebar title, in Home Assistant's language (the sidebar has one title for every user)
