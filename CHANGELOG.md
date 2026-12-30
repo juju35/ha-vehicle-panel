@@ -11,6 +11,9 @@
 - **Fuel**: a car whose fuel is SP95-E10, SP95 or SP98 in Vehicle Consumption 1.15 is given the price of that fuel again, not the one of the first fuel followed; without any station selling the car's fuel, no price is given rather than that of another
 - **Fuel**: a station is no longer given the logo of a brand its name only begins like
 
+### Performance
+- The JavaScript files of the release are minified: they are about a quarter smaller, so dashboards download and read them faster. Nothing else changes.
+
 ## 2.11.0 - 2026-12-30
 
 ### Features
