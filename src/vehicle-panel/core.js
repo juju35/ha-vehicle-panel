@@ -2,7 +2,7 @@
 // The panel's English strings (the other languages are frontend/i18n/<lang>.json, loaded on demand), its
 // colours, and the helpers every tab uses: escaping, numbers, dates, the language.
 
-export const VEHICLE_PANEL_VERSION = "2.10.1";
+export const VEHICLE_PANEL_VERSION = "2.11.0";
 
 // Languages with a file in frontend/i18n/ (English is built in)
 export const VP_LANGS = ["en", "fr", "de", "es", "it", "nl", "pt", "pl", "sr", "sr-Latn", "ro", "da", "sv", "bg", "ru", "uk", "hu", "sk", "cs", "sl", "lv", "el"];
@@ -91,7 +91,7 @@ export const VP_EN = {
   no_consumption: "No consumption figures for this vehicle: add the Vehicle Consumption integration and pick its device in Settings.",
   cheapest_fuel: "Cheapest fuel",
   stations: "Stations: {n}",
-  no_fuel: "No fuel prices: pick the stations of the Carburants France integration in the integration's options.",
+  no_fuel: "No fuel prices: pick the stations of the Carburants France integration in the integration's options, or add Tankerkönig (Germany) to Home Assistant.",
   maintenance_title: "Maintenance",
   no_maintenance: "No maintenance entity: pick those of the Maintenance integration in the integration's options.",
   tyre_fl: "Front left",

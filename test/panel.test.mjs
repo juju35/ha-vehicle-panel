@@ -4,7 +4,7 @@ import { vpMonthly } from "../src/vehicle-panel/rich.js";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { after, test } from "node:test";
-import { chargers, devices, entities, equipment, history, legacy, NOW, openings, settings, states, stats } from "../scripts/mock-states.mjs";
+import { chargers, devices, entities, equipment, history, legacy, NOW, openings, settings, states, stats, tankerkoenig } from "../scripts/mock-states.mjs";
 import { element, lib } from "./load.mjs";
 
 const i18n = new URL("../custom_components/vehicle_panel/frontend/i18n/", import.meta.url);
@@ -762,7 +762,7 @@ test("several chargers: a card each with the car plugged in, the other cars apar
   h.states["sensor.garage_box_status"].state = "available";
   assert.deepEqual(plugs()[0], ["Garage", "idle", null]);
   // A car plugged in away from home is not on a charger of the house: the other one plugged in is
-  h.entities["device_tracker.ev_captur"] = { entity_id: "device_tracker.ev_captur", device_id: "ev_captur", translation_key: "location", platform: "renault" };
+  h.entities = { ...h.entities, "device_tracker.ev_captur": { entity_id: "device_tracker.ev_captur", device_id: "ev_captur", translation_key: "location", platform: "renault" } };
   h.states["device_tracker.ev_captur"] = { entity_id: "device_tracker.ev_captur", state: "not_home", attributes: {} };
   assert.deepEqual(plugs()[1], ["Carport", "done", "City car"]);
 });
@@ -1423,4 +1423,107 @@ test("a level away for a while keeps its place, with a dash; one never known is 
   assert.doesNotMatch(after, /NaN|undefined|null/);
   assert.equal(draw(false), before);
   assert.equal(bars(panel()(true)), 0);
+});
+
+test("Tankerkönig: its stations by price, a closed one without a price is no shortage, the car's fuel, no map without a position", () => {
+  const h = { ...hass(), ...tankerkoenig };
+  const data = lib.vpFuelData(h);
+  assert.deepEqual(data.fuels.map((f) => f.name), ["Super E10", "Super E5", "Diesel"]);
+  const list = lib.vpStationsFor(data, "super_e10", NOW);
+  assert.deepEqual(list.map((s) => [s.name, s.price, s.open.open, s.rupture]), [["JET Bergstraße", 1.629, true, false], ["HEM Ringstraße", 1.639, true, false], ["Aral Tankstelle", 1.659, true, false], ["Shell Bahnhof", null, false, false]]);
+  assert.equal(list[0].sensor, "sensor.jet_e10");
+  assert.equal(list[0].where, "Bergstraße 48, Köln");
+  const p = panelFor(h, tankerkoenig.settings);
+  const tab = p._body(p._ctx(), "fuel");
+  assert.match(tab, /JET Bergstraße<\/b><span class="sub ">Open · Bergstraße 48, Köln/);
+  assert.match(tab, /Shell Bahnhof<\/b><span class="sub m">Closed · Bahnhofstraße 3, Köln[\s\S]*?—</);
+  assert.doesNotMatch(tab, /vp-map|Shortage|carburants_france_static/);
+  assert.match(tab, /1\.569/);
+});
+
+test("Tankerkönig: the position gives the distance and the map; a closed station stays on it; its text is escaped", () => {
+  const at = (id, latitude, extra = {}) => ({ ...tankerkoenig.states[id], attributes: { ...tankerkoenig.states[id].attributes, latitude, longitude: -1.668, ...extra } });
+  const states = { ...tankerkoenig.states, "sensor.jet_e10": at("sensor.jet_e10", 48.1965, { station_name: "<img src=x>" }), "sensor.shell_e10": at("sensor.shell_e10", 48.1) };
+  const h = { ...hass(), ...tankerkoenig, states };
+  const data = lib.vpFuelData(h);
+  assert.ok(Math.abs(lib.vpStationsFor(data, "super_e10", NOW)[0].distance - 11.12) < 0.01);
+  assert.deepEqual([lib.vpOnMap(data).shown.length, lib.vpOnMap(data).hidden], [2, 0]);
+  const shell = data.stations.find((s) => s.brand === "Shell");
+  const said = { fuels: data.fuels, best: {}, count: 2 };
+  assert.match(lib.vpStationPin(mapCtx(), shell, said), /class="ini"[\s\S]*No price/);
+  assert.match(lib.vpStationPopup(mapCtx(), shell, said), /Bahnhofstraße 3, Köln[\s\S]*opening closed">Closed/);
+  const p = panelFor(h, tankerkoenig.settings);
+  const tab = p._body(p._ctx(), "fuel");
+  assert.match(tab, /vp-map stations/);
+  assert.match(tab, /11\.1 km/);
+  assert.doesNotMatch(tab, /<img src=x>/);
+  // With both integrations, the fuels of each apart, and a search asks Carburants France for its own only
+  const both = lib.vpFuelData({ ...hass(), states: { ...hass().states, ...states }, entities: { ...hass().entities, ...tankerkoenig.entities } });
+  assert.deepEqual(both.fuels.map((f) => f.key), ["e10", "gazole", "super_e10", "super_e5", "diesel"]);
+});
+
+test("a state the page does not read is not drawn again; one it reads, the registry or the time are", (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: NOW });
+  const h = hass();
+  const states = { ...h.states, "sensor.other": { entity_id: "sensor.other", state: "1", attributes: {} } };
+  const base = { ...h, states };
+  const watch = lib.vpWatch(base);
+  assert.equal(watch.hass.states["sensor.espace_mileage"], states["sensor.espace_mileage"]);
+  assert.equal(watch.hass.states["sensor.not_there_yet"], undefined);
+  const next = (id, state) => ({ ...base, states: { ...states, [id]: { entity_id: id, state, attributes: {} } } });
+  assert.equal(watch.same(next("sensor.other", "2")), true);
+  assert.equal(watch.same(next("sensor.espace_mileage", "2")), false);
+  assert.equal(watch.same(next("sensor.not_there_yet", "2")), false, "it came");
+  assert.equal(watch.same({ ...base, entities: { ...base.entities } }), false);
+  assert.equal(watch.same({ ...base, themes: { darkMode: true } }), false);
+  t.mock.timers.tick(10000);
+  assert.equal(watch.same(base), false, "the relative times");
+  // Listed whole: any change counts
+  const whole = lib.vpWatch(base);
+  assert.ok(Object.values(whole.hass.states).length > 1);
+  assert.equal(whole.same(next("sensor.other", "2")), false);
+});
+
+test("the panel on a new hass: worked out again only for what it reads, on every tab", (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: NOW });
+  for (const tab of ["overview", "trips", "consumption", "fuel", "maintenance", "lease"]) {
+    const h = hass({ user: { is_admin: true } });
+    const p = panelFor(h);
+    p._historyAt = Date.now();
+    p.shadowRoot = { innerHTML: "", querySelector: () => null, querySelectorAll: () => [] };
+    p._route = { path: `/${tab}` };
+    p._attachFold = () => {};
+    let drawn = 0;
+    const body = p._body;
+    p._body = function (...args) {
+      drawn++;
+      return body.apply(this, args);
+    };
+    p._render();
+    assert.equal(drawn, 1, tab);
+    p.hass = { ...h, states: { ...h.states, "light.kitchen": { entity_id: "light.kitchen", state: "on", attributes: {} } } };
+    assert.equal(drawn, 1, `${tab}: another entity`);
+    p.hass = { ...h, states: { ...h.states, "sensor.captur_mileage": { ...h.states["sensor.captur_mileage"], state: "99999" } } };
+    assert.equal(drawn, 2, `${tab}: the car's mileage`);
+  }
+});
+
+test("another fuel: the prices of its stations alone are asked, once", async () => {
+  const asked = [];
+  const h = hass({ callWS: async (m) => (asked.push(m), {}) });
+  const p = panelFor({ ...h, ...tankerkoenig, callWS: h.callWS }, tankerkoenig.settings);
+  p._historyAt = 0;
+  await p._fetchHistory();
+  const prices = () => asked.filter((m) => m.type === "history/history_during_period" && m.entity_ids.some((x) => x.startsWith("sensor.jet_"))).map((m) => m.entity_ids.find((x) => x.startsWith("sensor.jet_")));
+  assert.deepEqual(prices(), ["sensor.jet_e10"]);
+  asked.length = 0;
+  p._fuel = "diesel";
+  await p._fetchPrices();
+  assert.equal(asked.length, 1);
+  assert.deepEqual(prices(), ["sensor.jet_diesel"]);
+  p._fuel = "super_e10";
+  await p._fetchPrices();
+  p._fuel = "diesel";
+  await p._fetchPrices();
+  assert.equal(asked.length, 1, "both are there");
 });

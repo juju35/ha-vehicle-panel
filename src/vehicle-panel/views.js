@@ -4,7 +4,7 @@
 import { vpLogo, vpServices, vpGesture, vpGauges, vpExtras, vpKept } from "./features.js";
 import { vpEsc, vpFmt, vpKm, vpName, vpNum, vpRelative, vpState } from "./core.js";
 import { vpVehiclePicture } from "./catalogue.js";
-import { VP_PICKED, vpDeviceEntities, vpPickable } from "./discovery.js";
+import { VP_PICKED, vpAllOfDevice, vpDeviceEntities, vpPickable } from "./discovery.js";
 import { vpChargeTime, vpIsCharging, vpLevel, vpLocked, vpRange, vpStatus, vpWhere } from "./model.js";
 import { vpAllTrips, vpBest, vpCanDone, vpCard, vpCarFuel, vpCheapestFor, vpChecks, vpDirections, vpDriving, vpFiledLease, vpFuelData, vpTripPlaces, vpUsesEnergy, vpWeek } from "./rich.js";
 import { vpOpenings, vpOpenList, vpOpenPlan } from "./openings.js";
@@ -248,7 +248,7 @@ export const vpSettingsTab = (ctx) => {
   if (!hass.user?.is_admin) return `<div class="c"><div class="note">${vpEsc(t("admin_only"))}</div></div>`;
   const devicesOf = (test) =>
     Object.values(hass.devices || {})
-      .filter((d) => Object.values(hass.entities || {}).some((e) => e.device_id === d.id && test(e)))
+      .filter((d) => vpAllOfDevice(hass, d.id).some(test))
       .map((d) => [d.id, d.name_by_user || d.name || d.id]);
   const images = Object.keys(hass.states)
     .filter((id) => id.startsWith("image.") || hass.states[id].attributes?.entity_picture)

@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.11.0 - 2026-12-30
+
+### Features
+- **Fuel**: the stations of [Tankerkönig](https://www.home-assistant.io/integrations/tankerkoenig/) (Germany, built into Home Assistant) are shown like those of Carburants France, found by themselves: Super E10, Super E5 and Diesel by price with their 30-day line, open or closed, the cheapest of each on the totem, what a fill-up costs and, with Tankerkönig's *Show stations on map* option, the map, the distance and the directions (juju35/ha-carburants-france#114)
+
+### Performance
+- The panel no longer works its page out again when the state that changed is of an entity it does not show, and reads the entity registry once instead of dozens of times for each drawing: much less work on a phone or a wall tablet, above all in a house with thousands of entities
+- **Fuel**: another fuel picked asks for the prices of its stations alone, not for the whole history again
+
 ## 2.10.1 - 2026-12-29
 
 ### Performance

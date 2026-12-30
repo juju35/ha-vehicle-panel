@@ -96,7 +96,7 @@ export const vpWhere = (hass, v) => {
   if (!s || ["unavailable", "unknown"].includes(s.state)) return null;
   if (s.state === "home") return { home: true, zone: null };
   if (s.state === "not_home") return { home: false, zone: null };
-  const zone = Object.values(hass.states).find((z) => z.entity_id.startsWith("zone.") && z.entity_id.slice(5) === s.state);
+  const zone = hass.states[`zone.${s.state}`];
   return { home: false, zone: zone?.attributes?.friendly_name || s.state };
 };
 

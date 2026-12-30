@@ -39,7 +39,7 @@
   "no_consumption": "Ingen forbrugstal for dette køretøj: tilføj integrationen Vehicle Consumption og vælg dens enhed i Indstillinger.",
   "cheapest_fuel": "Billigste brændstof",
   "stations": "Tankstationer: {n}",
-  "no_fuel": "Ingen brændstofpriser: vælg tankstationerne fra integrationen Carburants France i integrationens indstillinger.",
+  "no_fuel": "Ingen brændstofpriser: vælg tankstationerne fra integrationen Carburants France i integrationens indstillinger, eller føj Tankerkönig (Tyskland) til Home Assistant.",
   "maintenance_title": "Vedligeholdelse",
   "no_maintenance": "Ingen vedligeholdelsesentitet: vælg dem fra integrationen Maintenance i integrationens indstillinger.",
   "tyre_fl": "Venstre for",

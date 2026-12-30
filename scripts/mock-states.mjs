@@ -411,3 +411,25 @@ export const openings = {
     ...Object.fromEntries(openEntities.map(({ entity_id: id }) => [id, st(id, id.startsWith("alarm") ? "disarmed" : OPEN.includes(id) ? "on" : "off", id.startsWith("alarm") ? {} : { device_class: /_(door|window)_/.exec(id)[1] })])),
   },
 };
+
+// Tankerkönig (Germany) instead of Carburants France: four stations, one of them closed, no position
+const GERMAN = [
+  ["aral", "ARAL", "Aral Tankstelle", "Hauptstraße", "12", "on", { e10: 1.659, e5: 1.719, diesel: 1.599 }],
+  ["jet", "JET", "JET Bergstraße", "Bergstraße", "48", "on", { e10: 1.629, e5: 1.689, diesel: 1.579 }],
+  ["hem", "HEM", "HEM Ringstraße", "Ringstraße", "101", "on", { e10: 1.639, e5: 1.699, diesel: 1.569 }],
+  ["shell", "Shell", "Shell Bahnhof", "Bahnhofstraße", "3", "off", { e10: "unknown", e5: "unknown", diesel: "unknown" }],
+];
+const german = GERMAN.flatMap(([id, brand, station_name, street, house_number, open, prices]) => {
+  const place = { brand, station_name, street, house_number, postcode: 50667, city: "Köln" };
+  const entity = (entity_id, translation_key, state, attributes) => ({ entity: { entity_id, device_id: `tk_${id}`, platform: "tankerkoenig", translation_key }, state: { entity_id, state: String(state), attributes, last_changed: NOW, last_updated: NOW } });
+  return [
+    entity(`binary_sensor.${id}_status`, "status", open, { device_class: "door" }),
+    ...Object.entries(prices).map(([fuel, price]) => entity(`sensor.${id}_${fuel}`, fuel, price, { ...place, fuel_type: fuel, unit_of_measurement: "€" })),
+  ];
+});
+export const tankerkoenig = {
+  devices: { ...devices, ...Object.fromEntries(GERMAN.map(([id, brand, , street, nr]) => [`tk_${id}`, { id: `tk_${id}`, name: `${brand} ${street} ${nr}` }])) },
+  entities: { ...Object.fromEntries(Object.entries(entities).filter(([, e]) => e.platform !== "carburants_france")), ...Object.fromEntries(german.map((g) => [g.entity.entity_id, g.entity])) },
+  states: { ...states, ...Object.fromEntries(german.map((g) => [g.state.entity_id, g.state])) },
+  settings: { ...settings, fuel_entities: [] },
+};

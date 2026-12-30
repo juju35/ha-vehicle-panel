@@ -28,6 +28,7 @@ import "./atlas.js";
 import "./stations-map.js";
 import "./morph.js";
 import "./hold-scroll.js";
+import "./watch.js";
 import "./panel.js";
 // The assembled module's own exports (the other `export`s only join the modules)
 export { VEHICLE_PANEL_VERSION, VP_EN, VP_LANGS, vpFmt, vpLang, vpLoadStrings, vpStringCache, vpT } from "./core.js";
@@ -44,3 +45,4 @@ export { vpPhone } from "./phone.js";
 export { vpByCharger, vpChargers, vpPlugs } from "./chargers.js";
 export { vpHoldScroll, vpReleaseScroll } from "./hold-scroll.js";
 export { VehiclePanel } from "./panel.js";
+export { vpWatch } from "./watch.js";

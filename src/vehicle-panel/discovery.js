@@ -117,9 +117,33 @@ export const vpTyrePos = (reg, id) => {
   return k >= 0 ? k : VP_TYRE_IDS.findIndex((re) => re.test(id) || re.test(reg?.translation_key || ""));
 };
 
+// The registry by device and by integration, read once for each registry Home Assistant gives (a new object when it
+// changes): a drawing asks for them dozens of times, and a house has thousands of entities
+const vpRegistries = new WeakMap();
+const vpRegistry = (hass) => {
+  const entities = hass?.entities;
+  if (!entities) return { devices: new Map(), platforms: new Map() };
+  let found = vpRegistries.get(entities);
+  if (!found) {
+    found = { devices: new Map(), platforms: new Map() };
+    const file = (map, key, e) => (map.has(key) ? map.get(key).push(e) : map.set(key, [e]));
+    for (const e of Object.values(entities)) {
+      if (e.device_id) file(found.devices, e.device_id, e);
+      if (e.platform) file(found.platforms, e.platform, e);
+    }
+    vpRegistries.set(entities, found);
+  }
+  return found;
+};
+
+/** All the registry entries of a device. */
+export const vpAllOfDevice = (hass, deviceId) => vpRegistry(hass).devices.get(deviceId) || [];
+
+/** The registry entries of an integration. */
+export const vpOfPlatform = (hass, platform) => vpRegistry(hass).platforms.get(platform) || [];
+
 /** The registry entries of a device (hidden ones left out). */
-export const vpDeviceEntities = (hass, deviceId) =>
-  deviceId && hass?.entities ? Object.values(hass.entities).filter((e) => e.device_id === deviceId && !e.hidden) : [];
+export const vpDeviceEntities = (hass, deviceId) => vpAllOfDevice(hass, deviceId).filter((e) => !e.hidden);
 
 /** The entity of a role among a device's entries: by translation key, then entity ID, then state. */
 export const vpFindRole = (hass, list, m) => {
@@ -133,7 +157,7 @@ export const vpFindRole = (hass, list, m) => {
 /** The devices with an entity of an integration. */
 export const vpDevicesOf = (hass, platform) => {
   const ids = [];
-  for (const e of Object.values(hass?.entities || {})) if (e.platform === platform && e.device_id && !ids.includes(e.device_id)) ids.push(e.device_id);
+  for (const e of vpOfPlatform(hass, platform)) if (e.device_id && !ids.includes(e.device_id)) ids.push(e.device_id);
   return ids;
 };
 
@@ -250,8 +274,14 @@ export const vpVehicle = (hass, cfg) => {
 
 /** The Stations sensors of Carburants France (one per config entry): their stations and fuels in the attributes. */
 export const vpStationSources = (hass) =>
-  Object.values(hass?.entities || {})
-    .filter((e) => e.platform === "carburants_france" && e.entity_id.startsWith("sensor.") && Array.isArray(hass.states?.[e.entity_id]?.attributes?.stations))
+  vpOfPlatform(hass, "carburants_france")
+    .filter((e) => e.entity_id.startsWith("sensor.") && Array.isArray(hass.states?.[e.entity_id]?.attributes?.stations))
+    .map((e) => e.entity_id);
+
+/** The entities of Tankerkönig (built into Home Assistant): a price sensor by station and fuel, and whether it is open. */
+export const vpTankerkoenigSources = (hass) =>
+  vpOfPlatform(hass, "tankerkoenig")
+    .filter((e) => hass.states?.[e.entity_id])
     .map((e) => e.entity_id);
 
 /**
@@ -262,8 +292,8 @@ export const vpFuelEntities = (hass, fuel) => {
   const out = {};
   if (!fuel?.key) return out;
   const tail = new RegExp(`_${fuel.key}(?:_\\d+)?$`);
-  const list = Object.values(hass?.entities || {}).filter(
-    (e) => e.platform === "carburants_france" && ["best_price", "target_price", "low_price"].includes(e.translation_key) && hass.states?.[e.entity_id],
+  const list = vpOfPlatform(hass, "carburants_france").filter(
+    (e) => ["best_price", "target_price", "low_price"].includes(e.translation_key) && hass.states?.[e.entity_id],
   );
   for (const e of list) if (hass.states[e.entity_id].attributes?.fuel === fuel.name) out[e.translation_key] ||= e.entity_id;
   for (const e of list) if (tail.test(e.entity_id)) out[e.translation_key] ||= e.entity_id;
@@ -272,6 +302,6 @@ export const vpFuelEntities = (hass, fuel) => {
 
 /** The sensors of the Maintenance integration that carry its items (attribute maintenance: true). */
 export const vpMaintenanceSources = (hass) =>
-  Object.values(hass?.entities || {})
-    .filter((e) => e.platform === "maintenance" && hass.states?.[e.entity_id]?.attributes?.maintenance === true)
+  vpOfPlatform(hass, "maintenance")
+    .filter((e) => hass.states?.[e.entity_id]?.attributes?.maintenance === true)
     .map((e) => e.entity_id);

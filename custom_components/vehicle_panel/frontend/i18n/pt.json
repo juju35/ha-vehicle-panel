@@ -39,7 +39,7 @@
   "no_consumption": "Sem dados de consumo para este veículo: adicione a integração Vehicle Consumption e escolha o seu dispositivo nas Definições.",
   "cheapest_fuel": "Combustível mais barato",
   "stations": "Postos: {n}",
-  "no_fuel": "Sem preços dos combustíveis: escolha os postos da integração Carburants France nas opções da integração.",
+  "no_fuel": "Sem preços dos combustíveis: escolha os postos da integração Carburants France nas opções da integração, ou adicione o Tankerkönig (Alemanha) ao Home Assistant.",
   "maintenance_title": "Manutenção",
   "no_maintenance": "Sem entidades de manutenção: escolha as da integração Maintenance nas opções da integração.",
   "tyre_fl": "Frente esquerda",

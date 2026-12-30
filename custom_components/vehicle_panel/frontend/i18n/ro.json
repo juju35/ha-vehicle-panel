@@ -39,7 +39,7 @@
   "no_consumption": "Nu există date de consum pentru acest vehicul: adăugați integrarea Vehicle Consumption și alegeți dispozitivul ei în Setări.",
   "cheapest_fuel": "Cel mai ieftin carburant",
   "stations": "Stații: {n}",
-  "no_fuel": "Nu există prețuri la carburanți: alegeți stațiile integrării Carburants France în opțiunile integrării.",
+  "no_fuel": "Nu există prețuri la carburanți: alegeți stațiile integrării Carburants France în opțiunile integrării, sau adăugați Tankerkönig (Germania) în Home Assistant.",
   "maintenance_title": "Întreținere",
   "no_maintenance": "Nicio entitate de întreținere: alegeți-le pe cele ale integrării Maintenance în opțiunile integrării.",
   "tyre_fl": "Față stânga",

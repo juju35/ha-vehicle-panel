@@ -39,7 +39,7 @@
   "no_consumption": "Šim transportlīdzeklim nav patēriņa datu: pievienojiet integrāciju Vehicle Consumption un izvēlieties tās ierīci Iestatījumos.",
   "cheapest_fuel": "Lētākā degviela",
   "stations": "Degvielas uzpildes stacijas: {n}",
-  "no_fuel": "Nav degvielas cenu: izvēlieties integrācijas Carburants France stacijas integrācijas opcijās.",
+  "no_fuel": "Nav degvielas cenu: izvēlieties integrācijas Carburants France stacijas integrācijas opcijās, vai pievienojiet Tankerkönig (Vācija) pakalpojumam Home Assistant.",
   "maintenance_title": "Apkope",
   "no_maintenance": "Nav apkopes entītiju: izvēlieties integrācijas Maintenance entītijas integrācijas opcijās.",
   "tyre_fl": "Priekšā kreisā",

@@ -5,8 +5,8 @@
 import { vpEsc } from "./core.js";
 
 // Short names at the pump, and the pump colours (EN 16942)
-export const VP_TOTEM_LABELS = { gazole: "Gazole", sp95: "SP95", sp98: "SP98", e10: "SP95-E10", e85: "E85", gplc: "GPLc" };
-export const VP_FUEL_COLORS = { gazole: "#E8A000", sp95: "#00A651", sp98: "#00703C", e10: "#009A3E", e85: "#0057A8", gplc: "#C62828" };
+export const VP_TOTEM_LABELS = { gazole: "Gazole", sp95: "SP95", sp98: "SP98", e10: "SP95-E10", e85: "E85", gplc: "GPLc", super_e10: "E10", super_e5: "E5", diesel: "Diesel" };
+export const VP_FUEL_COLORS = { gazole: "#E8A000", sp95: "#00A651", sp98: "#00703C", e10: "#009A3E", e85: "#0057A8", gplc: "#C62828", super_e10: "#009A3E", super_e5: "#00A651", diesel: "#E8A000" };
 
 /** The totem's SVG: rows [{key, name, price}] (price null: dashes). */
 export const vpTotemSvg = (rows, lang) => {

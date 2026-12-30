@@ -4,7 +4,7 @@
 // out of stock on demand, zoom and full screen. The base maps, home and full screen are those of the cars' map.
 import { VpCarMap, vpFillHtml } from "./atlas.js";
 import { vpEsc } from "./core.js";
-import { vpStationSources } from "./discovery.js";
+import { vpStationSources, vpTankerkoenigSources } from "./discovery.js";
 import { vpFuelData } from "./rich.js";
 import { vpFailedLogos, vpLowest, vpOnMap, vpStationPin, vpStationPopup } from "./stations.js";
 
@@ -48,6 +48,7 @@ const VP_STATIONS_MAP_STYLE = `
   background:color-mix(in srgb, var(--card-background-color, #fff) 95%, transparent); color:var(--secondary-text-color); box-shadow:0 1px 4px rgba(0,0,0,.3); }
 .pseudo .search { top:calc(10px + env(safe-area-inset-top)); }
 .search:focus-within { outline:2px solid var(--vp-accent); outline-offset:-2px; }
+.search[hidden], .locate[hidden] { display:none !important; }
 .search > svg { flex:none; }
 .search input { flex:1; width:0; min-width:0; border:0; outline:0; background:none; font:inherit; font-size:13px; color:var(--primary-text-color); }
 .search input::placeholder { color:var(--secondary-text-color); opacity:1; }
@@ -104,6 +105,7 @@ export class VpStationsMap extends VpCarMap {
   _searchbar() {
     const bar = document.createElement("div");
     bar.className = "search";
+    this.searchbar = bar;
     bar.innerHTML = `${vpIcon(VP_SEARCH, 16)}<input type="search" autocomplete="off" spellcheck="false"><button type="button" hidden>${vpIcon(VP_CLOSE, 16)}</button><select>${VP_RADII.map((r) => `<option value="${r}" ${r === this.radius ? "selected" : ""}>${r} km</option>`).join("")}</select>`;
     this.el.append(bar);
     this.input = bar.querySelector("input");
@@ -218,7 +220,9 @@ export class VpStationsMap extends VpCarMap {
     this.error = null;
     this._changed();
     const { hass } = this.ctx;
-    const fuels = vpFuelData(hass).fuels.map((f) => f.key);
+    // Its own fuels only: it does not know those of Tankerkönig
+    const own = vpStationSources(hass).flatMap((id) => (hass.states[id].attributes.fuels || []).map((f) => f?.key));
+    const fuels = [...new Set(own.filter(Boolean))];
     try {
       const { stations, fuels: sold, place, truncated } = await hass.callWS({ type: "carburants_france/search", ...params, ...(fuels.length ? { fuels } : {}) });
       if (seq !== this.seq) return;
@@ -282,21 +286,25 @@ export class VpStationsMap extends VpCarMap {
   }
 
   _labels() {
-    const { t } = this.ctx;
+    const { t, hass } = this.ctx;
     const near = this._near();
+    // The searches are asked to Carburants France
+    const search = Boolean(vpStationSources(hass).length || hass.config?.components?.includes("carburants_france"));
+    this.searchbar.hidden = !search;
+    this.locate.hidden = !search;
     const label = (el, text) => {
       if (el.title === text) return;
       el.title = text;
       el.setAttribute("aria-label", text);
     };
     label(this.input, t("sm_search"));
-    this.input.placeholder = this.input.title;
+    if (this.input.placeholder !== this.input.title) this.input.placeholder = this.input.title;
     label(this.clear, t("sm_clear"));
     label(this.radii, t("sm_radius"));
     label(this.locate, t(near ? "sm_back" : "sm_locate"));
     this.locate.classList.toggle("on", near);
     this.locate.classList.toggle("busy", this.busy === "near");
-    this.locate.setAttribute("aria-pressed", String(near));
+    if (this.locate.getAttribute("aria-pressed") !== String(near)) this.locate.setAttribute("aria-pressed", String(near));
   }
 
   _draw() {
@@ -305,7 +313,7 @@ export class VpStationsMap extends VpCarMap {
     this._labels();
     // Home Assistant updates many times a second: drawn again when the stations or their looks changed, and every
     // minute for the opening hours
-    const seen = [results, this.all, ctx.mapFuel, ctx.lang, t("sm_title"), Math.floor(ctx.now / 60000), hass.states["zone.home"], ...vpStationSources(hass).map((id) => hass.states[id])];
+    const seen = [results, this.all, ctx.mapFuel, ctx.lang, t("sm_title"), Math.floor(ctx.now / 60000), hass.states["zone.home"], ...[...vpStationSources(hass), ...vpTankerkoenigSources(hass)].map((id) => hass.states[id])];
     if (this.fitted && this.seen?.length === seen.length && seen.every((x, i) => x === this.seen[i])) return;
     this.seen = seen;
     const { L, map } = this;
