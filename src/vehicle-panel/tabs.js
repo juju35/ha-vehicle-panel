@@ -255,6 +255,7 @@ const vpTotemCard = (ctx, data) => {
   return `<div class="c"><div class="h"><b>${vpEsc(t("cheapest_now"))}</b></div><div class="totemrow">${vpTotemSvg(
     rows.map((r) => ({ key: r.key, name: r.name, price: r.station?.price ?? null })),
     lang,
+    t("totem_head"),
   )}<div class="list">${lines}</div></div></div>`;
 };
 

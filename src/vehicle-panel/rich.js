@@ -100,7 +100,7 @@ const vpAddTankerkoenig = (hass, data) => {
         city: a.city,
         ...at,
         distance: at && Number.isFinite(home?.latitude) && Number.isFinite(home?.longitude) ? vpDistance(home, at) : null,
-        // The logos of the brands are served by Carburants France
+        // Whether those served by Carburants France can be used too (the panel has its own for Germany)
         logos: Boolean(hass.config?.components?.includes("carburants_france")),
         fuels: {},
       });
