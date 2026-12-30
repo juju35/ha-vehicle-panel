@@ -25,6 +25,7 @@ export const vpFailedLogos = new Set();
 
 /** A station's logo: the one Carburants France ships for its brand or its name, else the one found on the web. */
 export const vpStationLogo = (s) => {
+  if (s.logos === false) return null;
   for (const text of [s.brand, s.station_name]) {
     const key = String(text || "").normalize("NFD").toLowerCase().replace(/[^a-z0-9]/g, "");
     const hit = key && VP_BRANDS.find((b) => key === b.name || (b.name.length >= 4 && key.startsWith(b.name)));
@@ -47,7 +48,7 @@ const vpBrandColor = (name) => {
 
 /** The badge of a fuel in its pump colour, with its EU identifier (EN 16942) unless its name says it. */
 const vpFuelBadge = (f) => {
-  const label = { gazole: "Gazole", sp95: "SP95", sp98: "SP98", e10: "SP95", e85: "E85", gplc: "GPLc" }[f.key];
+  const label = { gazole: "Gazole", sp95: "SP95", sp98: "SP98", e10: "SP95", e85: "E85", gplc: "GPLc", super_e10: "E10", super_e5: "E5", diesel: "Diesel" }[f.key];
   if (!label) return `<span>${vpEsc(f.name)}</span>`;
   const code = { gazole: "B7", sp95: "E5", sp98: "E5", e10: "E10" }[f.key];
   return `<span class="fbadge ${vpEsc(f.key)}" style="--fb:${VP_FUEL_COLORS[f.key]}" title="${vpEsc(f.name)}">${label}${code ? `<i>${code}</i>` : ""}</span>`;
@@ -67,7 +68,7 @@ export const vpLowest = (stations, fuels) => {
 /** The stations with a position; those out of every fuel are left out (and counted) unless asked for. */
 export const vpOnMap = (data, all) => {
   const placed = data.stations.filter((s) => Number.isFinite(s.latitude) && Number.isFinite(s.longitude));
-  const stocked = placed.filter((s) => data.fuels.some((f) => s.fuels?.[f.key]?.available));
+  const stocked = placed.filter((s) => data.fuels.some((f) => s.fuels?.[f.key]?.available || s.fuels?.[f.key]?.unpriced));
   return { shown: all ? placed : stocked, hidden: placed.length - stocked.length };
 };
 
@@ -99,6 +100,7 @@ export const vpOpeningText = (ctx, o) => {
   const { t, lang } = ctx;
   if (!o) return null;
   if (o.open) {
+    if (!o.closes && !o.always && !o.pump) return { key: "open", text: t("open") };
     if (o.closes) return { key: "open", text: t("open_until", { t: o.closes }) };
     return o.pump ? { key: "pump", text: t("sm_automate") } : { key: "open", text: t("open_24") };
   }

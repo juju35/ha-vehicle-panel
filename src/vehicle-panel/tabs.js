@@ -191,7 +191,7 @@ const vpSpark = (points) => {
 /** A station's opening, as the line under its name. */
 const vpOpenText = (ctx, s) => vpOpeningText(ctx, s.open)?.text || "";
 
-/** The stations of a fuel of Carburants France, with the fuel switch and the best price's figures. */
+/** The stations of a fuel of Carburants France or Tankerkönig, with the fuel switch and the best price's figures. */
 const vpStationsCard = (ctx, data, fuel) => {
   const { hass, t, lang } = ctx;
   const list = vpStationsFor(data, fuel.key, ctx.now);
@@ -199,14 +199,14 @@ const vpStationsCard = (ctx, data, fuel) => {
   const rows = list
     .slice(0, 10)
     .map((s, i) => {
-      const known = vpStationLogo({ brand: s.brand, station_name: s.name, logo: s.logo });
+      const known = vpStationLogo({ brand: s.brand, station_name: s.name, logo: s.logo, logos: s.logos });
       const logo = known && !vpFailedLogos.has(known.src) ? `<img class="logo ${known.cls}" src="${vpEsc(known.src)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="logo">${vpEsc((s.brand || s.name).slice(0, 1).toUpperCase())}</span>`;
       if (!s.available) {
         const since = s.since ? new Intl.DateTimeFormat(lang, { month: "short", day: "numeric" }).format(Date.parse(s.since)) : "";
         return `<div class="item warn station">${logo}<span class="txt"><b>${vpEsc(s.name)}</b><span class="sub">${vpEsc(since ? t("out_since", { f: fuel.name, d: since }) : t("out_of_stock"))}</span></span><b class="warn">${vpEsc(t("shortage"))}</b></div>`;
       }
-      const sub = [vpOpenText(ctx, s), s.distance != null ? `${vpFmt(s.distance, lang, 1)} km` : ""].filter(Boolean).join(" · ");
-      const sensor = vpPriceSensor(hass, s.id, fuel.name);
+      const sub = [vpOpenText(ctx, s), s.distance != null ? `${vpFmt(s.distance, lang, 1)} km` : s.where].filter(Boolean).join(" · ");
+      const sensor = s.sensor || vpPriceSensor(hass, s.id, fuel.name);
       return `<div class="item station ${i === 0 ? "best" : ""}">${logo}<span class="txt"><b>${vpEsc(s.name)}</b><span class="sub ${s.open && !s.open.open ? "m" : ""}">${vpEsc(sub)}</span></span>${vpSpark(ctx.history[sensor])}<b class="price ${i === 0 ? "good" : ""}">${s.price != null ? `${vpFmt(s.price, lang, 3)} €/L` : "—"}</b>${vpDirLink(ctx, s.lat, s.lon)}</div>`;
     })
     .join("");
@@ -225,7 +225,7 @@ const vpStationsCard = (ctx, data, fuel) => {
 const vpStationsMapCard = (ctx, data) => {
   const { hass, t } = ctx;
   // Installed is enough: without any station followed, the map still finds those around or in a town
-  if (!data.stations.length && !hass.config?.components?.includes("carburants_france")) return "";
+  if (!data.stations.some((s) => Number.isFinite(s.latitude)) && !hass.config?.components?.includes("carburants_france")) return "";
   const { results, error, all } = ctx.stationsMap;
   const shown = results || data;
   const title = !results ? t("sm_title") : results.mode === "city" ? t("sm_city", { q: results.place || results.query }) : t(results.home ? "sm_near_home" : "sm_near", { r: results.radius });
@@ -247,7 +247,7 @@ const vpTotemCard = (ctx, data) => {
   const lines = rows
     .map((r) => {
       const s = r.station;
-      const sub = s ? [s.name, vpOpenText(ctx, s), s.distance != null ? `${vpFmt(s.distance, lang, 1)} km` : ""].filter(Boolean).join(" · ") : t("out_of_stock");
+      const sub = s ? [s.name, vpOpenText(ctx, s), s.distance != null ? `${vpFmt(s.distance, lang, 1)} km` : s.where].filter(Boolean).join(" · ") : t("out_of_stock");
       return `<div class="item"><span class="dot" style="background:${vpEsc(VP_FUEL_COLORS[r.key] || "#8a96a3")}"></span><span class="txt"><b>${vpEsc(r.name)}</b><span class="sub">${vpEsc(sub)}</span></span>${s ? vpDirLink(ctx, s.lat, s.lon) : ""}</div>`;
     })
     .join("");

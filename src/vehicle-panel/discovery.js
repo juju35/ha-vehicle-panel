@@ -254,6 +254,12 @@ export const vpStationSources = (hass) =>
     .filter((e) => e.platform === "carburants_france" && e.entity_id.startsWith("sensor.") && Array.isArray(hass.states?.[e.entity_id]?.attributes?.stations))
     .map((e) => e.entity_id);
 
+/** The entities of Tankerkönig (built into Home Assistant): a price sensor by station and fuel, and whether it is open. */
+export const vpTankerkoenigSources = (hass) =>
+  Object.values(hass?.entities || {})
+    .filter((e) => e.platform === "tankerkoenig" && hass.states?.[e.entity_id])
+    .map((e) => e.entity_id);
+
 /**
  * The Carburants France entities of a fuel ({key, name}), by translation key (best price, target price, low price):
  * by their fuel attribute, else by the fuel's key at the end of the entity ID (sp95 is not sp95_e10).

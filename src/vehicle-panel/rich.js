@@ -1,9 +1,9 @@
 // ── What the richer tabs compute ──
 // The figures of the integrations the panel builds on: Vehicle Consumption (months, trips, refuels, lease),
-// Carburants France (stations, opening hours, shortages, best price) and Maintenance (its items), and the list of
+// Carburants France and Tankerkönig (stations, opening hours, shortages, best price) and Maintenance (its items), and the list of
 // what to check on the overview.
 import { vpKm, vpNum } from "./core.js";
-import { vpFuelEntities, vpMaintenanceSources, vpStationSources } from "./discovery.js";
+import { vpFuelEntities, vpMaintenanceSources, vpStationSources, vpTankerkoenigSources } from "./discovery.js";
 import { vpIsCharging, vpLease, vpLocked, vpRange, vpTyres } from "./model.js";
 
 const VP_DAY_MS = 86400000;
@@ -37,6 +37,8 @@ const vpHm = (s) => {
  * taken at the pump at any time, `closes` then being the end of the staffed hours. Null when it gives no hours.
  */
 export const vpOpen = (station, now = Date.now()) => {
+  // Tankerkönig tells whether it is open, not its hours
+  if (typeof station?.open_now === "boolean") return { open: station.open_now };
   const pump = Boolean(station?.automate_24_24);
   const hours = Array.isArray(station?.hours) ? station.hours : [];
   if (!hours.length) return pump ? { open: true, always: true, pump } : null;
@@ -56,6 +58,60 @@ export const vpOpen = (station, now = Date.now()) => {
   return days ? { open: false, opens: day(days)[0].from, days, day: (today + days) % 7 } : { open: false };
 };
 
+// The fuels of Tankerkönig (attribute fuel_type), as they are called in Germany. Keys of their own: a price in Germany is
+// never set against one in France.
+const VP_TANKERKOENIG_FUELS = { e10: { key: "super_e10", name: "Super E10" }, e5: { key: "super_e5", name: "Super E5" }, diesel: { key: "diesel", name: "Diesel" } };
+
+/** The distance between two points, in km (haversine). */
+const vpDistance = (a, b) => {
+  const rad = Math.PI / 180;
+  const h = Math.sin(((b.latitude - a.latitude) * rad) / 2) ** 2 + Math.cos(a.latitude * rad) * Math.cos(b.latitude * rad) * Math.sin(((b.longitude - a.longitude) * rad) / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(h));
+};
+
+/**
+ * Adds the stations of Tankerkönig to those of Carburants France, in the same shape: a device by station, a sensor by
+ * fuel, a binary sensor for open or closed. Their position is there only with its "show stations on map" option.
+ */
+const vpAddTankerkoenig = (hass, data) => {
+  const stations = new Map();
+  const sold = new Set();
+  const open = {};
+  const home = hass?.states?.["zone.home"]?.attributes;
+  for (const id of vpTankerkoenigSources(hass)) {
+    const device = hass.entities[id].device_id;
+    const st = hass.states[id];
+    if (id.startsWith("binary_sensor.")) {
+      if (["on", "off"].includes(st.state)) open[device] = st.state === "on";
+      continue;
+    }
+    const a = st.attributes || {};
+    const fuel = Object.hasOwn(VP_TANKERKOENIG_FUELS, a.fuel_type) ? VP_TANKERKOENIG_FUELS[a.fuel_type] : null;
+    if (!fuel || !device) continue;
+    sold.add(fuel);
+    if (!stations.has(device)) {
+      const at = Number.isFinite(a.latitude) && Number.isFinite(a.longitude) ? { latitude: a.latitude, longitude: a.longitude } : null;
+      stations.set(device, {
+        station_id: `tankerkoenig_${device}`,
+        station_name: a.station_name || hass.devices?.[device]?.name || a.brand || "",
+        brand: a.brand || "",
+        address: [a.street, a.house_number].filter(Boolean).join(" "),
+        postcode: a.postcode,
+        city: a.city,
+        ...at,
+        distance: at && Number.isFinite(home?.latitude) && Number.isFinite(home?.longitude) ? vpDistance(home, at) : null,
+        // The logos of the brands are served by Carburants France
+        logos: Boolean(hass.config?.components?.includes("carburants_france")),
+        fuels: {},
+      });
+    }
+    const price = vpNum(st);
+    stations.get(device).fuels[fuel.key] = { price, available: price != null, unpriced: price == null, updated: st.last_changed, sensor: id };
+  }
+  for (const [device, s] of stations) s.open_now = open[device];
+  return { fuels: [...data.fuels, ...Object.values(VP_TANKERKOENIG_FUELS).filter((f) => sold.has(f))], stations: [...data.stations, ...stations.values()] };
+};
+
 /** The fuels and stations of every Carburants France entry (a station followed twice counted once). */
 export const vpFuelData = (hass) => {
   const fuels = [];
@@ -65,7 +121,7 @@ export const vpFuelData = (hass) => {
     for (const f of a.fuels || []) if (f?.key && !fuels.some((x) => x.key === f.key)) fuels.push(f);
     for (const s of a.stations || []) if (s?.station_id != null && !stations.has(s.station_id)) stations.set(s.station_id, s);
   }
-  return { fuels, stations: [...stations.values()] };
+  return vpAddTankerkoenig(hass, { fuels, stations: [...stations.values()] });
 };
 
 /** The stations selling a fuel: in stock by price (cheapest first), then those out of stock. */
@@ -85,16 +141,20 @@ export const vpStationsFor = (data, fuel, now = Date.now()) =>
         lat: Number.isFinite(lat) ? lat : null,
         lon: Number.isFinite(lon) ? lon : null,
         price: Number.isFinite(Number(f.price)) && f.price != null ? Number(f.price) : null,
-        available: f.available !== false && !f.rupture,
-        rupture: !!f.rupture || f.available === false,
+        // A closed station of Tankerkönig has no price: it is not a shortage
+        available: f.unpriced || (f.available !== false && !f.rupture),
+        rupture: !f.unpriced && (!!f.rupture || f.available === false),
+        sensor: f.sensor || null,
+        logos: s.logos,
+        where: [s.address, s.city].filter(Boolean).join(", "),
         since: f.rupture_since || null,
         open: vpOpen(s, now),
       };
     })
     .sort((a, b) => (a.available !== b.available ? (a.available ? -1 : 1) : (a.price ?? 99) - (b.price ?? 99)));
 
-// The fuels of Carburants France each fuel type of Vehicle Consumption can take, the usual one first
-const VP_FUEL_KEYS = { petrol: ["e10", "sp95", "sp98"], diesel: ["gazole"], lpg: ["gplc"], e85: ["e85", "e10"] };
+// The fuels of Carburants France, then of Tankerkönig, each fuel type of Vehicle Consumption can take, the usual one first
+const VP_FUEL_KEYS = { petrol: ["e10", "sp95", "sp98", "super_e10", "super_e5"], diesel: ["gazole", "diesel"], lpg: ["gplc"], e85: ["e85", "e10"] };
 
 /** The fuel a car takes among those followed: from its Vehicle Consumption fuel type, else the first followed. */
 export const vpCarFuel = (hass, v, data) => {

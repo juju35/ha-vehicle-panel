@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Features
+- **Fuel**: the stations of [Tankerkönig](https://www.home-assistant.io/integrations/tankerkoenig/) (Germany, built into Home Assistant) are shown like those of Carburants France, found by themselves: Super E10, Super E5 and Diesel by price with their 30-day line, open or closed, the cheapest of each on the totem, what a fill-up costs and, with Tankerkönig's *Show stations on map* option, the map, the distance and the directions (juju35/ha-carburants-france#114)
+
 ## 2.10.1 - 2026-12-29
 
 ### Performance

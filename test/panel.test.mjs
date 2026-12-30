@@ -4,7 +4,7 @@ import { vpMonthly } from "../src/vehicle-panel/rich.js";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { after, test } from "node:test";
-import { chargers, devices, entities, equipment, history, legacy, NOW, openings, settings, states, stats } from "../scripts/mock-states.mjs";
+import { chargers, devices, entities, equipment, history, legacy, NOW, openings, settings, states, stats, tankerkoenig } from "../scripts/mock-states.mjs";
 import { element, lib } from "./load.mjs";
 
 const i18n = new URL("../custom_components/vehicle_panel/frontend/i18n/", import.meta.url);
@@ -1423,4 +1423,41 @@ test("a level away for a while keeps its place, with a dash; one never known is 
   assert.doesNotMatch(after, /NaN|undefined|null/);
   assert.equal(draw(false), before);
   assert.equal(bars(panel()(true)), 0);
+});
+
+test("Tankerkönig: its stations by price, a closed one without a price is no shortage, the car's fuel, no map without a position", () => {
+  const h = { ...hass(), ...tankerkoenig };
+  const data = lib.vpFuelData(h);
+  assert.deepEqual(data.fuels.map((f) => f.name), ["Super E10", "Super E5", "Diesel"]);
+  const list = lib.vpStationsFor(data, "super_e10", NOW);
+  assert.deepEqual(list.map((s) => [s.name, s.price, s.open.open, s.rupture]), [["JET Bergstraße", 1.629, true, false], ["HEM Ringstraße", 1.639, true, false], ["Aral Tankstelle", 1.659, true, false], ["Shell Bahnhof", null, false, false]]);
+  assert.equal(list[0].sensor, "sensor.jet_e10");
+  assert.equal(list[0].where, "Bergstraße 48, Köln");
+  const p = panelFor(h, tankerkoenig.settings);
+  const tab = p._body(p._ctx(), "fuel");
+  assert.match(tab, /JET Bergstraße<\/b><span class="sub ">Open · Bergstraße 48, Köln/);
+  assert.match(tab, /Shell Bahnhof<\/b><span class="sub m">Closed · Bahnhofstraße 3, Köln[\s\S]*?—</);
+  assert.doesNotMatch(tab, /vp-map|Shortage|carburants_france_static/);
+  assert.match(tab, /1\.569/);
+});
+
+test("Tankerkönig: the position gives the distance and the map; a closed station stays on it; its text is escaped", () => {
+  const at = (id, latitude, extra = {}) => ({ ...tankerkoenig.states[id], attributes: { ...tankerkoenig.states[id].attributes, latitude, longitude: -1.668, ...extra } });
+  const states = { ...tankerkoenig.states, "sensor.jet_e10": at("sensor.jet_e10", 48.1965, { station_name: "<img src=x>" }), "sensor.shell_e10": at("sensor.shell_e10", 48.1) };
+  const h = { ...hass(), ...tankerkoenig, states };
+  const data = lib.vpFuelData(h);
+  assert.ok(Math.abs(lib.vpStationsFor(data, "super_e10", NOW)[0].distance - 11.12) < 0.01);
+  assert.deepEqual([lib.vpOnMap(data).shown.length, lib.vpOnMap(data).hidden], [2, 0]);
+  const shell = data.stations.find((s) => s.brand === "Shell");
+  const said = { fuels: data.fuels, best: {}, count: 2 };
+  assert.match(lib.vpStationPin(mapCtx(), shell, said), /class="ini"[\s\S]*No price/);
+  assert.match(lib.vpStationPopup(mapCtx(), shell, said), /Bahnhofstraße 3, Köln[\s\S]*opening closed">Closed/);
+  const p = panelFor(h, tankerkoenig.settings);
+  const tab = p._body(p._ctx(), "fuel");
+  assert.match(tab, /vp-map stations/);
+  assert.match(tab, /11\.1 km/);
+  assert.doesNotMatch(tab, /<img src=x>/);
+  // With both integrations, the fuels of each apart, and a search asks Carburants France for its own only
+  const both = lib.vpFuelData({ ...hass(), states: { ...hass().states, ...states }, entities: { ...hass().entities, ...tankerkoenig.entities } });
+  assert.deepEqual(both.fuels.map((f) => f.key), ["e10", "gazole", "super_e10", "super_e5", "diesel"]);
 });

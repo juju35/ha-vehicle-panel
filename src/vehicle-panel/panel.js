@@ -219,7 +219,7 @@ export class VehiclePanel extends HTMLElement {
     const places = this._fetchPlaces(vs);
     const data = vpFuelData(this._hass);
     const fuel = data.fuels.find((f) => f.key === this._fuel) || data.fuels[0];
-    const prices = fuel ? vpStationsFor(data, fuel.key, now).map((s) => vpPriceSensor(this._hass, s.id, fuel.name)).filter(Boolean) : [];
+    const prices = fuel ? vpStationsFor(data, fuel.key, now).map((s) => s.sensor || vpPriceSensor(this._hass, s.id, fuel.name)).filter(Boolean) : [];
     const monthStart = new Date(now);
     monthStart.setDate(1);
     monthStart.setHours(0, 0, 0, 0);

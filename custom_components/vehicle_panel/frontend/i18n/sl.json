@@ -39,7 +39,7 @@
   "no_consumption": "Ni podatkov o porabi za to vozilo: dodajte integracijo Vehicle Consumption in izberite njeno napravo v Nastavitvah.",
   "cheapest_fuel": "Najcenejše gorivo",
   "stations": "Bencinske črpalke: {n}",
-  "no_fuel": "Ni cen goriv: izberite črpalke integracije Carburants France v možnostih integracije.",
+  "no_fuel": "Ni cen goriv: izberite črpalke integracije Carburants France v možnostih integracije, ali dodajte Tankerkönig (Nemčija) v Home Assistant.",
   "maintenance_title": "Vzdrževanje",
   "no_maintenance": "Ni entitete vzdrževanja: izberite entitete integracije Maintenance v možnostih integracije.",
   "tyre_fl": "Spredaj levo",

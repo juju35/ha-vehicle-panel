@@ -39,7 +39,7 @@
   "no_consumption": "Pas de consommation pour ce véhicule : ajoutez l’intégration Vehicle Consumption et choisissez son appareil dans les Réglages.",
   "cheapest_fuel": "Carburant le moins cher",
   "stations": "Stations : {n}",
-  "no_fuel": "Pas de prix des carburants : choisissez les stations de l’intégration Carburants France dans les options de l’intégration.",
+  "no_fuel": "Pas de prix des carburants : choisissez les stations de l’intégration Carburants France dans les options de l’intégration, ou ajoutez Tankerkönig (Allemagne) à Home Assistant.",
   "maintenance_title": "Entretien",
   "no_maintenance": "Aucune entité d’entretien : choisissez celles de l’intégration Maintenance dans les options de l’intégration.",
   "tyre_fl": "Avant gauche",
