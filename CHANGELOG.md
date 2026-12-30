@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.12.0 - 2026-12-30
 
 ### Features
 - **Fuel**: the logos of the main brands of stations in Germany come with the panel, on the map and in the list, without Carburants France: Aral, Shell, Esso, TotalEnergies, Circle K, Avia, JET, star / ORLEN, Eni, Agip, HEM, Tamoil, OMV, Westfalen, OIL!, Hoyer, Q1, bp, Gulf and Elf (#71)
