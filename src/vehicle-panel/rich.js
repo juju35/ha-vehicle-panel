@@ -1,9 +1,9 @@
 // ── What the richer tabs compute ──
 // The figures of the integrations the panel builds on: Vehicle Consumption (months, trips, refuels, lease),
-// Carburants France and Tankerkönig (stations, opening hours, shortages, best price) and Maintenance (its items), and the list of
-// what to check on the overview.
-import { vpKm, vpNum } from "./core.js";
-import { vpAllOfDevice, vpFuelEntities, vpMaintenanceSources, vpOfPlatform, vpStationSources, vpTankerkoenigSources } from "./discovery.js";
+// Carburants France, Tankerkönig and Fuel Compare (stations, opening hours, shortages, best price) and Maintenance (its
+// items), and the list of what to check on the overview.
+import { vpKm, vpName, vpNum } from "./core.js";
+import { vpAllOfDevice, vpFuelCompareSources, vpFuelEntities, vpMaintenanceSources, vpOfPlatform, vpStationSources, vpTankerkoenigSources } from "./discovery.js";
 import { vpIsCharging, vpLease, vpLocked, vpRange, vpTyres } from "./model.js";
 
 const VP_DAY_MS = 86400000;
@@ -37,7 +37,7 @@ const vpHm = (s) => {
  * taken at the pump at any time, `closes` then being the end of the staffed hours. Null when it gives no hours.
  */
 export const vpOpen = (station, now = Date.now()) => {
-  // Tankerkönig tells whether it is open, not its hours
+  // Tankerkönig and Fuel Compare tell whether it is open, not its hours
   if (typeof station?.open_now === "boolean") return { open: station.open_now };
   const pump = Boolean(station?.automate_24_24);
   const hours = Array.isArray(station?.hours) ? station.hours : [];
@@ -69,6 +69,15 @@ const vpDistance = (a, b) => {
   return 12742 * Math.asin(Math.sqrt(h));
 };
 
+/** The distance from home to a point, null when either is not known. */
+const vpFromHome = (hass, at) => {
+  const home = hass?.states?.["zone.home"]?.attributes;
+  return at && Number.isFinite(home?.latitude) && Number.isFinite(home?.longitude) ? vpDistance(home, at) : null;
+};
+
+/** Whether the logos served by Carburants France can be used too (the panel has its own for the other countries). */
+const vpFrenchLogos = (hass) => Boolean(hass.config?.components?.includes("carburants_france"));
+
 /**
  * Adds the stations of Tankerkönig to those of Carburants France, in the same shape: a device by station, a sensor by
  * fuel, a binary sensor for open or closed. Their position is there only with its "show stations on map" option.
@@ -77,7 +86,6 @@ const vpAddTankerkoenig = (hass, data) => {
   const stations = new Map();
   const sold = new Set();
   const open = {};
-  const home = hass?.states?.["zone.home"]?.attributes;
   for (const id of vpTankerkoenigSources(hass)) {
     const device = hass.entities[id].device_id;
     const st = hass.states[id];
@@ -99,9 +107,8 @@ const vpAddTankerkoenig = (hass, data) => {
         postcode: a.postcode,
         city: a.city,
         ...at,
-        distance: at && Number.isFinite(home?.latitude) && Number.isFinite(home?.longitude) ? vpDistance(home, at) : null,
-        // Whether those served by Carburants France can be used too (the panel has its own for Germany)
-        logos: Boolean(hass.config?.components?.includes("carburants_france")),
+        distance: vpFromHome(hass, at),
+        logos: vpFrenchLogos(hass),
         fuels: {},
       });
     }
@@ -110,6 +117,70 @@ const vpAddTankerkoenig = (hass, data) => {
   }
   for (const [device, s] of stations) s.open_now = open[device];
   return { fuels: [...data.fuels, ...Object.values(VP_TANKERKOENIG_FUELS).filter((f) => sold.has(f))], stations: [...data.stations, ...stations.values()] };
+};
+
+// The road fuels of Fuel Compare, by translation key: the name short enough for the totem, the pump colour and what it is
+// sold by. The rest (heating oil, AdBlue, served prices, products by name) is left out.
+const VP_FUEL_COMPARE = {
+  e10: { short: "E10", color: "#009A3E" },
+  unleaded: { short: "Unleaded", color: "#00A651" },
+  petrol: { short: "Petrol", color: "#00A651" },
+  premium_unleaded: { short: "Premium", color: "#00703C" },
+  premium_unleaded_98: { short: "Prem. 98", color: "#00703C" },
+  diesel: { short: "Diesel", color: "#E8A000" },
+  premium_diesel: { short: "Diesel +", color: "#B97700" },
+  lpg: { short: "LPG", color: "#C62828" },
+  e85: { short: "E85", color: "#0057A8" },
+  cng: { short: "CNG", color: "#6A1B9A", per: "kg" },
+};
+
+/**
+ * Adds the stations of Fuel Compare, in the same shape: a device by station, a sensor by fuel. A fuel is set apart by its
+ * currency too: a price in pounds is never set against one in euros. A national average has neither an address, a brand
+ * nor a position: it is no station to drive to, and is left out.
+ */
+const vpAddFuelCompare = (hass, data) => {
+  const devices = new Map();
+  const fuels = new Map();
+  for (const e of vpFuelCompareSources(hass)) {
+    if (!devices.has(e.device_id)) devices.set(e.device_id, { said: {}, fuels: {} });
+    const d = devices.get(e.device_id);
+    const st = hass.states[e.entity_id];
+    const key = e.translation_key;
+    if (e.entity_id.startsWith("device_tracker.")) Object.assign(d.said, { latitude: st.attributes?.latitude, longitude: st.attributes?.longitude });
+    else if (key === "is_open") d.open = { on: true, off: false }[st.state];
+    else if (["brand", "address", "station_name"].includes(key)) d.said[key] = ["unknown", "unavailable"].includes(st.state) ? "" : st.state;
+    else if (["latitude", "longitude"].includes(key)) d.said[key] ??= vpNum(st);
+    else if (Object.hasOwn(VP_FUEL_COMPARE, key) && vpNum(st) != null) {
+      // A fuel the station does not sell has a sensor too, unavailable
+      const { short, color, per } = VP_FUEL_COMPARE[key];
+      const currency = String(st.attributes?.unit_of_measurement || "€").split("/")[0];
+      const id = `fc_${key}_${[...currency].map((c) => c.codePointAt(0).toString(36)).join("")}`;
+      const device = hass.devices?.[e.device_id];
+      if (!fuels.has(id)) fuels.set(id, { key: id, base: `fc_${key}`, name: vpName(hass, e.entity_id, device?.name_by_user || device?.name), short, color });
+      d.fuels[id] = { price: vpNum(st), available: true, updated: st.last_changed, sensor: e.entity_id, currency, per };
+    }
+  }
+  const stations = [];
+  for (const [device, d] of devices) {
+    const { latitude, longitude, brand, address, station_name } = d.said;
+    const at = Number.isFinite(latitude) && Number.isFinite(longitude) ? { latitude, longitude } : null;
+    if (!Object.keys(d.fuels).length || !(at || brand || address)) continue;
+    const known = hass.devices?.[device];
+    stations.push({
+      station_id: `fuelcompare_${device}`,
+      station_name: known?.name_by_user || station_name || known?.name || brand || address,
+      brand: brand || "",
+      address: address || "",
+      ...at,
+      distance: vpFromHome(hass, at),
+      logos: vpFrenchLogos(hass),
+      fuels: d.fuels,
+      open_now: d.open,
+    });
+  }
+  const sold = Object.keys(VP_FUEL_COMPARE).flatMap((k) => [...fuels.values()].filter((f) => f.base === `fc_${k}` && stations.some((s) => s.fuels[f.key])));
+  return { fuels: [...data.fuels, ...sold], stations: [...data.stations, ...stations] };
 };
 
 /** The fuels and stations of every Carburants France entry (a station followed twice counted once). */
@@ -121,7 +192,7 @@ export const vpFuelData = (hass) => {
     for (const f of a.fuels || []) if (f?.key && !fuels.some((x) => x.key === f.key)) fuels.push(f);
     for (const s of a.stations || []) if (s?.station_id != null && !stations.has(s.station_id)) stations.set(s.station_id, s);
   }
-  return vpAddTankerkoenig(hass, { fuels, stations: [...stations.values()] });
+  return vpAddFuelCompare(hass, vpAddTankerkoenig(hass, { fuels, stations: [...stations.values()] }));
 };
 
 /** The stations selling a fuel: in stock by price (cheapest first), then those out of stock. */
@@ -141,6 +212,8 @@ export const vpStationsFor = (data, fuel, now = Date.now()) =>
         lat: Number.isFinite(lat) ? lat : null,
         lon: Number.isFinite(lon) ? lon : null,
         price: Number.isFinite(Number(f.price)) && f.price != null ? Number(f.price) : null,
+        currency: f.currency,
+        per: f.per,
         // A closed station of Tankerkönig has no price: it is not a shortage
         available: f.unpriced || (f.available !== false && !f.rupture),
         rupture: !f.unpriced && (!!f.rupture || f.available === false),
@@ -153,13 +226,22 @@ export const vpStationsFor = (data, fuel, now = Date.now()) =>
     })
     .sort((a, b) => (a.available !== b.available ? (a.available ? -1 : 1) : (a.price ?? 99) - (b.price ?? 99)));
 
-// The fuels of Carburants France, then of Tankerkönig, each fuel type of Vehicle Consumption can take, the usual one first
-const VP_FUEL_KEYS = { petrol: ["e10", "sp95", "sp98", "super_e10", "super_e5"], diesel: ["gazole", "diesel"], lpg: ["gplc"], e85: ["e85", "e10"] };
+// The fuels of Carburants France, then of Tankerkönig and Fuel Compare, each fuel type of Vehicle Consumption can take, the
+// usual one first (in many countries the "unleaded" of the pumps is E10)
+const VP_FUEL_KEYS = {
+  petrol: ["e10", "sp95", "sp98", "super_e10", "super_e5", "fc_e10", "fc_unleaded", "fc_petrol", "fc_premium_unleaded"],
+  e10: ["e10", "super_e10", "fc_e10", "fc_unleaded", "fc_petrol"],
+  sp95: ["sp95", "super_e5", "fc_unleaded", "fc_petrol"],
+  sp98: ["sp98", "fc_premium_unleaded_98", "fc_premium_unleaded"],
+  diesel: ["gazole", "diesel", "fc_diesel"],
+  lpg: ["gplc", "fc_lpg"],
+  e85: ["e85", "e10", "fc_e85"],
+};
 
 /** The fuel a car takes among those followed: from its Vehicle Consumption fuel type, else the first followed. */
 export const vpCarFuel = (hass, v, data) => {
   const keys = VP_FUEL_KEYS[vpCard(hass, v)?.fuel_type] || [];
-  return keys.map((k) => data.fuels.find((f) => f.key === k)).find(Boolean) || data.fuels[0] || null;
+  return keys.map((k) => data.fuels.find((f) => (f.base || f.key) === k)).find(Boolean) || data.fuels[0] || null;
 };
 
 /** The cheapest station selling a fuel, in stock and open now when its hours tell. */

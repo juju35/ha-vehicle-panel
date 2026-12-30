@@ -1,7 +1,7 @@
 // ── The top bar ──
 // Each tab has its own: its name, a status pill, a line of figures and its scene (header-scenes.js), all from the same
 // computations as the tab itself. A car left unlocked or low on range is told on every tab, beside the line.
-import { vpEsc, vpFmt, vpKm, vpNum, vpRelative, vpState } from "./core.js";
+import { vpEsc, vpFmt, vpKm, vpNum, vpPriceDigits, vpRelative, vpState } from "./core.js";
 import { vpByCharger, vpChargerLabel, vpChargerPower, vpPlugs } from "./chargers.js";
 import { gaDoor } from "./equipment.js";
 import { vpAnimate, vpEVLabel, vpEVState, vpHasGarage, vpIsEV, vpPowerSensor } from "./features.js";
@@ -26,7 +26,7 @@ import {
   vpStationsFor,
   vpUsesEnergy,
 } from "./rich.js";
-import { VP_ICON_CAR, vpHeadStatus } from "./views.js";
+import { VP_ICON_CAR, vpHeadStatus, vpUnitPrice } from "./views.js";
 
 const vpKmText = (n, lang) => `${vpFmt(n, lang)} km`;
 const vpHour = (date, lang) => new Intl.DateTimeFormat(lang, { hour: "2-digit", minute: "2-digit" }).format(new Date(date));
@@ -170,18 +170,18 @@ const VP_HEADS = {
     const under = best?.low === true;
     const burns = cars.filter((v) => vpLevel(hass, v)?.kind !== "battery");
     const low = burns.find((v) => vpLow(ctx, v));
-    const euros = (n) => vpFmt(n, lang, 3);
+    const euros = (n) => vpFmt(n, lang, vpPriceDigits(n));
     // The fuel shown on the tab always has its row
     const rows = data.fuels.length > 4 && data.fuels.indexOf(fuel) > 3 ? [...data.fuels.slice(0, 3), fuel] : data.fuels.slice(0, 4);
     const target = best?.target != null ? t("below", { v: `${euros(best.target)} €` }) : "";
     const pct = low ? vpLevel(hass, low)?.pct : null;
     return {
       status: low ? { tone: "warn", text: t("low_range") } : under && target ? { tone: "ok", text: target } : null,
-      sub: vpJoin(fuel?.name, price != null ? `${euros(price)} €/L` : "", station?.distance != null ? `${vpFmt(station.distance, lang, 1)} km` : ""),
+      sub: vpJoin(fuel?.name, price != null ? vpUnitPrice({ ...station, price }, lang) : "", station?.distance != null ? `${vpFmt(station.distance, lang, 1)} km` : ""),
       scene: {
         good: under,
         head: t("totem_head"),
-        rows: rows.map((f) => ({ key: f.key, name: f.name, price: cheapest(f) ? euros(cheapest(f).price) : "----", shown: f === fuel })),
+        rows: rows.map((f) => ({ key: f.key, name: f.name, short: f.short, color: f.color, price: cheapest(f) ? euros(cheapest(f).price) : "----", shown: f === fuel })),
         pump: price != null ? euros(price) : "----",
         car: vpSceneCar(ctx, low || burns[0]),
         tag: low ? { icon: "fuel", tone: "warn", text: vpJoin(pct != null ? `${vpFmt(pct, lang)} %` : "", vpKmText(vpRange(hass, low), lang)) } : under && target ? { icon: "down", tone: "ok", text: target } : null,

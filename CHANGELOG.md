@@ -4,9 +4,11 @@
 
 ### Features
 - **Fuel**: the logos of the main brands of stations in Germany come with the panel, on the map and in the list, without Carburants France: Aral, Shell, Esso, TotalEnergies, Circle K, Avia, JET, star / ORLEN, Eni, Agip, HEM, Tamoil, OMV, Westfalen, OIL!, Hoyer, Q1, bp, Gulf and Elf (#71)
+- **Fuel**: the stations of [Fuel Compare](https://github.com/italo-lombardi/Home-Assistant-FuelCompare) (United Kingdom, Ireland, Italy, Austria, Switzerland, Netherlands, Australia, Canada and many other countries) are shown too, found by themselves: price of each fuel in the currency of the station, 30-day line, brand, address, open or closed, map, distance and directions, with the logos of Texaco, Mobil, Repsol, Caltex, Chevron, ARCO, Aramco, Pemex and Fina
 
 ### Fixes
 - **Fuel**: the head of the price totem ("PRIX") is in your language, on the tab and in the top bar (#71)
+- **Fuel**: a car whose fuel is SP95-E10, SP95 or SP98 in Vehicle Consumption 1.15 is given the price of that fuel again, not the one of the first fuel followed
 
 ## 2.11.0 - 2026-12-30
 

@@ -39,7 +39,7 @@
   "no_consumption": "Немає даних про витрату для цього автомобіля: додайте інтеграцію Vehicle Consumption і виберіть її пристрій у Налаштуваннях.",
   "cheapest_fuel": "Найдешевше пальне",
   "stations": "АЗС: {n}",
-  "no_fuel": "Немає цін на пальне: виберіть АЗС інтеграції Carburants France у параметрах інтеграції, або додайте Tankerkönig (Німеччина) до Home Assistant.",
+  "no_fuel": "Немає цін на пальне: виберіть АЗС інтеграції Carburants France у параметрах інтеграції, або додайте Tankerkönig (Німеччина) або Fuel Compare до Home Assistant.",
   "maintenance_title": "Обслуговування",
   "no_maintenance": "Немає об'єктів обслуговування: виберіть об'єкти інтеграції Maintenance у параметрах інтеграції.",
   "tyre_fl": "Передня ліва",

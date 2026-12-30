@@ -433,3 +433,26 @@ export const tankerkoenig = {
   states: { ...states, ...Object.fromEntries(german.map((g) => [g.state.entity_id, g.state])) },
   settings: { ...settings, fuel_entities: [] },
 };
+
+// Fuel Compare in the United Kingdom: three stations in pounds, one of them closed, and a national average (no station)
+const BRITISH = [
+  ["texaco", "Texaco", "Texaco Mill Road", "Mill Road 12", 48.1185, -1.675, "on", { unleaded: 1.369, diesel: 1.429 }],
+  ["bp_ring", "BP", "BP Ring Road", "Ring Road 48", 48.1255, -1.655, "on", { unleaded: 1.389, premium_unleaded: 1.549, diesel: 1.449, premium_diesel: 1.609 }],
+  ["esso_park", "ESSO", "Esso Park Lane", "Park Lane 3", 48.104, -1.668, "off", { unleaded: 1.399, premium_unleaded: 1.529, diesel: "unavailable" }],
+  ["average", null, "National average", null, null, null, null, { unleaded: 1.351, diesel: 1.41 }],
+];
+const NAMES = { unleaded: "Unleaded", premium_unleaded: "Premium unleaded", diesel: "Diesel", premium_diesel: "Premium diesel" };
+const british = BRITISH.flatMap(([id, brand, name, address, latitude, longitude, open, prices]) => {
+  const entity = (entity_id, translation_key, state, attributes) => ({ entity: { entity_id, device_id: `fc_${id}`, platform: "fuelcompare_ie", translation_key }, state: { entity_id, state: String(state), attributes, last_changed: NOW, last_updated: NOW } });
+  return [
+    ...(brand ? [entity(`sensor.${id}_brand`, "brand", brand, {}), entity(`sensor.${id}_address`, "address", address, {}), entity(`device_tracker.${id}_location`, "station_tracker", "not_home", { latitude, longitude }), entity(`binary_sensor.${id}_is_open`, "is_open", open, {})] : []),
+    entity(`sensor.${id}_station_name`, "station_name", name, {}),
+    ...Object.entries(prices).map(([fuel, price]) => entity(`sensor.${id}_${fuel}`, fuel, price, { friendly_name: `${name} ${NAMES[fuel]}`, unit_of_measurement: "£" })),
+  ];
+});
+export const fuelCompare = {
+  devices: { ...devices, ...Object.fromEntries(BRITISH.map(([id, , name]) => [`fc_${id}`, { id: `fc_${id}`, name }])) },
+  entities: { ...Object.fromEntries(Object.entries(entities).filter(([, e]) => e.platform !== "carburants_france")), ...Object.fromEntries(british.map((g) => [g.entity.entity_id, g.entity])) },
+  states: { ...states, ...Object.fromEntries(british.map((g) => [g.state.entity_id, g.state])) },
+  settings: { ...settings, fuel_entities: [] },
+};

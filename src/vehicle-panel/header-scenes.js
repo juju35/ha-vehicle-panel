@@ -31,7 +31,7 @@ import {
   hkTree,
 } from "./header-kit.js";
 import { vpPlateSvg } from "./plate.js";
-import { VP_FUEL_COLORS, VP_TOTEM_LABELS } from "./totem.js";
+import { VP_FUEL_COLORS, vpTotemLabel } from "./totem.js";
 
 const HK_NIGHT = "linear-gradient(90deg, #1b2f52 0%, #15284a 40%, #0f1f3d 75%, #0a1830 100%)";
 const HK_DAY = "linear-gradient(90deg, #f1f8ff 0%, #e2f1fd 40%, #c3e2f9 75%, #a9d5f4 100%)";
@@ -217,8 +217,8 @@ const hkFuel = (d, n) => {
     const y = 16.5 + i * 11.6;
     return (
       hkR(11, y, 66, 10.4, r.shown ? (d.good ? "#0f5a2e" : "#33404f") : "#0c1219", 1.5) +
-      hkR(11, y, 3, 10.4, VP_FUEL_COLORS[r.key] || "#8a96a3") +
-      hkT(16.5, y + 7.6, 6.4, "#fff", VP_TOTEM_LABELS[r.key] || r.name, { anchor: "start", max: 31 }) +
+      hkR(11, y, 3, 10.4, r.color || VP_FUEL_COLORS[r.key] || "#8a96a3") +
+      hkT(16.5, y + 7.6, 6.4, "#fff", vpTotemLabel(r), { anchor: "start", max: 31 }) +
       hkT(75.5, y + 8.2, 8.4, "#ffe14d", r.price, { anchor: "end", max: 26 })
     );
   };

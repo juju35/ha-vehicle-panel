@@ -4,7 +4,7 @@ import { vpMonthly } from "../src/vehicle-panel/rich.js";
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { after, test } from "node:test";
-import { chargers, devices, entities, equipment, history, legacy, NOW, openings, settings, states, stats, tankerkoenig } from "../scripts/mock-states.mjs";
+import { chargers, devices, entities, equipment, fuelCompare, history, legacy, NOW, openings, settings, states, stats, tankerkoenig } from "../scripts/mock-states.mjs";
 import { element, lib } from "./load.mjs";
 
 const i18n = new URL("../custom_components/vehicle_panel/frontend/i18n/", import.meta.url);
@@ -861,11 +861,12 @@ test("the stations map: logos from the brand, then the name, then the web over h
   assert.equal(lib.vpStationLogo({ brand: "Unknown", logo: "javascript:alert(1)" }), null);
 });
 
-test("the logos of the stations of Germany come with the panel, without Carburants France", () => {
+test("the logos of the stations outside France come with the panel, without Carburants France", () => {
   const folder = new URL("../custom_components/vehicle_panel/frontend/brands/", import.meta.url);
   const src = (brand, station_name) => lib.vpStationLogo({ brand, station_name, logos: false })?.src;
   const names = {
     Agip: "agip", ARAL: "aral", AVIA: "avia", BP: "bp", "Circle K": "circle_k", ELF: "elf", ENI: "eni", Enilive: "eni", ESSO: "esso", Gulf: "gulf", HEM: "hem", Hoyer: "hoyer",
+    Aramco: "aramco", ARCO: "arco", CALTEX: "caltex", Chevron: "chevron", FINA: "fina", Mobil: "mobil", PEMEX: "pemex", Repsol: "repsol", TEXACO: "texaco",
     JET: "jet", "OIL!": "oil", OMV: "omv", Q1: "q1", Shell: "shell", star: "star", ORLEN: "star", Tamoil: "tamoil", TotalEnergies: "totalenergies", TOTAL: "totalenergies", Westfalen: "westfalen",
   };
   for (const [brand, file] of Object.entries(names)) {
@@ -1483,6 +1484,59 @@ test("Tankerkönig: the position gives the distance and the map; a closed statio
   // With both integrations, the fuels of each apart, and a search asks Carburants France for its own only
   const both = lib.vpFuelData({ ...hass(), states: { ...hass().states, ...states }, entities: { ...hass().entities, ...tankerkoenig.entities } });
   assert.deepEqual(both.fuels.map((f) => f.key), ["e10", "gazole", "super_e10", "super_e5", "diesel"]);
+});
+
+test("Fuel Compare: its stations in their currency, their brand, address and opening; a national average is no station", () => {
+  const h = { ...hass(), ...fuelCompare };
+  const data = lib.vpFuelData(h);
+  assert.deepEqual(data.fuels.map((f) => f.name), ["Unleaded", "Premium unleaded", "Diesel", "Premium diesel"]);
+  assert.deepEqual(data.stations.map((s) => s.station_name), ["Texaco Mill Road", "BP Ring Road", "Esso Park Lane"]);
+  const list = lib.vpStationsFor(data, data.fuels[0].key, NOW);
+  assert.deepEqual(list.map((s) => [s.price, s.currency, s.open.open, s.where]), [[1.369, "£", true, "Mill Road 12"], [1.389, "£", true, "Ring Road 48"], [1.399, "£", false, "Park Lane 3"]]);
+  assert.equal(list[0].sensor, "sensor.texaco_unleaded");
+  assert.ok(list[0].distance > 0);
+  // A fuel that is not sold there is not said to be out of stock
+  assert.deepEqual(lib.vpStationsFor(data, data.fuels[2].key, NOW).map((s) => s.brand), ["Texaco", "BP"]);
+  const p = panelFor(h, fuelCompare.settings);
+  const tab = p._body(p._ctx(), "fuel");
+  assert.match(tab, /1\.369 £\/L/);
+  assert.doesNotMatch(tab, /1\.\d+ €|Shortage|carburants_france_static|National average/);
+  assert.match(tab, /brands\/texaco\.png/);
+  assert.match(tab, /vp-map stations/);
+  assert.match(tab, />Unleaded<\/text>[\s\S]*>Premium<\/text>/);
+  assert.match(tab, /≈ \d+ £/);
+  const pin = lib.vpStationPin(mapCtx(), data.stations[0], { fuels: data.fuels, best: {}, count: 3 });
+  assert.match(pin, /1\.369 £/);
+});
+
+test("Fuel Compare: two currencies are never compared, small units have no thousandths, texts are escaped", () => {
+  const states = { ...fuelCompare.states };
+  const set = (id, state, attributes = {}) => {
+    states[id] = { ...states[id], state, attributes: { ...states[id].attributes, ...attributes } };
+  };
+  set("sensor.bp_ring_unleaded", "1190", { unit_of_measurement: "<$>", friendly_name: "BP Ring Road <b>x" });
+  set("sensor.bp_ring_address", "<img src=x>");
+  const h = { ...hass(), ...fuelCompare, states };
+  const data = lib.vpFuelData(h);
+  const unleaded = data.fuels.filter((f) => f.base === "fc_unleaded");
+  assert.equal(unleaded.length, 2);
+  assert.deepEqual(unleaded.map((f) => lib.vpStationsFor(data, f.key, NOW).length), [2, 1]);
+  const p = panelFor(h, fuelCompare.settings);
+  p._fuel = unleaded[1].key;
+  const tab = p._body(p._ctx(), "fuel");
+  assert.match(tab, /1,190 &lt;\$&gt;\/L/);
+  assert.doesNotMatch(tab, /<img src=x>|<b>x|<\$>/);
+});
+
+test("a car's fuel among those followed: the grades of Vehicle Consumption, in each integration", () => {
+  const of = (fuel_type, keys) => {
+    const h = { states: { "sensor.car": { attributes: { fuel_type } } } };
+    return lib.vpCarFuel(h, { consumption: { card: "sensor.car" } }, { fuels: keys.map((key) => (key.startsWith("fc_") ? { key: `${key}_x`, base: key } : { key })) })?.key;
+  };
+  const france = ["gazole", "e10", "sp98", "sp95"];
+  assert.deepEqual(["e10", "sp95", "sp98", "diesel", "petrol"].map((f) => of(f, france)), ["e10", "sp95", "sp98", "gazole", "e10"]);
+  assert.deepEqual(["e10", "sp95", "diesel"].map((f) => of(f, ["super_e5", "diesel", "super_e10"])), ["super_e10", "super_e5", "diesel"]);
+  assert.deepEqual(["e10", "sp95", "sp98", "lpg"].map((f) => of(f, ["fc_diesel", "fc_unleaded", "fc_premium_unleaded", "fc_lpg"])), ["fc_unleaded_x", "fc_unleaded_x", "fc_premium_unleaded_x", "fc_lpg_x"]);
 });
 
 test("a state the page does not read is not drawn again; one it reads, the registry or the time are", (t) => {

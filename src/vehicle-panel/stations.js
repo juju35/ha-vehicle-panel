@@ -1,17 +1,17 @@
 // ── The stations of the Fuel tab's map ──
 // What the map of the Carburants France card (carburants-france-map-card) says of a station, copied here as the
 // repositories stay independent (change both by hand): its logo, the price on its pin, its opening and its details.
-import { vpEsc, vpRelative } from "./core.js";
+import { vpEsc, vpPriceDigits, vpRelative } from "./core.js";
 import { vpOpen } from "./rich.js";
 import { VP_FUEL_COLORS } from "./totem.js";
 import { vpDirLink } from "./views.js";
 
 // The logos of the brands: file, then the names it stands for when they differ, in lower case without accents nor
 // punctuation. A name of 4 letters or more also matches the start of a longer one.
-// Served by the panel (frontend/brands): the stations of Germany, where Carburants France is not installed.
+// Served by the panel (frontend/brands): the stations outside France, where Carburants France is not installed.
 const VP_OWN_BRANDS =
-  "agip aral avia bp circle_k:circlek elf eni:eni,enilive esso gulf hem hoyer jet oil omv q1 shell star:star,orlen,orlenstar,starorlen " +
-  "tamoil totalenergies:totalenergies,total westfalen";
+  "agip aral aramco arco avia bp caltex chevron circle_k:circlek elf eni:eni,enilive esso fina gulf hem hoyer jet mobil oil omv pemex q1 " +
+  "repsol shell star:star,orlen,orlenstar,starorlen tamoil texaco totalenergies:totalenergies,total westfalen";
 // Served by Carburants France (frontend/brands)
 const VP_BRAND_FILES =
   "total_access:totalaccess,totalenergiesaccess 8_a_huit:8ahuit,8a8,huitahuit aldi_nord:aldi atac auchan bricomarche carrefour " +
@@ -54,10 +54,10 @@ const vpBrandColor = (name) => {
 
 /** The badge of a fuel in its pump colour, with its EU identifier (EN 16942) unless its name says it. */
 const vpFuelBadge = (f) => {
-  const label = { gazole: "Gazole", sp95: "SP95", sp98: "SP98", e10: "SP95", e85: "E85", gplc: "GPLc", super_e10: "E10", super_e5: "E5", diesel: "Diesel" }[f.key];
+  const label = f.short || { gazole: "Gazole", sp95: "SP95", sp98: "SP98", e10: "SP95", e85: "E85", gplc: "GPLc", super_e10: "E10", super_e5: "E5", diesel: "Diesel" }[f.key];
   if (!label) return `<span>${vpEsc(f.name)}</span>`;
   const code = { gazole: "B7", sp95: "E5", sp98: "E5", e10: "E10" }[f.key];
-  return `<span class="fbadge ${vpEsc(f.key)}" style="--fb:${VP_FUEL_COLORS[f.key]}" title="${vpEsc(f.name)}">${label}${code ? `<i>${code}</i>` : ""}</span>`;
+  return `<span class="fbadge ${vpEsc(f.key)}" style="--fb:${f.color || VP_FUEL_COLORS[f.key]}" title="${vpEsc(f.name)}">${label}${code ? `<i>${code}</i>` : ""}</span>`;
 };
 
 /** The lowest price in stock of each fuel. */
@@ -85,13 +85,14 @@ export const vpPinFuel = (s, fuels, picked) => {
   return sold.filter((f) => f.available).sort((a, b) => a.price - b.price)[0] || sold.find((f) => f.rupture) || sold[0] || { sold: false };
 };
 
-const vpEuros = (n, lang) => `${new Intl.NumberFormat(lang, { minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(n)} €`;
+/** A price on the map, in the currency of its station. */
+const vpFuelPrice = ({ price, currency = "€" }, lang) => `${new Intl.NumberFormat(lang, { minimumFractionDigits: vpPriceDigits(price), maximumFractionDigits: vpPriceDigits(price) }).format(price)} ${currency}`;
 
 /** A station's pin: its logo, its name and its price, in green for the best one, in amber when it is out of stock. */
 export const vpStationPin = (ctx, s, { fuels, picked, best, count }) => {
   const f = vpPinFuel(s, fuels, picked);
   const cls = !f.sold ? "none" : !f.available ? (f.rupture ? "out" : "") : count > 1 && best[f.key] === f.price ? "best" : "";
-  const price = !f.sold ? "—" : f.available ? vpEuros(f.price, ctx.lang) : ctx.t(f.rupture ? "out_of_stock" : "sm_no_price");
+  const price = !f.sold ? "—" : f.available ? vpFuelPrice(f, ctx.lang) : ctx.t(f.rupture ? "out_of_stock" : "sm_no_price");
   const logo = vpStationLogo(s);
   const name = s.brand || s.station_name;
   const initials = vpEsc(vpInitials(name));
@@ -125,7 +126,7 @@ export const vpStationPopup = (ctx, s, { fuels, best, count, searched }) => {
     .filter((f) => s.fuels?.[f.key])
     .map((f) => {
       const x = s.fuels[f.key];
-      const value = x.available ? `<b class="${count > 1 && best[f.key] === x.price ? "good" : ""}">${vpEuros(x.price, lang)}</b>` : `<span class="${x.rupture ? "warn" : "m"}">${vpEsc(t(x.rupture ? "out_of_stock" : "sm_no_price"))}</span>`;
+      const value = x.available ? `<b class="${count > 1 && best[f.key] === x.price ? "good" : ""}">${vpEsc(vpFuelPrice(x, lang))}</b>` : `<span class="${x.rupture ? "warn" : "m"}">${vpEsc(t(x.rupture ? "out_of_stock" : "sm_no_price"))}</span>`;
       const since = x.available ? x.updated : x.rupture ? x.rupture_since : x.rupture_end;
       return `<tr><td>${vpFuelBadge(f)}</td><td>${value}</td><td class="m">${vpEsc(since ? vpRelative(since, lang, now) : "")}</td></tr>`;
     })

@@ -2,7 +2,7 @@
 // Each view returns the HTML of its tab from a context: hass, the resolved vehicles, the settings, the history
 // fetched for the charts, the language (lang) and its strings (t). The other tabs are in tabs.js.
 import { vpLogo, vpServices, vpGesture, vpGauges, vpExtras, vpKept } from "./features.js";
-import { vpEsc, vpFmt, vpKm, vpName, vpNum, vpRelative, vpState } from "./core.js";
+import { vpEsc, vpFmt, vpKm, vpName, vpNum, vpPriceDigits, vpRelative, vpState } from "./core.js";
 import { vpVehiclePicture } from "./catalogue.js";
 import { VP_PICKED, vpAllOfDevice, vpDeviceEntities, vpPickable } from "./discovery.js";
 import { vpChargeTime, vpIsCharging, vpLevel, vpLocked, vpRange, vpStatus, vpWhere } from "./model.js";
@@ -38,6 +38,9 @@ export const vpDirLink = (ctx, lat, lon) => {
   const url = vpDirections(lat, lon);
   return url ? `<a class="btn" href="${vpEsc(url)}" target="_blank" rel="noopener noreferrer" data-stop>${vpEsc(ctx.t("directions"))}</a>` : "";
 };
+
+/** The price of a station by litre (or by kilogram for a gas), in its own currency. */
+export const vpUnitPrice = ({ price, currency = "€", per = "L" }, lang) => `${vpFmt(price, lang, vpPriceDigits(price))} ${currency}/${per}`;
 
 /** A money amount with the currency of Vehicle Consumption (or the euro). */
 export const vpMoney = (ctx, n, digits = 2, currency = "EUR") => {
@@ -130,7 +133,7 @@ export const vpVehicleTile = (ctx, v) => {
       ${v.cfg.style === "compact" ? "" : vpChips(ctx, v)}
       ${vpKept(ctx, v, "range", range) != null ? `<div class="r" style="justify-content:flex-start;align-items:baseline;gap:6px"><span class="big">${range != null ? vpFmt(range, lang) : "—"}</span><span class="m">${vpEsc(t("range"))}</span></div>` : ""}
       ${vpGauges(ctx,v)}
-      ${low ? `<div class="s warn">${vpEsc([t("low_range"), cheapest ? t("cheapest_at", { v: `${vpFmt(cheapest.price, lang, 3)} €/L`, d: cheapest.distance != null ? `${vpFmt(cheapest.distance, lang, 1)} km` : cheapest.name }) : ""].filter(Boolean).join(" · "))}</div>` : ""}
+      ${low ? `<div class="s warn">${vpEsc([t("low_range"), cheapest ? t("cheapest_at", { v: vpUnitPrice(cheapest, lang), d: cheapest.distance != null ? `${vpFmt(cheapest.distance, lang, 1)} km` : cheapest.name }) : ""].filter(Boolean).join(" · "))}</div>` : ""}
       <div class="minis two">${minis.join("")}</div>
       ${vpServices(ctx,v)}${v.cfg.style !== "hide" && acts.length ? `<div class="acts">${acts.join("")}</div>` : ""}
     </div>
@@ -149,7 +152,7 @@ const vpCheckRow = (ctx, c) => {
     if (vpCanDone(i)) act = `<button class="btn accent" data-act="done" data-id="${vpEsc(i.id)}" data-label="${vpEsc(i.name)}">${vpEsc(t("done"))}</button>`;
   } else if (c.kind === "range") {
     const s = c.station;
-    text = `<b>${vpEsc(c.v.name)}</b> · ${vpEsc(t("km_left", { n: vpFmt(c.range, lang) }))}${s ? ` · ${vpEsc(t("station_at", { s: s.name, v: `${vpFmt(s.price, lang, 3)} €/L` }))}` : ""}`;
+    text = `<b>${vpEsc(c.v.name)}</b> · ${vpEsc(t("km_left", { n: vpFmt(c.range, lang) }))}${s ? ` · ${vpEsc(t("station_at", { s: s.name, v: vpUnitPrice(s, lang) }))}` : ""}`;
     if (s) act = vpDirLink(ctx, s.lat, s.lon);
   } else if (c.kind === "unlocked") {
     text = `<b>${vpEsc(c.v.name)}</b> · ${vpEsc(t("unlocked"))}`;

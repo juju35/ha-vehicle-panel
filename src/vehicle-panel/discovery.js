@@ -284,6 +284,9 @@ export const vpTankerkoenigSources = (hass) =>
     .filter((e) => hass.states?.[e.entity_id])
     .map((e) => e.entity_id);
 
+/** The entities of Fuel Compare (fuelcompare_ie, many countries): prices, brand, address, position and opening of a station. */
+export const vpFuelCompareSources = (hass) => vpOfPlatform(hass, "fuelcompare_ie").filter((e) => e.device_id && hass.states?.[e.entity_id]);
+
 /**
  * The Carburants France entities of a fuel ({key, name}), by translation key (best price, target price, low price):
  * by their fuel attribute, else by the fuel's key at the end of the entity ID (sp95 is not sp95_e10).

@@ -39,7 +39,7 @@
   "no_consumption": "Inga förbrukningsvärden för det här fordonet: lägg till integrationen Vehicle Consumption och välj dess enhet i Inställningar.",
   "cheapest_fuel": "Billigaste bränslet",
   "stations": "Stationer: {n}",
-  "no_fuel": "Inga bränslepriser: välj stationerna från integrationen Carburants France i integrationens alternativ, eller lägg till Tankerkönig (Tyskland) i Home Assistant.",
+  "no_fuel": "Inga bränslepriser: välj stationerna från integrationen Carburants France i integrationens alternativ, eller lägg till Tankerkönig (Tyskland) eller Fuel Compare i Home Assistant.",
   "maintenance_title": "Underhåll",
   "no_maintenance": "Ingen underhållsentitet: välj dem från integrationen Maintenance i integrationens alternativ.",
   "tyre_fl": "Vänster fram",

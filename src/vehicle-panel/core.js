@@ -91,7 +91,7 @@ export const VP_EN = {
   no_consumption: "No consumption figures for this vehicle: add the Vehicle Consumption integration and pick its device in Settings.",
   cheapest_fuel: "Cheapest fuel",
   stations: "Stations: {n}",
-  no_fuel: "No fuel prices: pick the stations of the Carburants France integration in the integration's options, or add Tankerkönig (Germany) to Home Assistant.",
+  no_fuel: "No fuel prices: pick the stations of the Carburants France integration in the integration's options, or add Tankerkönig (Germany) or Fuel Compare to Home Assistant.",
   maintenance_title: "Maintenance",
   no_maintenance: "No maintenance entity: pick those of the Maintenance integration in the integration's options.",
   tyre_fl: "Front left",
@@ -376,6 +376,9 @@ export const vpNum = (state) => {
 /** A number in the language's format, with up to `digits` decimals; — when there is none. */
 export const vpFmt = (n, lang, digits = 0) =>
   n == null || !Number.isFinite(n) ? "—" : Number(n).toLocaleString(lang, { maximumFractionDigits: digits, minimumFractionDigits: 0 });
+
+/** The decimals of a fuel price: thousandths, fewer in a currency of small units (18.95 kr, 1,190 $ in Chile). */
+export const vpPriceDigits = (n) => (n >= 100 ? 0 : n >= 10 ? 2 : 3);
 
 /** Kilometres from a distance state in km, m or miles (the panel counts in km). */
 export const vpKm = (state) => {

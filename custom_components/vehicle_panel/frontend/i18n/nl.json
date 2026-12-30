@@ -39,7 +39,7 @@
   "no_consumption": "Geen verbruikscijfers voor dit voertuig: voeg de integratie Vehicle Consumption toe en kies het apparaat in Instellingen.",
   "cheapest_fuel": "Goedkoopste brandstof",
   "stations": "Tankstations: {n}",
-  "no_fuel": "Geen brandstofprijzen: kies de tankstations van de integratie Carburants France in de opties van de integratie, of voeg Tankerkönig (Duitsland) toe aan Home Assistant.",
+  "no_fuel": "Geen brandstofprijzen: kies de tankstations van de integratie Carburants France in de opties van de integratie, of voeg Tankerkönig (Duitsland) of Fuel Compare toe aan Home Assistant.",
   "maintenance_title": "Onderhoud",
   "no_maintenance": "Geen onderhoudsentiteit: kies die van de integratie Maintenance in de opties van de integratie.",
   "tyre_fl": "Linksvoor",
