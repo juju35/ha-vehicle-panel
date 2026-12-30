@@ -3,7 +3,7 @@
 // Carburants France and Tankerkönig (stations, opening hours, shortages, best price) and Maintenance (its items), and the list of
 // what to check on the overview.
 import { vpKm, vpNum } from "./core.js";
-import { vpFuelEntities, vpMaintenanceSources, vpStationSources, vpTankerkoenigSources } from "./discovery.js";
+import { vpAllOfDevice, vpFuelEntities, vpMaintenanceSources, vpOfPlatform, vpStationSources, vpTankerkoenigSources } from "./discovery.js";
 import { vpIsCharging, vpLease, vpLocked, vpRange, vpTyres } from "./model.js";
 
 const VP_DAY_MS = 86400000;
@@ -168,8 +168,8 @@ export const vpCheapestFor = (data, fuel, now = Date.now()) =>
 
 /** The price sensor of a station and a fuel (for its 30-day line), from its station_id and fuel attributes. */
 export const vpPriceSensor = (hass, stationId, fuelName) =>
-  Object.values(hass?.entities || {}).find((e) => {
-    if (e.platform !== "carburants_france" || e.translation_key !== "price") return false;
+  vpOfPlatform(hass, "carburants_france").find((e) => {
+    if (e.translation_key !== "price") return false;
     const a = hass.states?.[e.entity_id]?.attributes;
     return a && String(a.station_id) === String(stationId) && a.fuel === fuelName;
   })?.entity_id;
@@ -342,7 +342,7 @@ export const vpAllTrips = (hass, vehicles) => {
 
 /** Whether a vehicle comes from BavarianData, which files the places of its trips. */
 export const vpFilesTrips = (hass, v) =>
-  Boolean(hass.services?.bavariandata?.get_trips) && Object.values(hass.entities || {}).some((e) => e.device_id === v.id && e.platform === "bavariandata");
+  Boolean(hass.services?.bavariandata?.get_trips) && vpAllOfDevice(hass, v.id).some((e) => e.platform === "bavariandata");
 
 const VP_MIN = 60000;
 const vpPlaceLabel = (p) => (p?.label && p.label !== "Unknown" ? p.label : null);

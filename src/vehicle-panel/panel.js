@@ -13,6 +13,7 @@ import { vpHeader } from "./header.js";
 import { VP_HEADER_STYLE } from "./header-scenes.js";
 import { vpFailedLogos } from "./stations.js";
 import { VP_STYLE } from "./styles.js";
+import { vpWatch } from "./watch.js";
 import { vpPanelFold } from "./fold.js";
 import { VP_PHONE_CSS, vpPhoneWatch } from "./phone.js";
 import { vpConsumptionTab, vpFuelTab, vpLeaseTab, vpMaintenanceTab, vpTrips } from "./tabs.js";
@@ -66,7 +67,8 @@ export class VehiclePanel extends HTMLElement {
     const first = !this._hass;
     this._hass = hass;
     if (first) this._init();
-    this._render();
+    // Nothing the page shows changed (another entity of the house): not worked out again
+    if (!this._watch?.same(hass)) this._render();
     if (!first) this._follow();
     this._menu();
   }
@@ -188,10 +190,10 @@ export class VehiclePanel extends HTMLElement {
    * The vehicles of the settings. When their location is for administrators only, another user's panel drops the
    * trackers (no place, map or directions to the cars): the panel only, the trackers stay readable elsewhere.
    */
-  _vehicles() {
-    const hide = this._settings?.location_admins_only === true && !this._hass?.user?.is_admin;
+  _vehicles(hass = this._hass) {
+    const hide = this._settings?.location_admins_only === true && !hass?.user?.is_admin;
     return (this._settings?.vehicles || []).map((cfg) => {
-      const v = vpVehicle(this._hass, this._draftOf(cfg));
+      const v = vpVehicle(hass, this._draftOf(cfg));
       return hide && !v.missing ? { ...v, ent: { ...v.ent, location: undefined, location_last_activity: undefined } } : v;
     });
   }
@@ -217,9 +219,7 @@ export class VehiclePanel extends HTMLElement {
     const ask = (ids, days) => this._ask(ids, days, now);
     // On their own: the charts don't wait for a month of positions
     const places = this._fetchPlaces(vs);
-    const data = vpFuelData(this._hass);
-    const fuel = data.fuels.find((f) => f.key === this._fuel) || data.fuels[0];
-    const prices = fuel ? vpStationsFor(data, fuel.key, now).map((s) => s.sensor || vpPriceSensor(this._hass, s.id, fuel.name)).filter(Boolean) : [];
+    const prices = this._priceSensors();
     const monthStart = new Date(now);
     monthStart.setDate(1);
     monthStart.setHours(0, 0, 0, 0);
@@ -238,11 +238,34 @@ export class VehiclePanel extends HTMLElement {
       : Promise.resolve({});
     const [miles, cons, price, st, byDay] = await Promise.all([ask(this._hideTrips() ? [] : mileages, 8), ask(vs.map((v) => v.consumption?.average).filter(Boolean), 56), ask(prices, 30), stats, days]);
     this._history = { ...miles, ...cons, ...price };
+    this._priced = new Set(prices);
     this._stats = st || {};
     this._days = byDay || {};
     this._sig = null;
     this._render();
-    await places;
+    // Another fuel picked meanwhile
+    await Promise.all([places, this._fetchPrices()]);
+  }
+
+  /** The price sensors of the stations of the fuel shown. */
+  _priceSensors() {
+    const data = vpFuelData(this._hass);
+    const fuel = data.fuels.find((f) => f.key === this._fuel) || data.fuels[0];
+    return fuel ? vpStationsFor(data, fuel.key).map((s) => s.sensor || vpPriceSensor(this._hass, s.id, fuel.name)).filter(Boolean) : [];
+  }
+
+  /** Another fuel shown: the 30-day prices of its stations alone, asked once until the next reading of the history. */
+  async _fetchPrices() {
+    const missing = this._priced ? this._priceSensors().filter((id) => !this._priced.has(id)) : [];
+    if (!missing.length || !this._hass?.callWS) return;
+    const priced = this._priced;
+    for (const id of missing) priced.add(id);
+    const prices = await this._ask(missing, 30, Date.now());
+    // The whole history was read again meanwhile: it has its own
+    if (priced !== this._priced) return;
+    this._history = { ...this._history, ...prices };
+    this._sig = null;
+    this._render();
   }
 
   /** The recorder's history of entities over the last `days` days, {} when it can't be read. */
@@ -316,11 +339,11 @@ export class VehiclePanel extends HTMLElement {
     return this._draft?.chargers || this._settings?.chargers || [];
   }
 
-  _ctx() {
-    const vehicles = this._vehicles();
+  _ctx(hass = this._hass) {
+    const vehicles = this._vehicles(hass);
     const listed = this._chargerList();
     return {
-      hass: this._hass,
+      hass,
       lang: this._lang(),
       t: (k, vars) => this._t(k, vars),
       settings: {
@@ -332,11 +355,11 @@ export class VehiclePanel extends HTMLElement {
       },
       hideTrips: this._hideTrips(),
       vehicles,
-      chargers: vpChargers(this._hass, { chargers: listed }, vehicles),
+      chargers: vpChargers(hass, { chargers: listed }, vehicles),
       chargerNames: Object.fromEntries(listed.map((c) => [c.device_id, c.name || ""])),
       kept: this._kept,
       history: this._history,
-      night: !!this._hass?.themes?.darkMode,
+      night: !!hass?.themes?.darkMode,
       now: Date.now(),
       uid: this._uid,
       pressed: this._pressed,
@@ -424,7 +447,7 @@ export class VehiclePanel extends HTMLElement {
 
   /** The tabs shown: Lease only when a car has a contract, Trips unless they are for administrators only… */
   _tabs(ctx) {
-    const lease = ctx.vehicles.some((v) => vpLeaseInfo(this._hass, v, ctx.now));
+    const lease = ctx.vehicles.some((v) => vpLeaseInfo(ctx.hass, v, ctx.now));
     const visible = { lease, trips: !ctx.hideTrips, map: ctx.vehicles.some(v=>v.ent?.location), garage: ctx.vehicles.some(vpHasGarage), charging: ctx.chargers.length > 0 || ctx.vehicles.some(vpIsEV) };
     return VP_TABS.filter(k=>visible[k]!==false);
   }
@@ -433,7 +456,8 @@ export class VehiclePanel extends HTMLElement {
     if (!this.shadowRoot || !this._hass || !this._settings) return;
     // A dialog with fields stays as it is while it is open, so that what is typed in it is kept
     if (this._dialog?.fields && this._sig && this.shadowRoot.querySelector?.(".dialog")) return;
-    const ctx = this._ctx();
+    this._watch = vpWatch(this._hass);
+    const ctx = this._ctx(this._watch.hass);
     this._shown = ctx.vehicles;
     const tabs = this._tabs(ctx);
     const tab = tabs.includes(this._tab()) ? this._tab() : "overview";
@@ -549,8 +573,7 @@ export class VehiclePanel extends HTMLElement {
     if (el.dataset.mfuel) return this._set("_mapFuel", el.dataset.mfuel);
     if (el.dataset.fuel) {
       this._set("_fuel", el.dataset.fuel);
-      this._historyAt = 0;
-      return this._fetchHistory();
+      return this._fetchPrices();
     }
     return this._act(el);
   }

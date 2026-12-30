@@ -1,6 +1,7 @@
 // ── Trips, Consumption, Fuel, Maintenance and Lease ──
 // The tabs drawn from the integrations the panel builds on (Vehicle Consumption, Carburants France, Maintenance, a
 // home charger), each falling back to the plain entities picked in the setup when the integration is missing.
+import { vpOfPlatform } from "./discovery.js";
 import { vpEsc, vpFmt, vpName, vpNum, vpRelative, vpState } from "./core.js";
 import { vpChargeTime, vpDaily, vpDaily30, vpIsCharging, vpLevel, vpRange, vpStations, vpTyres, vpUrgency, vpWeekly, vpWhere } from "./model.js";
 import {
@@ -229,7 +230,7 @@ const vpStationsMapCard = (ctx, data) => {
   const { results, error, all } = ctx.stationsMap;
   const shown = results || data;
   const title = !results ? t("sm_title") : results.mode === "city" ? t("sm_city", { q: results.place || results.query }) : t(results.home ? "sm_near_home" : "sm_near", { r: results.radius });
-  const down = Object.values(hass.entities || {}).some((e) => e.platform === "carburants_france" && e.translation_key === "stations" && ["unavailable", "unknown"].includes(hass.states[e.entity_id]?.state));
+  const down = vpOfPlatform(hass, "carburants_france").some((e) => e.translation_key === "stations" && ["unavailable", "unknown"].includes(hass.states[e.entity_id]?.state));
   const note = error || (results ? (!results.stations.length ? t("sm_none") : results.truncated ? t("sm_truncated", { n: results.stations.length }) : "") : down ? t("sm_unavailable") : "");
   const fuels = shown.fuels.length > 1 ? vpSeg("mfuel", [["all", t("sm_all_fuels")], ...shown.fuels.map((f) => [f.key, f.name])], shown.fuels.some((f) => f.key === ctx.mapFuel) ? ctx.mapFuel : "all") : "";
   const bases = Object.entries(VP_STATION_LAYERS).map(([k, l]) => `<option value="${k}" ${k === ctx.fuelBase ? "selected" : ""}>${vpEsc(l.name)}</option>`).join("");

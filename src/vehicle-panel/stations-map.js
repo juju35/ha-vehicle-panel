@@ -298,13 +298,13 @@ export class VpStationsMap extends VpCarMap {
       el.setAttribute("aria-label", text);
     };
     label(this.input, t("sm_search"));
-    this.input.placeholder = this.input.title;
+    if (this.input.placeholder !== this.input.title) this.input.placeholder = this.input.title;
     label(this.clear, t("sm_clear"));
     label(this.radii, t("sm_radius"));
     label(this.locate, t(near ? "sm_back" : "sm_locate"));
     this.locate.classList.toggle("on", near);
     this.locate.classList.toggle("busy", this.busy === "near");
-    this.locate.setAttribute("aria-pressed", String(near));
+    if (this.locate.getAttribute("aria-pressed") !== String(near)) this.locate.setAttribute("aria-pressed", String(near));
   }
 
   _draw() {
