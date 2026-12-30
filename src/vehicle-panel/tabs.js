@@ -26,7 +26,7 @@ import {
 import { VP_STATION_LAYERS } from "./atlas.js";
 import { vpFailedLogos, vpOnMap, vpOpeningText, vpStationLogo } from "./stations.js";
 import { VP_FUEL_COLORS, vpTotemSvg } from "./totem.js";
-import { vpBar, vpChart, vpDirLink, vpMoney, vpPct } from "./views.js";
+import { vpBar, vpChart, vpDirLink, vpFillCost, vpMoney, vpPct, vpUnitPrice } from "./views.js";
 import { vpGauges, vpKept, vpInPeriod, vpHistoryTools, vpTripDetails } from "./features.js";
 
 const vpNote = (text) => `<div class="c"><div class="note">${vpEsc(text)}</div></div>`;
@@ -208,7 +208,7 @@ const vpStationsCard = (ctx, data, fuel) => {
       }
       const sub = [vpOpenText(ctx, s), s.distance != null ? `${vpFmt(s.distance, lang, 1)} km` : s.where].filter(Boolean).join(" · ");
       const sensor = s.sensor || vpPriceSensor(hass, s.id, fuel.name);
-      return `<div class="item station ${i === 0 ? "best" : ""}">${logo}<span class="txt"><b>${vpEsc(s.name)}</b><span class="sub ${s.open && !s.open.open ? "m" : ""}">${vpEsc(sub)}</span></span>${vpSpark(ctx.history[sensor])}<b class="price ${i === 0 ? "good" : ""}">${s.price != null ? `${vpFmt(s.price, lang, 3)} €/L` : "—"}</b>${vpDirLink(ctx, s.lat, s.lon)}</div>`;
+      return `<div class="item station ${i === 0 ? "best" : ""}">${logo}<span class="txt"><b>${vpEsc(s.name)}</b><span class="sub ${s.open && !s.open.open ? "m" : ""}">${vpEsc(sub)}</span></span>${vpSpark(ctx.history[sensor])}<b class="price ${i === 0 ? "good" : ""}">${s.price != null ? vpEsc(vpUnitPrice(s, lang)) : "—"}</b>${vpDirLink(ctx, s.lat, s.lon)}</div>`;
     })
     .join("");
   const foot = [
@@ -249,11 +249,11 @@ const vpTotemCard = (ctx, data) => {
     .map((r) => {
       const s = r.station;
       const sub = s ? [s.name, vpOpenText(ctx, s), s.distance != null ? `${vpFmt(s.distance, lang, 1)} km` : s.where].filter(Boolean).join(" · ") : t("out_of_stock");
-      return `<div class="item"><span class="dot" style="background:${vpEsc(VP_FUEL_COLORS[r.key] || "#8a96a3")}"></span><span class="txt"><b>${vpEsc(r.name)}</b><span class="sub">${vpEsc(sub)}</span></span>${s ? vpDirLink(ctx, s.lat, s.lon) : ""}</div>`;
+      return `<div class="item"><span class="dot" style="background:${vpEsc(r.color || VP_FUEL_COLORS[r.key] || "#8a96a3")}"></span><span class="txt"><b>${vpEsc(r.name)}</b><span class="sub">${vpEsc(sub)}</span></span>${s ? vpDirLink(ctx, s.lat, s.lon) : ""}</div>`;
     })
     .join("");
   return `<div class="c"><div class="h"><b>${vpEsc(t("cheapest_now"))}</b></div><div class="totemrow">${vpTotemSvg(
-    rows.map((r) => ({ key: r.key, name: r.name, price: r.station?.price ?? null })),
+    rows.map((r) => ({ ...r, price: r.station?.price ?? null })),
     lang,
     t("totem_head"),
   )}<div class="list">${lines}</div></div></div>`;
@@ -327,11 +327,12 @@ export const vpFuelTab = (ctx) => {
       // The car's own fuel (from Vehicle Consumption), not the one picked above
       const carFuel = vpCarFuel(hass, v, data);
       const sells = carFuel ? vpStationsFor(data, carFuel.key, ctx.now).filter((s) => s.available && s.price != null) : [];
-      const cheapest = sells[0]?.price ?? legacy[0]?.price ?? null;
+      const cheapest = sells[0]?.price ?? (data.fuels.length ? null : legacy[0]?.price) ?? null;
+      const cost = litres != null && cheapest != null ? vpFillCost(ctx, litres * cheapest, sells[0]?.currency) : null;
       const nearest = sells.filter((s) => s.open?.open !== false && s.distance != null).sort((a, b) => a.distance - b.distance)[0];
       return `<div class="c"><div class="h"><b>${vpEsc(v.name)}</b><span class="${low ? "warn" : ""}">${range != null ? `${vpFmt(range, lang)} km` : ""}</span></div>
         ${vpKept(ctx, v, "level", level?.kind) ? vpBar(level?.pct ?? 0, !level ? "transparent" : level.pct < 20 ? "var(--vp-warn)" : "var(--vp-accent)", "thick") : ""}
-        ${vpKept(ctx, v, "litres", litres) != null ? `<div class="t r"><span>${vpEsc(t("fill_up", { v: litres != null ? `${vpFmt(litres, lang)} L` : "—" }))}</span><b>${litres != null && cheapest != null ? `≈ ${vpEsc(vpMoney(ctx, litres * cheapest, 0))}` : "—"}</b></div>` : ""}
+        ${vpKept(ctx, v, "litres", litres) != null ? `<div class="t r"><span>${vpEsc(t("fill_up", { v: litres != null ? `${vpFmt(litres, lang)} L` : "—" }))}</span><b>${cost != null ? `≈ ${vpEsc(cost)}` : "—"}</b></div>` : ""}
         ${low && nearest ? `<div class="t r"><span>${vpEsc(t("nearest_open"))}</span><b>${vpEsc(nearest.name)} · ${vpFmt(nearest.distance, lang, 1)} km</b></div>` : ""}</div>`;
     })
     .join("");

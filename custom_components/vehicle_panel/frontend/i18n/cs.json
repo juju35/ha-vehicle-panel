@@ -39,7 +39,7 @@
   "no_consumption": "Žádné údaje o spotřebě tohoto vozidla: přidejte integraci Vehicle Consumption a vyberte její zařízení v Nastavení.",
   "cheapest_fuel": "Nejlevnější palivo",
   "stations": "Čerpací stanice: {n}",
-  "no_fuel": "Žádné ceny paliv: vyberte stanice integrace Carburants France v možnostech integrace, nebo přidejte Tankerkönig (Německo) do Home Assistant.",
+  "no_fuel": "Žádné ceny paliv: vyberte stanice integrace Carburants France v možnostech integrace, nebo přidejte Tankerkönig (Německo) nebo Fuel Compare do Home Assistant.",
   "maintenance_title": "Údržba",
   "no_maintenance": "Žádná entita údržby: vyberte entity integrace Maintenance v možnostech integrace.",
   "tyre_fl": "Přední levá",

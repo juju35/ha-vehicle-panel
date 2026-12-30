@@ -39,7 +39,7 @@
   "no_consumption": "Keine Verbrauchswerte für dieses Fahrzeug: Fügen Sie die Integration Vehicle Consumption hinzu und wählen Sie ihr Gerät in den Einstellungen.",
   "cheapest_fuel": "Günstigster Kraftstoff",
   "stations": "Tankstellen: {n}",
-  "no_fuel": "Keine Kraftstoffpreise: Wählen Sie die Tankstellen der Integration Carburants France in den Optionen der Integration, oder fügen Sie Tankerkönig (Deutschland) zu Home Assistant hinzu.",
+  "no_fuel": "Keine Kraftstoffpreise: Wählen Sie die Tankstellen der Integration Carburants France in den Optionen der Integration, oder fügen Sie Tankerkönig (Deutschland) oder Fuel Compare zu Home Assistant hinzu.",
   "maintenance_title": "Wartung",
   "no_maintenance": "Keine Wartungsentität: Wählen Sie die der Integration Maintenance in den Optionen der Integration.",
   "tyre_fl": "Vorne links",

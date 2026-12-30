@@ -39,7 +39,7 @@
   "no_consumption": "No hay datos de consumo de este vehículo: añada la integración Vehicle Consumption y elija su dispositivo en Ajustes.",
   "cheapest_fuel": "Combustible más barato",
   "stations": "Estaciones: {n}",
-  "no_fuel": "No hay precios del combustible: elija las estaciones de la integración Carburants France en las opciones de la integración, o añada Tankerkönig (Alemania) a Home Assistant.",
+  "no_fuel": "No hay precios del combustible: elija las estaciones de la integración Carburants France en las opciones de la integración, o añada Tankerkönig (Alemania) o Fuel Compare a Home Assistant.",
   "maintenance_title": "Mantenimiento",
   "no_maintenance": "No hay entidades de mantenimiento: elija las de la integración Maintenance en las opciones de la integración.",
   "tyre_fl": "Delantero izquierdo",

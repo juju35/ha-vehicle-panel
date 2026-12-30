@@ -39,7 +39,7 @@
   "no_consumption": "Nincs fogyasztási adat ehhez a járműhöz: adja hozzá a Vehicle Consumption integrációt, és válassza ki az eszközét a Beállításokban.",
   "cheapest_fuel": "Legolcsóbb üzemanyag",
   "stations": "Benzinkutak: {n}",
-  "no_fuel": "Nincsenek üzemanyagárak: válassza ki a Carburants France integráció kútjait az integráció beállításaiban, vagy adja hozzá a Tankerkönig (Németország) integrációt a Home Assistanthoz.",
+  "no_fuel": "Nincsenek üzemanyagárak: válassza ki a Carburants France integráció kútjait az integráció beállításaiban, vagy adja hozzá a Tankerkönig (Németország) vagy a Fuel Compare integrációt a Home Assistanthoz.",
   "maintenance_title": "Karbantartás",
   "no_maintenance": "Nincs karbantartási entitás: válassza ki a Maintenance integráció entitásait az integráció beállításaiban.",
   "tyre_fl": "Bal első",

@@ -4,7 +4,7 @@
 // out of stock on demand, zoom and full screen. The base maps, home and full screen are those of the cars' map.
 import { VpCarMap, vpFillHtml } from "./atlas.js";
 import { vpEsc } from "./core.js";
-import { vpStationSources, vpTankerkoenigSources } from "./discovery.js";
+import { vpFuelCompareSources, vpStationSources, vpTankerkoenigSources } from "./discovery.js";
 import { vpFuelData } from "./rich.js";
 import { vpFailedLogos, vpLowest, vpOnMap, vpStationPin, vpStationPopup } from "./stations.js";
 
@@ -290,8 +290,7 @@ export class VpStationsMap extends VpCarMap {
     const near = this._near();
     // The searches are asked to Carburants France
     const search = Boolean(vpStationSources(hass).length || hass.config?.components?.includes("carburants_france"));
-    this.searchbar.hidden = !search;
-    this.locate.hidden = !search;
+    for (const el of [this.searchbar, this.locate]) if (el.hidden === search) el.hidden = !search;
     const label = (el, text) => {
       if (el.title === text) return;
       el.title = text;
@@ -313,7 +312,7 @@ export class VpStationsMap extends VpCarMap {
     this._labels();
     // Home Assistant updates many times a second: drawn again when the stations or their looks changed, and every
     // minute for the opening hours
-    const seen = [results, this.all, ctx.mapFuel, ctx.lang, t("sm_title"), Math.floor(ctx.now / 60000), hass.states["zone.home"], ...[...vpStationSources(hass), ...vpTankerkoenigSources(hass)].map((id) => hass.states[id])];
+    const seen = [results, this.all, ctx.mapFuel, ctx.lang, t("sm_title"), Math.floor(ctx.now / 60000), hass.states["zone.home"], ...[...vpStationSources(hass), ...vpTankerkoenigSources(hass), ...vpFuelCompareSources(hass)].map((id) => hass.states[id])];
     if (this.fitted && this.seen?.length === seen.length && seen.every((x, i) => x === this.seen[i])) return;
     this.seen = seen;
     const { L, map } = this;
