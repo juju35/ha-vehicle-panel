@@ -33,6 +33,8 @@ VEHICLE_SELECTOR = selector.DeviceSelector(
         entity=[
             selector.EntityFilterSelectorConfig(domain="device_tracker"),
             *(selector.EntityFilterSelectorConfig(integration=car, domain="sensor") for car in CAR_DOMAINS),
+            # The cars of OnStar2MQTT, told from the other MQTT devices by their picture (their tracker has no device)
+            selector.EntityFilterSelectorConfig(integration="mqtt", domain="image"),
         ],
     )
 )

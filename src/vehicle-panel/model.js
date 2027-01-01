@@ -100,17 +100,22 @@ export const vpWhere = (hass, v) => {
   return { home: false, zone: zone?.attributes?.friendly_name || s.state };
 };
 
-/** The tyres: each pressure in bar with its position, and whether one is low (vehicle threshold, default 1.9 bar). */
+/**
+ * The tyres: each pressure in bar with its position, and whether it is low: the car says so (OnStar2MQTT: YELLOW or RED), or
+ * it is under the vehicle's threshold (default 1.9 bar).
+ */
 export const vpTyres = (hass, v) => {
   const list = v.tyres
     .map((t) => {
       const s = hass.states?.[t.id];
       const n = vpNum(s);
-      return { ...t, bar: n == null ? null : n * (VP_BAR[String(s.attributes?.unit_of_measurement || "bar").toLowerCase()] || 1) };
+      const bar = n == null ? null : n * (VP_BAR[String(s.attributes?.unit_of_measurement || "bar").toLowerCase()] || 1);
+      const said = /^(yellow|amber|orange|red)$/i.test(s?.attributes?.status_color || s?.attributes?.message || "");
+      return { ...t, bar, low: said || bar < (v.cfg?.tyre_limit ?? 1.9) };
     })
     .filter((t) => t.bar != null);
   if (!list.length) return null;
-  return { list, low: list.some((t) => t.bar < (v.cfg?.tyre_limit ?? 1.9)) };
+  return { list, low: list.some((t) => t.low) };
 };
 
 const VP_DAY = 86400000;

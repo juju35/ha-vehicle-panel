@@ -1699,3 +1699,35 @@ test("charge limit: found by its key, its ID or the settings, in % only, and onl
   const named = limitOf("target_soc", "number.x", {}, "80", { name: '"><i>' });
   assert.doesNotMatch(lib.vpLimitBar(ctx(named.h), named.v, 60, "red"), /"><i>/);
 });
+
+test("a car of OnStar2MQTT: its entities by their names, its tracker without a device, and the tyre it reports", () => {
+  const P = "2016_gmc_terrain";
+  const e = {};
+  const s = {};
+  const put = (id, state, attributes = {}, device_id = "gm") => {
+    e[id] = { entity_id: id, platform: "mqtt", ...(device_id ? { device_id } : {}) };
+    s[id] = { entity_id: id, state: String(state), attributes };
+  };
+  put(`sensor.${P}_ev_trip_odometer`, 3);
+  put(`sensor.${P}_odo_read`, 32150, { device_class: "distance", unit_of_measurement: "km" });
+  put(`sensor.${P}_fuel_level_status`, "GOOD");
+  put(`sensor.${P}_fuel_level`, 70, { unit_of_measurement: "%" });
+  put(`sensor.${P}_fuel_range`, 485, { device_class: "distance", unit_of_measurement: "km" });
+  for (const [at, psi, color] of [["left_front", 35, "GREEN"], ["right_front", 35, "GREEN"], ["left_rear", 33, "YELLOW"], ["right_rear", 35, "GREEN"]]) {
+    put(`sensor.${P}_${at}_tire_pressure_in_psi`, psi, { unit_of_measurement: "psi", status_color: color });
+    put(`sensor.${P}_${at}_tire_pressure`, Math.round(psi * 6.89476), { unit_of_measurement: "kPa", status_color: color });
+    put(`sensor.${P}_${at}_tire_pressure_status`, "TPM_STATUS_NOMINAL");
+  }
+  put(`button.${P}_command_lockdoor`, "unknown");
+  put(`button.${P}_command_getwarrantyinfo`, "unknown");
+  put(`device_tracker.${P}`, "home", { latitude: 1, longitude: 2 }, null);
+  const gm = { id: "gm", name: "2016 GMC Terrain", model: "2016 Terrain", manufacturer: "GMC" };
+  const h = { states: s, entities: e, devices: { gm }, language: "en" };
+  const v = lib.vpVehicle(h, { device_id: "gm" });
+  assert.deepEqual([v.ent.mileage, v.ent.fuel_level, v.ent.fuel_range, v.ent.location], [`sensor.${P}_odo_read`, `sensor.${P}_fuel_level`, `sensor.${P}_fuel_range`, `device_tracker.${P}`]);
+  assert.deepEqual(v.tyres.map((t) => [t.pos, /psi/.test(t.id)]), [[0, false], [1, false], [2, false], [3, false]]);
+  assert.deepEqual(v.buttons, [`button.${P}_command_lockdoor`]);
+  // 2.3 bar, above the threshold: the car says it is low all the same
+  const low = lib.vpChecks(h, [v], {}, NOW).find((c) => c.kind === "tyre");
+  assert.equal(low?.tyre.key, "tyre_rl");
+});

@@ -21,6 +21,8 @@
   <img src="https://raw.githubusercontent.com/juju35/ha-vehicle-panel/main/images/logos/audi.png" alt="Audi" width="48">&nbsp;
   <img src="https://raw.githubusercontent.com/juju35/ha-vehicle-panel/main/images/logos/bentley.png" alt="Bentley" width="48">&nbsp;
   <img src="https://raw.githubusercontent.com/juju35/ha-vehicle-panel/main/images/logos/bmw.png" alt="BMW" width="48">&nbsp;
+  <img src="https://raw.githubusercontent.com/juju35/ha-vehicle-panel/main/images/logos/cadillac.png" alt="Cadillac" width="48">&nbsp;
+  <img src="https://raw.githubusercontent.com/juju35/ha-vehicle-panel/main/images/logos/chevrolet.png" alt="Chevrolet" width="48">&nbsp;
   <img src="https://raw.githubusercontent.com/juju35/ha-vehicle-panel/main/images/logos/chrysler.png" alt="Chrysler" width="48">&nbsp;
   <img src="https://raw.githubusercontent.com/juju35/ha-vehicle-panel/main/images/logos/citroen.png" alt="Citroën" width="48">&nbsp;
   <img src="https://raw.githubusercontent.com/juju35/ha-vehicle-panel/main/images/logos/cupra.png" alt="CUPRA" width="48">&nbsp;
@@ -100,6 +102,7 @@ The panel picks each vehicle's entities by their translation keys (and entity ID
 | <img src="https://raw.githubusercontent.com/juju35/ha-vehicle-panel/main/images/uconnect.png" alt="" width="16"> [Uconnect](https://github.com/hass-uconnect/hass-uconnect) | Fiat, Jeep, Alfa Romeo, Ram, Chrysler, Dodge | ✅ |
 | <img src="https://raw.githubusercontent.com/juju35/ha-vehicle-panel/main/images/brands/polestar.svg" alt="" width="16"> [Polestar](https://github.com/leeyuentuen/polestar_api), <img src="https://raw.githubusercontent.com/juju35/ha-vehicle-panel/main/images/fordpass.png" alt="" width="16"> [FordPass](https://github.com/itchannel/fordpass-ha) | Polestar, Ford | — |
 | <img src="https://raw.githubusercontent.com/juju35/ha-vehicle-panel/main/images/logos/bmw.png" alt="" width="16"> [BavarianData](https://github.com/JustChr/BavarianData) | BMW, MINI | ✅ |
+| <img src="https://raw.githubusercontent.com/juju35/ha-vehicle-panel/main/images/logos/onstar.png" alt="" width="16"> [OnStar2MQTT](https://github.com/BigThunderSR/onstar2mqtt) (over the built-in MQTT integration) | GMC, Chevrolet, Buick, Cadillac | ✅ |
 | Any other integration | Any car with a `device_tracker` and sensors | A car of the [catalogue](#catalogue) or your own picture (Settings tab) |
 
 A vehicle of these integrations (Tesla's apart) can be picked even when it gives no location (a SEAT, CUPRA or Volkswagen read by VW Group Connect through the EU Data Act portal only, say): its Map tab is then hidden.
