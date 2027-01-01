@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.13.0 - 2027-01-01
+
+### Features
+- **Charging**: the charge limit of a car (target SOC) is a slider on its battery bar, when its integration has a `number` entity for it: found by itself (MG / SAIC, BMW, Renault, Škoda, Tesla, Kia / Hyundai…) or chosen in the settings, asked before it is sent (#77)
+
 ## 2.12.0 - 2026-12-30
 
 ### Features

@@ -2,6 +2,7 @@ import { vpEsc, vpFmt, vpNum, vpName, vpState, vpRelative } from "./core.js";
 import { vpIsCharging, vpLevel, vpRanges } from "./model.js";
 import { vpBar, vpTripRow } from "./views.js";
 import { vpMini, vpSeg, vpChargingCard } from "./tabs.js";
+import { vpLimitBar } from "./limit.js";
 import { vpByCharger, vpChargersView } from "./chargers.js";
 import { vpVehiclePicture } from "./catalogue.js";
 import { evScene, gaScene, gaDoor, evStateOf } from "./equipment.js";
@@ -35,7 +36,9 @@ export const vpGauges = (ctx, v) => {
       const bar = vpKept(ctx, v, `${key} %`, value) != null;
       if (!bar && vpKept(ctx, v, `${key} km`, km) == null) return "";
       const label = [value == null ? "" : vpFmt(value, lang) + " %", km == null ? "" : vpFmt(km, lang) + " km"].filter(Boolean).join(" · ") || "—";
-      return `<div class="meter"><div class="h"><span>${vpEsc(t(key))}</span><b>${vpEsc(label)}</b></div>${bar ? vpBar(value ?? 0, value == null ? "transparent" : value < 20 ? "var(--vp-warn)" : key === "battery" ? "#23ab83" : "var(--vp-accent)") : ""}</div>`;
+      const color = value < 20 ? "var(--vp-warn)" : key === "battery" ? "#23ab83" : "var(--vp-accent)";
+      const draw = (x) => (key === "battery" ? vpLimitBar(ctx, v, x, color) : vpBar(x ?? 0, x == null ? "transparent" : color));
+      return `<div class="meter"><div class="h"><span>${vpEsc(t(key))}</span><b>${vpEsc(label)}</b></div>${bar ? draw(value) : ""}</div>`;
     })
     .join("");
 };

@@ -1,7 +1,7 @@
 """Constants for the Vehicle Panel integration."""
 
 DOMAIN = "vehicle_panel"
-VERSION = "2.12.0"
+VERSION = "2.13.0"
 
 # Files served by the integration, and the sidebar panel (its own path, not /vehicle_panel,
 # so the frontend's panel route never shadows the files)
@@ -111,6 +111,7 @@ VEHICLE_KEYS = {
     "ent_total_range": str,
     "ent_location": str,
     "ent_plugged_in": str,
+    "ent_charge_limit": str,
     "ent_lock": str,
     "tyre_limit": float,
     "co_limit": float,

@@ -2,7 +2,7 @@
 // The panel's English strings (the other languages are frontend/i18n/<lang>.json, loaded on demand), its
 // colours, and the helpers every tab uses: escaping, numbers, dates, the language.
 
-export const VEHICLE_PANEL_VERSION = "2.12.0";
+export const VEHICLE_PANEL_VERSION = "2.13.0";
 
 // Languages with a file in frontend/i18n/ (English is built in)
 export const VP_LANGS = ["en", "fr", "de", "es", "it", "nl", "pt", "pl", "sr", "sr-Latn", "ro", "da", "sv", "bg", "ru", "uk", "hu", "sk", "cs", "sl", "lv", "el"];
@@ -268,6 +268,11 @@ export const VP_EN = {
   f_odometer: "Mileage (km)",
   f_interval: "Interval (km)",
   need_amount: "Enter the quantity.",
+  charge_limit: "Charge limit",
+  limit_range: "{a} to {b} %",
+  limit_set: "Set",
+  limit_sent: "Sent to the car",
+  ask_limit: "Charge limit: {a} % → {b} %?",
   action_failed: "That did not work: check the integration.",
   s_plate: "Plate",
   s_plate_department: "Department on the plate",

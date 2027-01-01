@@ -8,7 +8,7 @@ import { evScene, evStateOf } from "./equipment.js";
 import { vpAnimate, vpEVLabel, vpEVState, vpExtras, vpIsEV, vpChargerButtons } from "./features.js";
 import { vpChargeTime, vpIsCharging, vpLevel, vpRanges, vpWhere } from "./model.js";
 import { vpChargerParts, vpMini } from "./tabs.js";
-import { vpBar } from "./views.js";
+import { vpLimitBar } from "./limit.js";
 
 /** The chargers, in the order of the settings, then those only chosen for a car: { id, name, ents, listed, missing }. */
 export const vpChargers = (hass, settings, vehicles) => {
@@ -106,7 +106,7 @@ const vpChargerCard = (ctx, row, i) => {
   let who = "";
   if (car) {
     const { pct, figures, time } = vpCarCharge(ctx, car);
-    who = `<div class="plugged"><div class="r"><span><b>${vpEsc(car.name)}</b>${time ? ` <span class="m">· ${vpEsc(time)}</span>` : ""}</span><b>${vpEsc(figures)}</b></div>${pct != null ? vpBar(pct, "var(--vp-ok)") : ""}</div>`;
+    who = `<div class="plugged"><div class="r"><span><b>${vpEsc(car.name)}</b>${time ? ` <span class="m">· ${vpEsc(time)}</span>` : ""}</span><b>${vpEsc(figures)}</b></div>${pct != null ? vpLimitBar(ctx, car, pct, "var(--vp-ok)") : ""}</div>`;
   } else who = `<div class="note">${vpEsc(t(c.missing ? "s_unknown" : row.unknown ? "charger_unknown_car" : state === "offline" ? "s_unknown" : "charger_no_car"))}</div>`;
   const power = vpChargerPower(hass, c.ents);
   const { minis, ctrls } = vpChargerParts(ctx, c.ents.filter((id) => id !== power), c.device, power ? [vpMini(t("power"), vpEsc(vpState(hass, power)))] : []);

@@ -17,6 +17,7 @@ import "./tabs.js";
 import "./fold-css.js";
 import "./fold.js";
 import "./phone.js";
+import "./limit.js";
 import "./equipment.js";
 import "./features.js";
 import "./chargers.js";
@@ -42,6 +43,7 @@ export { vpLowest, vpOnMap, vpOpeningText, vpPinFuel, vpStationLogo, vpStationPi
 export { VpStationsMap } from "./stations-map.js";
 export { vpTotemSvg } from "./totem.js";
 export { vpPhone } from "./phone.js";
+export { vpChargeLimit, vpLimitBar } from "./limit.js";
 export { vpByCharger, vpChargers, vpPlugs } from "./chargers.js";
 export { vpHoldScroll, vpReleaseScroll } from "./hold-scroll.js";
 export { VehiclePanel } from "./panel.js";

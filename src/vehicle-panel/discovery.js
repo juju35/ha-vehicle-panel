@@ -70,6 +70,12 @@ export const VP_ROLES = {
     // Another duration of the car (its last trip's, say) is no charging time
     test: (s, e) => s?.attributes?.device_class === "duration" && /charg/.test(`${e.translation_key || ""} ${e.entity_id}`),
   },
+  // The level the charge stops at: MG / SAIC and BMW, Renault, Škoda, Tesla, Kia / Hyundai (on a home charger)
+  charge_limit: {
+    domain: "number",
+    keys: ["target_soc", "charge_limit_target", "charge_limit", "charge_state_charge_limit_soc", "ev_charge_limits_ac"],
+    id: /(target_soc|soc_cible|ziel_soc|charge_limit|charge_limit_soc|target_state_of_charge|limite_de_charge|ladelimit)$/,
+  },
   charge_power: { domain: "sensor", keys: ["charging_power", "charge_state_charger_power", "charging_power_kw", "vehicle_powertrain_electric_battery_charging_power"], id: /(charging_power|puissance_de_charge)$/, test: vpDc("power") },
 };
 
@@ -86,6 +92,7 @@ export const VP_PICKED = {
   total_range: { label: "s_ent_total_range", domains: ["sensor"], test: vpDc("distance") },
   location: { label: "location", domains: ["device_tracker"], test: () => true },
   plugged_in: { label: "s_ent_plugged_in", domains: ["binary_sensor"], test: vpDc("plug") },
+  charge_limit: { label: "charge_limit", domains: ["number"], test: (s) => s?.attributes?.unit_of_measurement === "%" },
   lock: { label: "s_ent_lock", domains: ["lock", "binary_sensor"], test: (s) => s?.entity_id?.startsWith("lock.") || vpDc("lock")(s) },
 };
 
