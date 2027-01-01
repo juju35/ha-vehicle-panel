@@ -108,10 +108,10 @@ export const vpPickable = (hass, v, role) => {
 
 export const VP_TYRES = ["front_left_pressure", "front_right_pressure", "rear_left_pressure", "rear_right_pressure"];
 export const VP_TYRE_IDS = [
-  /front_left|avant_gauche|row1_wheel_left/,
-  /front_right|avant_droit|row1_wheel_right/,
-  /rear_left|arriere_gauche|row2_wheel_left/,
-  /rear_right|arriere_droit|row2_wheel_right/,
+  /front_left|left_front|avant_gauche|row1_wheel_left/,
+  /front_right|right_front|avant_droit|row1_wheel_right/,
+  /rear_left|left_rear|arriere_gauche|row2_wheel_left/,
+  /rear_right|right_rear|arriere_droit|row2_wheel_right/,
 ];
 // Bar per unit of the pressure units Home Assistant converts to
 export const VP_BAR = { pa: 1e-5, hpa: 1e-3, kpa: 0.01, cbar: 0.01, mbar: 1e-3, bar: 1, psi: 0.0689476 };
@@ -232,6 +232,66 @@ export const vpDataPlan = (hass, deviceId) => {
   };
 };
 
+// ── OnStar2MQTT: the cars of General Motors, over MQTT ──
+// The same in ha-vehicle-card (entity-discovery.js, prefix rn) and ha-vehicle-panel (discovery.js, prefix vp).
+// No translation keys there: the car is told by its device (the maker, and "2016 Terrain" as a model), its entities by
+// the end of their entity ID, always made from English names.
+const VP_ONSTAR_MAKERS = ["buick", "cadillac", "chevrolet", "gmc", "holden", "hummer"];
+const VP_ONSTAR_IDS = {
+  mileage: /_(odo_read|odometer)(_mi)?$/,
+  fuel_range: /_(fuel|gas)_range(_mi)?$/,
+  fuel_quantity: /_fuel_(remaining|amount|level_in_(lit|gal))(_gal)?$/,
+  fuel_level: /_fuel_level$/,
+  battery_level: /_(charge_state|ev_battery_level)$/,
+  battery_range: /_ev_range(_mi)?$/,
+  outside_temperature: /_ambient_air_temperature(_f)?$/,
+};
+export const VP_ONSTAR_TYRE = /(_(left|right)_(front|rear)_tire_pressure|_tire_pressure_(left|right)_(front|rear))(_in)?(_psi)?$/;
+// Commands that only fetch a document, or that need a value: no buttons unless they are asked for.
+export const VP_ONSTAR_HIDDEN = /_command_(dumpdiagnostics|getvehicledetails|getonstarplan|getevchargingmetrics|refreshevchargingmetrics|getvehiclerecallinfo|getwarrantyinfo|setchargeleveltarget)$/;
+
+const vpSlug = (v) => String(v || "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+
+// The sensors of the last poll and of the commands: a device of its own, named after the car"s.
+const VP_ONSTAR_STATUS = " Command Status Monitor Sensors";
+
+/** A car of OnStar2MQTT, among the devices of MQTT. */
+export const vpIsOnstar = (hass, deviceId) => {
+  const d = hass?.devices?.[deviceId];
+  if (!d || !VP_ONSTAR_MAKERS.includes(String(d.manufacturer || "").toLowerCase()) || !/^\d{4} ./.test(d.model || "") || String(d.name || "").endsWith(VP_ONSTAR_STATUS)) return false;
+  return vpDeviceEntities(hass, deviceId).some((e) => e.platform === "mqtt" && e.entity_id.startsWith("sensor."));
+};
+
+/** What OnStar2MQTT leaves out of the car"s device: its tracker (no device at all), and its last poll (another device). */
+export const vpOnstarOutside = (hass, deviceId) => {
+  const name = hass.devices?.[deviceId]?.name;
+  const out = {};
+  if (!name) return out;
+  const tracker = new RegExp(`^device_tracker\\.${vpSlug(name)}(_\\d+)?$`);
+  for (const e of vpOfPlatform(hass, "mqtt")) {
+    if (!e.device_id && tracker.test(e.entity_id)) out.location = e.entity_id;
+    else if (e.device_id === deviceId || (e.device_id && hass.devices[e.device_id]?.name === name + VP_ONSTAR_STATUS)) {
+    }
+  }
+  return out;
+};
+
+/** The sensor of a role of an OnStar2MQTT car (not the odometers of its trips nor of its charges), if it has one. */
+export const vpOnstarRole = (list, role) =>
+  list.find((e) => e.entity_id.startsWith("sensor.") && VP_ONSTAR_IDS[role].test(e.entity_id) && !/_ev_(trip|charging)_odometer$/.test(e.entity_id))?.entity_id;
+
+/** Its four tyres, once each: the same pressure is told in kPa and in psi. */
+export const vpOnstarTyres = (list) => {
+  const at = new Map();
+  const psi = (e) => Number(/_psi$/.test(e.entity_id));
+  for (const e of list.filter((x) => x.entity_id.startsWith("sensor.") && VP_ONSTAR_TYRE.test(x.entity_id)).sort((a, b) => psi(a) - psi(b))) {
+    const pos = vpTyrePos(e, e.entity_id);
+    if (!at.has(pos)) at.set(pos, e.entity_id);
+  }
+  return [...at.values()];
+};
+
+
 /** Everything the panel shows of a vehicle, from its settings (device id, optional devices and name). */
 export const vpVehicle = (hass, cfg) => {
   const id = cfg?.device_id;
@@ -239,7 +299,10 @@ export const vpVehicle = (hass, cfg) => {
   if (!device) return { id, missing: true, cfg: cfg || {} };
   const list = vpDeviceEntities(hass, id);
   const ent = {};
-  for (const [role, m] of Object.entries(VP_ROLES)) ent[role] = vpFindRole(hass, list, m);
+  const onstar = vpIsOnstar(hass, id);
+  for (const [role, m] of Object.entries(VP_ROLES)) ent[role] = onstar && VP_ONSTAR_IDS[role] ? vpOnstarRole(list, role) : vpFindRole(hass, list, m);
+  // Its tracker belongs to no device
+  if (onstar) Object.assign(ent, vpOnstarOutside(hass, id));
   for (const role of Object.keys(VP_PICKED)) {
     const picked = cfg[`ent_${role}`];
     if (!picked || !hass.states?.[picked]) continue;
@@ -251,13 +314,14 @@ export const vpVehicle = (hass, cfg) => {
     // The fuel range is then what the battery leaves of the total, unless it is picked too
     if (role === "total_range" && !hass.states[cfg.ent_fuel_range]) ent.fuel_range = undefined;
   }
+  const onstarTyres = onstar ? vpOnstarTyres(list) : null;
   const tyres = list
-    .filter((e) => e.entity_id.startsWith("sensor.") && (VP_TYRES.includes(e.translation_key) || hass.states?.[e.entity_id]?.attributes?.device_class === "pressure"))
+    .filter((e) => (onstarTyres ? onstarTyres.includes(e.entity_id) : e.entity_id.startsWith("sensor.") && (VP_TYRES.includes(e.translation_key) || hass.states?.[e.entity_id]?.attributes?.device_class === "pressure")))
     // The pressures advised (BMW) are not measured
     .filter((e) => !/target/.test(e.translation_key || ""))
     .map((e) => ({ id: e.entity_id, pos: vpTyrePos(e, e.entity_id) }))
     .sort((a, b) => (a.pos < 0 ? 9 : a.pos) - (b.pos < 0 ? 9 : b.pos));
-  const buttons = list.filter((e) => e.entity_id.startsWith("button.") && !e.disabled_by).map((e) => e.entity_id);
+  const buttons = list.filter((e) => e.entity_id.startsWith("button.") && !e.disabled_by && !(onstar && VP_ONSTAR_HIDDEN.test(e.entity_id))).map((e) => e.entity_id);
   const consumptionDevice = cfg.consumption_device || vpMatchDevice(hass, "vehicle_consumption", device);
   const dataDevice = cfg.data_device || vpMatchDevice(hass, "orange_internet_on_the_move", device);
   const picture = cfg.picture_entity || vpPictureEntity(hass, id);

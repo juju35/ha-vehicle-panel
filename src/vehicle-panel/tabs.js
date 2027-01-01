@@ -347,9 +347,9 @@ const vpTyresCard = (ctx, v) => {
   const at = (pos) => ty.list.find((x) => x.pos === pos);
   const cell = (pos) => {
     const x = at(pos);
-    return x ? `<div class="t r ${x.bar < (v.cfg?.tyre_limit ?? 1.9) ? "low" : ""}"><span>${vpEsc(t(VP_TYRE_KEYS[pos]))}</span><b>${vpFmt(x.bar, lang, 1)} bar</b></div>` : "<div></div>";
+    return x ? `<div class="t r ${x.low ? "low" : ""}"><span>${vpEsc(t(VP_TYRE_KEYS[pos]))}</span><b>${vpFmt(x.bar, lang, 1)} bar</b></div>` : "<div></div>";
   };
-  const lows = ty.list.filter((x) => x.bar < (v.cfg?.tyre_limit ?? 1.9));
+  const lows = ty.list.filter((x) => x.low);
   const tag = lows.length === 1 && lows[0].pos >= 0 ? t("tyre_pos_low", { tyre: t(VP_TYRE_KEYS[lows[0].pos]) }) : t(ty.low ? "tyres_check" : "tyres_ok");
   const other = ty.list.filter((x) => x.pos < 0);
   return `<div class="c"><div class="h"><b>${vpEsc(t("tyres_title", { name: v.name }))}</b><span class="tag ${ty.low ? "warn" : "ok"}">${vpEsc(tag)}</span></div>

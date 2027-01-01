@@ -58,7 +58,9 @@ export const vpFillCost = (ctx, n, currency = "€") => (currency === "€" ? vp
 /** The label of a vehicle's button: its friendly name without the device's name in front. */
 const vpButtonLabel = (ctx, v, id) => {
   const d = ctx.hass.devices?.[v.id];
-  return vpName(ctx.hass, id, d?.name_by_user || d?.name).replace(/^./, (c) => c.toUpperCase());
+  // OnStar2MQTT: "Command LockDoor" is "Lock Door"
+  const name = vpName(ctx.hass, id, d?.name_by_user || d?.name).replace(/^Command ([A-Z]\w+)$/, (_, c) => c.replace(/([a-z])([A-Z])/g, "$1 $2"));
+  return name.replace(/^./, (c) => c.toUpperCase());
 };
 
 /** A tile's status chips: lock, place and last update, driving, outside temperature, doors, charging. */

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.14.0 - 2027-01-02
+
+### Features
+- **GMC, Chevrolet, Buick and Cadillac** with [OnStar2MQTT](https://github.com/BigThunderSR/onstar2mqtt): the car can be picked, with its fuel, range, mileage, location, picture, tyres and buttons; a tyre the car itself reports is shown as one to check, whatever the threshold (juju35/ha-vehicle-card#156)
+
 ## 2.13.0 - 2027-01-01
 
 ### Features
