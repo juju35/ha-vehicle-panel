@@ -111,6 +111,7 @@ VEHICLE_KEYS = {
     "ent_total_range": str,
     "ent_location": str,
     "ent_plugged_in": str,
+    "ent_charge_limit": str,
     "ent_lock": str,
     "tyre_limit": float,
     "co_limit": float,

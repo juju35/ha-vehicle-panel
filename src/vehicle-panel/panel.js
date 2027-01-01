@@ -363,6 +363,7 @@ export class VehiclePanel extends HTMLElement {
       now: Date.now(),
       uid: this._uid,
       pressed: this._pressed,
+      limit: this._limit,
       saveState: this._saveState,
       settingsOf: this._settingsOf,
       stats: this._stats || {},
@@ -404,6 +405,8 @@ export class VehiclePanel extends HTMLElement {
     this._unsub?.then((unsub) => unsub()).catch(() => {});
     this._unsub = null;
     clearTimeout(this._holdTimer);
+    clearTimeout(this._limitTimer);
+    this._limit = null;
     this._map?.remove();
     this._map = null;
     this._stationsMap?.remove();
@@ -626,6 +629,8 @@ export class VehiclePanel extends HTMLElement {
       return this._open({text:t("s_history")+" · "+v.name+" ?",run:call("vehicle_consumption","import_history",{config_entry_id:card.entry_id,days:365})});
     }
     if (act === "charger-remove") return this._editChargers(this._chargerList().filter((c) => c.device_id !== id));
+    if (act === "limit-cancel") return this._set("_limit", null);
+    if (act === "limit-set") return this._setLimit();
     if (act === "cancel") return this._close();
     if (act === "ok") return this._confirm();
     if (act === "press") return this._open({ text: t("ask_press", { name: label, car: v?.name || el.dataset.of || "" }), run: () => this._press(id) });
@@ -749,6 +754,36 @@ export class VehiclePanel extends HTMLElement {
     this._editChargers(next, draw);
   }
 
+  /** The slider of a charge limit: its value follows the finger, and is asked once let go. */
+  _onLimit(el, done) {
+    const id = el.dataset.limit;
+    const value = Number(el.value);
+    clearTimeout(this._limitTimer);
+    if (done) return this._set("_limit", value === vpNum(this._hass.states[id]) ? null : { id, value, stage: "ask" });
+    this._limit = { id, value, stage: "drag" };
+    const text = `${value.toLocaleString(this._lang(), { maximumFractionDigits: 1 })} %`;
+    el.setAttribute("aria-valuetext", text);
+    const shown = el.closest(".limit")?.querySelector("[data-limit-value]");
+    if (shown) shown.textContent = text;
+  }
+
+  /** The limit confirmed is sent; the slider keeps it until the car tells it, a minute at most. */
+  async _setLimit() {
+    const { id, value, stage } = this._limit || {};
+    if (stage !== "ask") return;
+    this._set("_limit", { id, value, stage: "busy" });
+    let next = { id, value, stage: "sent" };
+    try {
+      await this._hass.callService("number", "set_value", { entity_id: id, value });
+    } catch {
+      next = { id, value, stage: "ask", error: true };
+    }
+    // Left the page, or another choice made meanwhile
+    if (this._limit?.stage !== "busy" || this._limit.id !== id) return;
+    this._set("_limit", next);
+    if (next.stage === "sent") this._limitTimer = setTimeout(() => this._set("_limit", null), 60000);
+  }
+
   async _press(id) {
     await this._hass.callService("button", "press", { entity_id: id });
     this._pressed = id;
@@ -763,6 +798,7 @@ export class VehiclePanel extends HTMLElement {
   _onInput(ev) {
     const el = ev.composedPath()[0];
     if (!el?.dataset || el.closest?.(".dialog")) return;
+    if (el.dataset.limit) return this._onLimit(el, ev.type === "change");
     if (el.dataset.fbase !== undefined) {
       if (ev.type === "change") this._set("_fuelBase", el.value);
       return;

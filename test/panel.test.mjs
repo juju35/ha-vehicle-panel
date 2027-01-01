@@ -1634,3 +1634,68 @@ test("another fuel: the prices of its stations alone are asked, once", async () 
   await p._fetchPrices();
   assert.equal(asked.length, 1, "both are there");
 });
+
+test("charge limit: a slider on the battery bar, asked then sent (#77)", async () => {
+  const h = structuredClone(hass({ ...equipment }));
+  const calls = [];
+  h.callService = async (...args) => calls.push(args);
+  const id = "number.city_car_charge_limit";
+  const p = panelFor(h, equipment.settings || settings);
+  p.attachShadow({ mode: "open" });
+  const draw = () => p._body(p._ctx(), "charging");
+  assert.match(draw(), /<input type="range" data-limit="number.city_car_charge_limit" min="40" max="100" step="10" value="80"/);
+  assert.match(draw(), /Charge limit <b data-limit-value>80 %<\/b><\/span><span class="m">40 to 100 %/);
+  const slide = (value, done) => p._onLimit({ dataset: { limit: id }, value: String(value), setAttribute() {}, closest: () => null }, done);
+  // Nothing is asked while it is dragged, and a drawing meanwhile keeps the value chosen
+  slide(90, false);
+  assert.match(draw(), /value="90"/);
+  assert.doesNotMatch(draw(), /limit-set/);
+  slide(90, true);
+  assert.match(draw(), /Charge limit: 80 % → 90 %\?/);
+  assert.equal(calls.length, 0);
+  p._act({ dataset: { act: "limit-cancel" } });
+  assert.match(draw(), /value="80"/);
+  // Back to the value it has: nothing to ask
+  slide(80, true);
+  assert.equal(p._limit, null);
+  slide(90, true);
+  await p._act({ dataset: { act: "limit-set" } });
+  assert.deepEqual(calls, [["number", "set_value", { entity_id: id, value: 90 }]]);
+  assert.match(draw(), /90 %<\/b><\/span><span class="m">Sent to the car/);
+  h.states[id] = { ...h.states[id], state: "90" };
+  assert.match(draw(), /90 %<\/b><\/span><span class="m">40 to 100 %/);
+  // Refused: it is said, and can be tried again
+  h.callService = async () => { throw new Error("offline"); };
+  slide(60, true);
+  await p._act({ dataset: { act: "limit-set" } });
+  assert.match(draw(), /90 % → 60 %\?.*limit-set.*That did not work/s);
+  p.disconnectedCallback();
+});
+
+test("charge limit: found by its key, its ID or the settings, in % only, and only shown with the actions hidden (#77)", () => {
+  const limitOf = (key, entity, attributes = {}, state = "80", cfg = {}) => {
+    const h = structuredClone(hass({ ...equipment }));
+    delete h.entities["number.city_car_charge_limit"];
+    h.entities[entity] = { entity_id: entity, device_id: "city_car", translation_key: key };
+    h.states[entity] = { entity_id: entity, state, attributes: { unit_of_measurement: "%", min: 50, max: 100, step: 5, ...attributes } };
+    const v = lib.vpVehicle(h, { device_id: "city_car", ...cfg });
+    return { h, v, limit: lib.vpChargeLimit(h, v) };
+  };
+  for (const key of ["target_soc", "charge_limit", "charge_limit_target", "charge_state_charge_limit_soc", "ev_charge_limits_ac"]) assert.equal(limitOf(key, "number.x").limit?.value, 80, key);
+  for (const id of ["number.mg4_target_soc", "number.mg4_soc_cible", "number.model_3_charge_limit", "number.id_3_target_state_of_charge"]) assert.equal(limitOf(null, id).limit?.id, id);
+  for (const id of ["number.x_charge_limit_min", "number.x_climate_target_temperature"]) assert.equal(limitOf(null, id).limit, null, id);
+  assert.equal(limitOf(null, "number.own", {}, "70", { ent_charge_limit: "number.own" }).limit.value, 70);
+  // Amperes, or no bounds to draw
+  assert.equal(limitOf("charge_limit", "number.x", { unit_of_measurement: "A", max: 32 }).limit, null);
+  assert.equal(limitOf("charge_limit", "number.x", { min: 100 }).limit, null);
+  // Away: told as such, with nothing to slide
+  const ctx = (h) => ({ hass: h, lang: "en", t: (k, vars) => lib.vpT(null, k, vars) });
+  const away = limitOf("target_soc", "number.x", {}, "unavailable");
+  assert.match(lib.vpLimitBar(ctx(away.h), away.v, 60, "red"), /data-limit-value>—</);
+  assert.doesNotMatch(lib.vpLimitBar(ctx(away.h), away.v, 60, "red"), /<input/);
+  const hidden = limitOf("target_soc", "number.x", {}, "80", { style: "hide", name: "<i>" });
+  assert.match(lib.vpLimitBar(ctx(hidden.h), hidden.v, 60, "red"), /class="at" style="left:80%"/);
+  assert.doesNotMatch(lib.vpLimitBar(ctx(hidden.h), hidden.v, 60, "red"), /<input/);
+  const named = limitOf("target_soc", "number.x", {}, "80", { name: '"><i>' });
+  assert.doesNotMatch(lib.vpLimitBar(ctx(named.h), named.v, 60, "red"), /"><i>/);
+});

@@ -111,6 +111,22 @@ export const VP_STYLE = `
   th { text-align:left; font-size:11.5px; color:var(--vp-muted); font-weight:600; text-transform:uppercase; letter-spacing:.04em; padding:8px 10px; border-bottom:1px solid var(--divider-color, rgba(0,0,0,.1)); }
   td { padding:9px 10px; border-bottom:1px solid color-mix(in srgb, var(--primary-text-color) 6%, transparent); }
   tr.best td { background:color-mix(in srgb, var(--vp-ok) 9%, transparent); }
+  /* The charge limit: a slider on the battery bar. Its thumb is centred on its value, over the scale of the bar. */
+  .limit { display:flex; flex-direction:column; gap:4px; }
+  .limit .track { position:relative; height:36px; }
+  .limit .track .bar { position:absolute; left:0; right:0; top:14px; }
+  .limit .at { position:absolute; top:9px; height:18px; width:3px; margin-left:-1.5px; border-radius:2px; background:var(--vp-accent); }
+  .limit input { -webkit-appearance:none; appearance:none; position:absolute; top:0; height:36px; margin:0; padding:0; background:none; cursor:pointer; touch-action:pan-y; left:calc(var(--lo) * 1% - 12px); width:calc((var(--hi) - var(--lo)) * 1% + 24px); }
+  .limit input::-webkit-slider-runnable-track { background:none; }
+  .limit input::-webkit-slider-thumb { -webkit-appearance:none; appearance:none; width:24px; height:24px; border-radius:50%; background:#fff; border:2px solid var(--vp-accent); box-shadow:0 1px 4px rgba(0,0,0,.3); box-sizing:border-box; }
+  .limit input::-moz-range-track { background:none; }
+  .limit input::-moz-range-thumb { width:24px; height:24px; border-radius:50%; background:#fff; border:2px solid var(--vp-accent); box-shadow:0 1px 4px rgba(0,0,0,.3); box-sizing:border-box; }
+  .limit input:focus { outline:none; } .limit input:focus-visible::-webkit-slider-thumb { outline:3px solid color-mix(in srgb, var(--vp-accent) 45%, transparent); }
+  .limit input:focus-visible::-moz-range-thumb { outline:3px solid color-mix(in srgb, var(--vp-accent) 45%, transparent); }
+  .limit input:disabled { opacity:.6; cursor:default; }
+  .limit .r { font-size:13px; } .limit .r b { color:var(--primary-text-color); }
+  .limit .ask { display:flex; flex-wrap:wrap; align-items:center; gap:8px; justify-content:space-between; padding:8px 12px; border-radius:12px; background:color-mix(in srgb, var(--vp-accent) 9%, var(--vp-card)); font-size:14px; }
+  .limit .ask .err { flex-basis:100%; }
   /* Settings: the vehicles on the left, the one chosen beside them (below on a phone) */
   .sgrid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,2.6fr); gap:16px; align-items:start; }
   @media (max-width: 860px) { .sgrid { grid-template-columns:minmax(0,1fr); } }
