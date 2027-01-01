@@ -76,7 +76,7 @@ Pick your cars once: the panel finds their entities by itself, whatever the inte
 - **Lease** (LOA), only the cars with a contract (the tab is hidden without one): the gap to the pace, kilometres left this month and per month to the end, the projection at the recent pace, the excess cost, and the mileage drawn against the contract
 - **Settings**: a name, plate with its country and department, lease contract and price of an extra km, tank, picture (the integration's, one of the 456 cars of the [catalogue](#catalogue) or your own) and optional devices (consumption, data plan, home charger) per car, the low range alert and whether the location and the trips are for administrators only, saved for every user (administrators only)
 - Several vehicles, of different brands, side by side
-- Automatic entity discovery from the device, for [18 car integrations](#supported-integrations) (whatever the entity IDs or the Home Assistant language)
+- Automatic entity discovery from the device, for [19 car integrations](#supported-integrations) (whatever the entity IDs or the Home Assistant language)
 - English, French, German, Spanish, Serbian (Cyrillic and Latin), Italian, Dutch, European Portuguese, Polish, Romanian, Danish, Swedish, Bulgarian, Russian, Ukrainian, Hungarian, Slovak, Czech, Slovenian, Latvian and Greek, follows the Home Assistant language
 - Light and dark theme compatible
 
